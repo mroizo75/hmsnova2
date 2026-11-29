@@ -72,9 +72,9 @@ function calculateMonthlySavings(
 
     // Beregn besparelse (hvis targetValue er lavere enn measuredValue = positiv besparelse)
     let savingsValue = 0;
-    if (m.targetValue && m.measuredValue < m.targetValue) {
+    if (typeof m.targetValue === "number" && m.measuredValue < m.targetValue) {
       savingsValue = (m.targetValue - m.measuredValue) * factor;
-    } else if (m.limitValue && m.measuredValue < m.limitValue) {
+    } else if (typeof m.limitValue === "number" && m.measuredValue < m.limitValue) {
       savingsValue = (m.limitValue - m.measuredValue) * factor * 0.5;
     }
 

@@ -14,6 +14,7 @@ import {
   getCategoryColor,
   getStatusLabel,
   getStatusColor,
+  displayGoalStatus,
 } from "@/features/goals/schemas/goal.schema";
 import { fetchGoalDetail } from "@/server/queries/goal.queries";
 
@@ -36,8 +37,14 @@ export function GoalDetailContent({ initialData, currentUserId }: GoalDetailCont
   const { goal, owner } = data;
   const categoryLabel = getCategoryLabel(goal.category);
   const categoryColor = getCategoryColor(goal.category);
-  const statusLabel = getStatusLabel(goal.status);
-  const statusColor = getStatusColor(goal.status);
+  const shownStatus = displayGoalStatus(
+    goal.status,
+    goal.currentValue,
+    goal.targetValue,
+    goal.baseline
+  );
+  const statusLabel = getStatusLabel(shownStatus);
+  const statusColor = getStatusColor(shownStatus);
 
   return (
     <>

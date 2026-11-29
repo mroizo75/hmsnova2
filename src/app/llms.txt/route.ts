@@ -31,7 +31,7 @@ HMS Nova brukes til systematisk helse-, miljø- og sikkerhetsarbeid etter arbeid
 - [Bransjer](${SITE_CONFIG.url}/bransjer): tilpasning per bransje
 - [Blogg](${SITE_CONFIG.url}/blogg): fagartikler om HMS
 - [Digital HMS-tavle](${SITE_CONFIG.url}/digital-hms-tavle)
-- [Tripletex](${SITE_CONFIG.url}/tripletex-integrasjon)
+- [Integrasjoner](${SITE_CONFIG.url}/integrasjoner): Tripletex for timer, prosjekt og fakturagrunnlag. Ansatte kan importeres fra en PowerOffice-fil.
 - [Opplæring og kurs](${SITE_CONFIG.url}/hms-kurs): dokumentert opplæring i HMS Nova. Sertifiserte kurs hos KKS AS (https://www.kksas.no/kurs). Ingen kurspris på hmsnova.no.
 - [Bedriftshelsetjeneste](${SITE_CONFIG.url}/bedriftshelsetjeneste): leveres av Dr.Dropin (https://www.drdropin.no/bedrift). HMS Nova er ikke BHT og oppgir ikke BHT-pris.
 

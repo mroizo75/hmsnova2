@@ -58,6 +58,40 @@ export function matchProjectByReference(
  * Finner prosjektet en fritekstreferanse peker på. Returnerer null når referansen er
  * tom, ikke matcher noe prosjekt, eller matcher flere prosjekter.
  */
+/** Prosjektnummer på avviksrapporten: kode, ellers ordrenummer, ellers fritekst. */
+export function incidentProjectNumber(input: {
+  code?: string | null;
+  orderNumber?: string | null;
+  projectReference?: string | null;
+}): string | null {
+  const code = input.code?.trim();
+  if (code) return code;
+  const orderNumber = input.orderNumber?.trim();
+  if (orderNumber) return orderNumber;
+  return normalizeProjectReference(input.projectReference ?? null);
+}
+
+export function incidentProjectLabel(input: {
+  name?: string | null;
+  code?: string | null;
+  orderNumber?: string | null;
+}): string | null {
+  const name = input.name?.trim() ?? "";
+  const number = incidentProjectNumber(input);
+  if (number && name) return `${number} – ${name}`;
+  return name || number;
+}
+
+/** Avsluttede prosjekter vises når avviket allerede er koblet til dem. */
+export function isSelectableIncidentProject(
+  status: string,
+  projectId: string,
+  currentProjectId: string | null
+): boolean {
+  if (currentProjectId && projectId === currentProjectId) return true;
+  return status === "ACTIVE" || status === "PLANNING";
+}
+
 export async function resolveProjectIdFromReference(
   reference: string | null,
   lookups: ProjectReferenceLookups

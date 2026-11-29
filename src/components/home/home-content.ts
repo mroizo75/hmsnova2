@@ -157,6 +157,6 @@ export const PRICE_POINTS = [
   "Mobilapp for iOS og Android",
   "Digital signatur",
   "Automatiske påminnelser",
-  "Tripletex-integrasjon",
+  "Integrasjoner, inkludert Tripletex",
   "Norsk support",
 ] as const;

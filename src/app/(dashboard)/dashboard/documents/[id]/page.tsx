@@ -14,6 +14,7 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
   const locale = await getLocale();
   const kindLabels: Record<string, string> = {
     LAW: t("kinds.LAW"),
+    POLICY: t("kinds.POLICY"),
     PROCEDURE: t("kinds.PROCEDURE"),
     CHECKLIST: t("kinds.CHECKLIST"),
     FORM: t("kinds.FORM"),

@@ -61,6 +61,9 @@ export default async function EnvironmentPage() {
           <PageHelpDialog content={helpContent.environment} />
         </div>
         <div className="flex gap-2">
+          <Button asChild variant="outline" className="bg-transparent">
+            <Link href="/dashboard/environment/miljofyrtarn">Miljøfyrtårn</Link>
+          </Button>
           <EnvironmentReportButton />
           <Button asChild>
             <Link href="/dashboard/environment/new">Nytt miljøaspekt</Link>

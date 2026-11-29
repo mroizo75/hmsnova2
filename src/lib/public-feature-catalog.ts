@@ -362,7 +362,7 @@ export const PUBLIC_FEATURE_GROUPS: PublicFeatureGroup[] = [
       {
         name: "Tripletex",
         description: "Godkjente timer, prosjekt og varer blir grunnlag i Tripletex.",
-        href: "/tripletex-integrasjon",
+        href: "/integrasjoner",
       },
       {
         name: "Automatiske varsler",

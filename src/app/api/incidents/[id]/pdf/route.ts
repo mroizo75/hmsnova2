@@ -9,6 +9,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { generateBrandedPdf, type PdfSection } from "@/lib/pdf-brand";
+import { incidentProjectLabel, incidentProjectNumber } from "@/lib/incident-project-reference";
 import { toPdfJpeg } from "@/lib/pdf-images";
 import { getStorage } from "@/lib/storage";
 import { normalizeStorageKey } from "@/lib/storage-key";
@@ -67,6 +68,9 @@ export async function GET(
       tenant: {
         select: { name: true, orgNumber: true, address: true, logoUrl: true },
       },
+      project: {
+        select: { name: true, code: true, orderNumber: true },
+      },
       attachments: {
         orderBy: { createdAt: "asc" },
         select: { name: true, fileKey: true },
@@ -86,6 +90,12 @@ export async function GET(
 
   const now = new Date();
   const severity = incident.severity;
+  const projectNumber = incidentProjectNumber({
+    code: incident.project?.code,
+    orderNumber: incident.project?.orderNumber,
+    projectReference: incident.projectReference,
+  });
+  const projectLabel = incident.project ? incidentProjectLabel(incident.project) : null;
 
   const sections: PdfSection[] = [
     {
@@ -103,6 +113,11 @@ export async function GET(
             ["Registrert", fmtDate(incident.createdAt)],
             ["Registrert av", reporterName],
             ...(incident.location ? [["Sted", incident.location] as [string, string]] : []),
+            ...(projectNumber ? [["Prosjektnummer", projectNumber] as [string, string]] : []),
+            ...(projectLabel ? [["Prosjekt", projectLabel] as [string, string]] : []),
+            ...(incident.projectReference && incident.projectReference !== projectNumber
+              ? [["Prosjektreferanse", incident.projectReference] as [string, string]]
+              : []),
             ...(incident.witnessName ? [["Vitne", incident.witnessName] as [string, string]] : []),
             ...(incident.closedAt ? [["Lukket", fmtDate(incident.closedAt)] as [string, string]] : []),
           ] as [string, string][],

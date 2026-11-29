@@ -39,7 +39,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
-      url: `${baseUrl}/tripletex-integrasjon`,
+      url: `${baseUrl}/integrasjoner`,
       lastModified: currentDate,
       changeFrequency: "weekly",
       priority: 0.8,

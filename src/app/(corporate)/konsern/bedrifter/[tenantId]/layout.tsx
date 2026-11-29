@@ -11,6 +11,7 @@ import {
   Users,
   ClipboardCheck,
   Eye,
+  Leaf,
 } from "lucide-react";
 import { getGroupTenantInfo } from "@/server/actions/corporate-group-read.actions";
 
@@ -27,6 +28,7 @@ const tenantNavItems = [
   { href: "/risikovurderinger", label: "Risiko", icon: Shield },
   { href: "/sja", label: "SJA", icon: HardHat },
   { href: "/vernerunder", label: "Vernerunder", icon: ClipboardCheck },
+  { href: "/miljofyrtarn", label: "Miljøfyrtårn", icon: Leaf },
   { href: "/ansatte", label: "Ansatte", icon: Users },
 ];
 

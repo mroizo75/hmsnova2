@@ -28,9 +28,10 @@ describe("document module scope", () => {
 
   it("limits new documents to distributable kinds", () => {
     assert.equal(isDistributableDocumentKind("PROCEDURE"), true);
+    assert.equal(isDistributableDocumentKind("POLICY"), true);
     assert.equal(isDistributableDocumentKind("SDS"), false);
     assert.equal(isDistributableDocumentKind("CHECKLIST"), false);
-    assert.deepEqual(documentKindsForForm(), ["LAW", "PROCEDURE", "PLAN", "OTHER"]);
-    assert.deepEqual(documentKindsForForm("SDS"), ["LAW", "PROCEDURE", "PLAN", "OTHER", "SDS"]);
+    assert.deepEqual(documentKindsForForm(), ["LAW", "POLICY", "PROCEDURE", "PLAN", "OTHER"]);
+    assert.deepEqual(documentKindsForForm("SDS"), ["LAW", "POLICY", "PROCEDURE", "PLAN", "OTHER", "SDS"]);
   });
 });

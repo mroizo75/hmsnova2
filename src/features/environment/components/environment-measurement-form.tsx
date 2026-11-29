@@ -24,6 +24,12 @@ interface EnvironmentMeasurementFormProps {
 
 const NO_RESPONSIBLE_VALUE = "__none_responsible__";
 
+function optionalFormNumber(value: FormDataEntryValue | null): number | undefined {
+  if (typeof value !== "string" || value.trim() === "") return undefined;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : undefined;
+}
+
 export function EnvironmentMeasurementForm({ aspectId, users }: EnvironmentMeasurementFormProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
@@ -41,8 +47,8 @@ export function EnvironmentMeasurementForm({ aspectId, users }: EnvironmentMeasu
       measuredValue: Number(formData.get("measuredValue")),
       unit: formData.get("unit")?.toString(),
       method: formData.get("method")?.toString(),
-      limitValue: formData.get("limitValue") ? Number(formData.get("limitValue")) : undefined,
-      targetValue: formData.get("targetValue") ? Number(formData.get("targetValue")) : undefined,
+      limitValue: optionalFormNumber(formData.get("limitValue")),
+      targetValue: optionalFormNumber(formData.get("targetValue")),
       measurementDate: formData.get("measurementDate")?.toString(),
       notes: formData.get("notes")?.toString(),
       responsibleId: responsibleId === NO_RESPONSIBLE_VALUE ? undefined : responsibleId,

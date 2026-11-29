@@ -23,7 +23,8 @@
     "db:studio": "prisma studio",
     "db:seed": "tsx prisma/seed.ts",
     "db:seed:subcategories": "tsx prisma/run-seed-incident-subcategories.ts",
-    "db:seed:nho": "tsx prisma/seed-nho-reiseliv.ts"
+    "db:seed:nho": "tsx prisma/seed-nho-reiseliv.ts",
+    "db:seed:konsulent": "tsx prisma/seed-consultant.ts"
   },
   "prisma": {
     "seed": "tsx prisma/seed.ts",

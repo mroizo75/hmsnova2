@@ -6,6 +6,7 @@
 import { format } from "date-fns";
 import { nb } from "date-fns/locale";
 import { generateBrandedPdf, type PdfSection } from "@/lib/pdf-brand";
+import { calculateProgress, displayGoalStatus } from "@/features/goals/schemas/goal.schema";
 import type {
   EnvironmentalAspect,
   EnvironmentalMeasurement,
@@ -64,7 +65,11 @@ const CO2_FACTORS = {
 export async function generateEnvironmentalReport(data: ReportData): Promise<Buffer> {
   const totalAspects = data.aspects.length;
   const criticalAspects = data.aspects.filter((a) => a.significanceScore >= 20).length;
-  const goalsAchieved = data.goals.filter((g) => g.status === "ACHIEVED").length;
+  const goalsAchieved = data.goals.filter(
+    (g) =>
+      g.status === "ACHIEVED" ||
+      calculateProgress(g.currentValue, g.targetValue, g.baseline) >= 100
+  ).length;
   const completedMeasures = data.measures.filter((m) => m.status === "DONE").length;
 
   let totalCO2Savings = 0;
@@ -72,7 +77,7 @@ export async function generateEnvironmentalReport(data: ReportData): Promise<Buf
   data.measurements.forEach((m) => {
     const category = m.aspect.category as keyof typeof CO2_FACTORS;
     const factor = CO2_FACTORS[category] || 0;
-    if (m.targetValue && m.measuredValue < m.targetValue) {
+    if (typeof m.targetValue === "number" && m.measuredValue < m.targetValue) {
       const savings = (m.targetValue - m.measuredValue) * factor;
       totalCO2Savings += savings;
       co2ByCategory[category] = (co2ByCategory[category] || 0) + savings;
@@ -146,12 +151,17 @@ export async function generateEnvironmentalReport(data: ReportData): Promise<Buf
       content: [
         {
           type: "table",
-          headers: ["Mål", "Status", "Målverdi", "Oppnådd", "Frist"],
+          headers: ["Mål", "Status", "Målverdi", "Oppnådd", "Måloppnåelse", "Frist"],
           rows: data.goals.map((g) => [
             g.title,
-            getGoalStatusLabel(g.status),
+            getGoalStatusLabel(
+              displayGoalStatus(g.status, g.currentValue, g.targetValue, g.baseline)
+            ),
             g.targetValue != null ? `${g.targetValue} ${g.unit ?? ""}`.trim() : "–",
             g.currentValue != null ? `${g.currentValue} ${g.unit ?? ""}`.trim() : "–",
+            g.targetValue != null && g.currentValue != null
+              ? `${calculateProgress(g.currentValue, g.targetValue, g.baseline)} %`
+              : "–",
             fmt(g.deadline),
           ]),
         },

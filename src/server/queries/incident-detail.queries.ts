@@ -73,6 +73,9 @@ export async function fetchIncidentDetail(id: string) {
       department: {
         select: { id: true, name: true },
       },
+      project: {
+        select: { id: true, name: true, code: true, orderNumber: true, status: true },
+      },
     },
   });
 
@@ -134,6 +137,7 @@ export async function fetchIncidentDetail(id: string) {
       id: true,
       name: true,
       code: true,
+      orderNumber: true,
       status: true,
     },
     orderBy: { name: "asc" },

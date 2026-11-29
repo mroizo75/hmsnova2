@@ -146,12 +146,12 @@ const HMS_SYSTEM_TOPICS = [
     badge: "HR",
   },
   {
-    title: "Tripletex-integrasjon",
-    description: "Godkjenn timer, prosjekt og varer i HMS Nova. Grunnlaget går til Tripletex.",
-    details: "Prosjekt opprettet i HMS Nova opprettes i Tripletex. Godkjente timer, kilometer, maskintimer og varer blir timeføring og ordrelinjer. Usendt faktura opprettes i Tripletex og sendes derfra.",
+    title: "Integrasjoner",
+    description: "Tripletex tar imot timer, prosjekt og varer. Ansatte kan importeres fra en PowerOffice-fil.",
+    details: "Prosjekt opprettet i HMS Nova opprettes i Tripletex. Godkjente timer, kilometer, maskintimer og varer blir timeføring og ordrelinjer. Usendt faktura opprettes i Tripletex og sendes derfra. Ansatte kan lastes opp fra en fil eksportert fra PowerOffice.",
     icon: Receipt,
-    href: "/tripletex-integrasjon",
-    badge: "Regnskap",
+    href: "/integrasjoner",
+    badge: "Integrasjoner",
   },
   {
     title: "ISO 9001-støtte",

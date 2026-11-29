@@ -449,15 +449,15 @@ export default function HomePage() {
 
         <section className="container mx-auto grid gap-4 px-4 pb-20 md:grid-cols-2">
           <article className="rounded-3xl bg-white p-7">
-            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">Tripletex-integrasjon</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">Integrasjoner</p>
             <h2 className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">
               Godkjenn i HMS Nova. Fakturagrunnlaget ligger i Tripletex.
             </h2>
             <p className="mt-4 leading-relaxed text-[#101C18]/70">
               Godkjente timer (ordinære, 50 % og 100 % overtid), nye prosjekter, varer og kjøring går rett over som fakturalinjer.
             </p>
-            <Link href="/tripletex-integrasjon" className="mt-5 inline-block text-sm font-semibold text-[#0B6E4F]">
-              Les om Tripletex
+            <Link href="/integrasjoner" className="mt-5 inline-block text-sm font-semibold text-[#0B6E4F]">
+              Se integrasjonene
             </Link>
           </article>
           <article className="rounded-3xl bg-white p-7">

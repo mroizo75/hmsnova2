@@ -6,9 +6,10 @@ import { Badge } from "@/components/ui/badge";
 import { TrendingUp, TrendingDown, Target, Calendar } from "lucide-react";
 import {
   calculateProgress,
-  getProgressColor,
+  displayGoalStatus,
   getStatusLabel,
   getStatusColor,
+  prefersLowerValue,
 } from "@/features/goals/schemas/goal.schema";
 import type { Goal } from "@prisma/client";
 
@@ -18,13 +19,21 @@ interface GoalProgressCardProps {
 
 export function GoalProgressCard({ goal }: GoalProgressCardProps) {
   const progress = calculateProgress(goal.currentValue, goal.targetValue, goal.baseline);
-  const progressColor = getProgressColor(progress);
-  const statusLabel = getStatusLabel(goal.status);
-  const statusColor = getStatusColor(goal.status);
+  const shownStatus = displayGoalStatus(
+    goal.status,
+    goal.currentValue,
+    goal.targetValue,
+    goal.baseline
+  );
+  const statusLabel = getStatusLabel(shownStatus);
+  const statusColor = getStatusColor(shownStatus);
+  const lowerIsBetter = prefersLowerValue(goal.targetValue, goal.baseline);
 
-  const isIncreasing = goal.baseline !== null && goal.currentValue !== null && goal.baseline !== undefined && goal.currentValue !== undefined
-    ? goal.currentValue > goal.baseline
-    : null;
+  const trend =
+    goal.baseline !== null && goal.currentValue !== null && goal.baseline !== undefined && goal.currentValue !== undefined
+      ? goal.currentValue - goal.baseline
+      : null;
+  const trendIsGood = trend === null || trend === 0 ? null : lowerIsBetter ? trend < 0 : trend > 0;
 
   const daysToDeadline = goal.deadline
     ? Math.ceil((new Date(goal.deadline).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24))
@@ -71,11 +80,11 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
               <p className="text-lg font-semibold text-primary">
                 {goal.currentValue?.toFixed(1) || 0} {goal.unit || ""}
               </p>
-              {isIncreasing !== null && (
-                isIncreasing ? (
-                  <TrendingUp className="h-4 w-4 text-green-600" />
+              {trendIsGood !== null && trend !== null && (
+                trend < 0 ? (
+                  <TrendingDown className={`h-4 w-4 ${trendIsGood ? "text-green-600" : "text-red-600"}`} />
                 ) : (
-                  <TrendingDown className="h-4 w-4 text-red-600" />
+                  <TrendingUp className={`h-4 w-4 ${trendIsGood ? "text-green-600" : "text-red-600"}`} />
                 )
               )}
             </div>
@@ -112,7 +121,7 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
 
         {/* Status indicators */}
         <div className="border-t pt-4">
-          {goal.status === "ACHIEVED" && (
+          {shownStatus === "ACHIEVED" && (
             <div className="flex items-center gap-2 text-sm text-green-600">
               <TrendingUp className="h-4 w-4" />
               <span className="font-medium">Målet er oppnådd! 🎉</span>
@@ -130,7 +139,7 @@ export function GoalProgressCard({ goal }: GoalProgressCardProps) {
               <span className="font-medium">Målet ble ikke oppnådd</span>
             </div>
           )}
-          {goal.status === "ACTIVE" && progress >= 75 && (
+          {shownStatus === "ACTIVE" && progress >= 75 && progress < 100 && (
             <div className="flex items-center gap-2 text-sm text-blue-600">
               <TrendingUp className="h-4 w-4" />
               <span className="font-medium">På god vei mot målet!</span>

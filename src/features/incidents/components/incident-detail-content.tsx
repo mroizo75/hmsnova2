@@ -14,6 +14,8 @@ import { InvestigationForm } from "@/features/incidents/components/investigation
 import { CloseIncidentForm } from "@/features/incidents/components/close-incident-form";
 import { ReopenIncidentButton } from "@/features/incidents/components/reopen-incident-button";
 import { IncidentTreatmentForm } from "@/components/incidents/incident-treatment-form";
+import { IncidentRegistrationForm } from "@/features/incidents/components/incident-registration-form";
+import { incidentProjectLabel } from "@/lib/incident-project-reference";
 import { IncidentPDFExport } from "@/components/incidents/incident-pdf-export";
 import { NavMeldingDialog } from "@/features/incidents/components/nav-melding-dialog";
 import {
@@ -358,10 +360,24 @@ export function IncidentDetailContent({
               </p>
             </div>
 
-            <div>
-              <h4 className="font-semibold mb-2">{t("sections.whatHappened.descriptionLabel")}</h4>
-              <p className="text-sm whitespace-pre-wrap">{incident.description}</p>
-            </div>
+            {!isClosed ? (
+              <IncidentRegistrationForm
+                key={`${incident.updatedAt}-${incident.projectId ?? ""}`}
+                incidentId={incident.id}
+                title={incident.title}
+                description={incident.description}
+                occurredAt={incident.occurredAt}
+                location={incident.location}
+                projectId={incident.projectId}
+                projectReference={incident.projectReference}
+                projects={tenantProjects}
+              />
+            ) : (
+              <div>
+                <h4 className="font-semibold mb-2">{t("sections.whatHappened.descriptionLabel")}</h4>
+                <p className="text-sm whitespace-pre-wrap">{incident.description}</p>
+              </div>
+            )}
 
             <MocRelatedCard
               links={incident.mocLinks}
@@ -406,7 +422,16 @@ export function IncidentDetailContent({
                 </div>
               )}
 
-              {incident.projectReference && (
+              {isClosed && incident.project && (
+                <div>
+                  <h4 className="font-semibold mb-1">Prosjekt</h4>
+                  <p className="text-sm text-muted-foreground">
+                    {incidentProjectLabel(incident.project)}
+                  </p>
+                </div>
+              )}
+
+              {isClosed && incident.projectReference && (
                 <div>
                   <h4 className="font-semibold mb-1 flex items-center gap-2">
                     <MapPin className="h-4 w-4" />
@@ -573,6 +598,7 @@ export function IncidentDetailContent({
               </CardHeader>
               <CardContent>
                 <IncidentTreatmentForm
+                  key={String(incident.updatedAt)}
                   incidentId={incident.id}
                   incidentTitle={incident.title}
                   incidentDescription={incident.description}
@@ -649,6 +675,12 @@ export function IncidentDetailContent({
                         <MapPin className="h-3.5 w-3.5" />
                         {incident.location}
                       </span>
+                    )}
+                    {incident.project && (
+                      <span>Prosjekt: {incidentProjectLabel(incident.project)}</span>
+                    )}
+                    {incident.projectReference && (
+                      <span>Prosjektnummer: {incident.projectReference}</span>
                     )}
                   </div>
                 </CardContent>

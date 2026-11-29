@@ -11,6 +11,7 @@ import {
 import { AdminGroupManager } from "./admin-group-manager";
 import { DeleteGroupButton } from "./delete-group-button";
 import { ExcelImportTenants } from "@/app/(corporate)/konsern/components/excel-import-tenants";
+import { ConsultantSettingsForm } from "./consultant-settings-form";
 
 export default async function AdminCorporateGroupDetailPage({
   params,
@@ -101,6 +102,13 @@ export default async function AdminCorporateGroupDetailPage({
           </CardContent>
         </Card>
       </div>
+
+      <ConsultantSettingsForm
+        groupId={group.id}
+        kind={group.kind}
+        commissionKr={group.commissionOrePerTenantMonth / 100}
+        consultantApproved={group.consultantApproved}
+      />
 
       <ExcelImportTenants groupId={group.id} />
 

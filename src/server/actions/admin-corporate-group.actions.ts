@@ -9,6 +9,7 @@ import { Resend } from "resend";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createTenantAdminAndSendEmail } from "@/lib/konsern-tenant-email";
+import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 import { isKonsernCreatedSlug } from "@/lib/orphan-konsern-tenants";
 import { purgeTenants } from "@/lib/purge-tenants";
 import { deleteTenantFiles } from "@/lib/storage";
@@ -45,6 +46,35 @@ async function requireSuperAdmin() {
     throw new Error("Krever superadmin-tilgang");
   }
   return session.user;
+}
+
+export async function updateConsultantSettings(input: {
+  groupId: string;
+  kind: "STANDARD" | "CONSULTANT";
+  commissionKr: number;
+  consultantApproved: boolean;
+}) {
+  const user = await requireSuperAdmin();
+  if (!user.isSuperAdmin) throw new Error("Bare superadmin kan endre provisjon");
+  if (!Number.isFinite(input.commissionKr) || input.commissionKr < 0 || input.commissionKr > 300) {
+    throw new Error("Provisjonen må være mellom 0 og 300 kr");
+  }
+  const kind = input.kind === "CONSULTANT" ? "CONSULTANT" : "STANDARD";
+  await prisma.corporateGroup.update({
+    where: { id: input.groupId },
+    data: {
+      kind,
+      commissionOrePerTenantMonth: Math.round(input.commissionKr * 100),
+      consultantApproved: input.consultantApproved,
+    },
+  });
+  if (kind === "CONSULTANT" && input.consultantApproved) {
+    await ensureConsultantInviteCode(input.groupId);
+  }
+  revalidatePath("/admin/konsern");
+  revalidatePath(`/admin/konsern/${input.groupId}`);
+  revalidatePath("/admin/konsulenter");
+  revalidatePath("/konsern");
 }
 
 export async function listAllCorporateGroups() {

@@ -373,10 +373,18 @@ const CSS = `
   .sig-date { font-size: 9px; color: #64748b; margin-top: 3px; }
   .sig-comment { font-size: 9px; color: #475569; margin-top: 4px; font-style: italic; }
 
-  /* ── Footer – fixed på bunnen av hver side ── */
+  .kv-table tr,
+  .data-table tr,
+  .paragraph,
+  .alert {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Footer ligger i bunnmargen, ikke oppå siste tekstlinje. */
   .report-footer {
     position: fixed;
-    bottom: 0;
+    bottom: 6mm;
     left: 0;
     right: 0;
     border-top: 1px solid #e2e8f0;
@@ -395,13 +403,14 @@ const CSS = `
   .footer-brand { color: #16a34a; font-weight: 700; }
   .footer-right { text-align: right; }
 
-  /* Sørg for at innholdet ikke overlapper footer */
-  .report-body { padding-bottom: 40px; }
+  .report-body { padding-bottom: 0; }
 
-  /* Page break */
   .page-break { page-break-after: always; }
 
-  @page { margin-bottom: 40px; }
+  @page {
+    size: A4;
+    margin: 12mm 14mm 22mm 14mm;
+  }
 `;
 
 // ── HTML-builders ──────────────────────────────────────────────────────────────
@@ -636,10 +645,18 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
     }
   }
 
+  const bottomReserve = 22;
   const checkPageBreak = (needed: number) => {
-    if (y + needed > pdf.internal.pageSize.getHeight() - 20) {
+    if (y + needed > pdf.internal.pageSize.getHeight() - bottomReserve) {
       pdf.addPage();
       y = margin;
+    }
+  };
+  const writeLines = (lines: string[], x: number, lineHeight: number) => {
+    for (const line of lines) {
+      checkPageBreak(lineHeight);
+      pdf.text(line, x, y);
+      y += lineHeight;
     }
   };
 
@@ -706,20 +723,23 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
       pdf.setFont("helvetica", "normal");
 
       if (content.type === "paragraph") {
-        checkPageBreak(10);
         pdf.setFontSize(9);
         const lines = pdf.splitTextToSize(content.text, contentW);
-        pdf.text(lines, margin, y);
-        y += lines.length * 4 + 3;
+        writeLines(lines, margin, 4);
+        y += 3;
       } else if (content.type === "keyvalue") {
         for (const [key, value] of content.pairs) {
-          checkPageBreak(6);
           pdf.setFontSize(8);
+          const valueLines = pdf.splitTextToSize(value ?? "–", contentW - 50);
+          checkPageBreak(5);
           pdf.setFont("helvetica", "bold");
           pdf.text(`${key}:`, margin, y);
           pdf.setFont("helvetica", "normal");
-          pdf.text(value ?? "–", margin + 45, y);
+          pdf.text(valueLines[0] ?? "–", margin + 50, y);
           y += 5;
+          if (valueLines.length > 1) {
+            writeLines(valueLines.slice(1), margin + 50, 4);
+          }
         }
         y += 2;
       } else if (content.type === "table") {
@@ -731,7 +751,7 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
           startY: y,
           head: [content.headers],
           body: tableData,
-          margin: { left: margin, right: margin },
+          margin: { left: margin, right: margin, bottom: bottomReserve },
           styles: { fontSize: 8, cellPadding: 2 },
           headStyles: { fillColor: [22, 163, 74], textColor: 255, fontStyle: "bold" },
           alternateRowStyles: { fillColor: [245, 245, 245] },
@@ -828,7 +848,7 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
     pdf.text(
       `${config.tenant.name} – Generert ${config.generatedAt?.toLocaleDateString("nb-NO") ?? new Date().toLocaleDateString("nb-NO")} – Side ${i}/${pageCount}`,
       margin,
-      pdf.internal.pageSize.getHeight() - 8,
+      pdf.internal.pageSize.getHeight() - 12,
     );
     pdf.setTextColor(0);
   }

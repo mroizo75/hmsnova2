@@ -43,6 +43,7 @@ const nextConfig: NextConfig = {
       { source: "/beste-hms-system-sma-bedrifter", destination: "/hms-system-for-sma-bedrifter", permanent: true },
       { source: "/anmeldelser", destination: "/", permanent: true },
       { source: "/beste-hms-system-iso-9001", destination: "/hms-system/iso-9001", permanent: true },
+      { source: "/tripletex-integrasjon", destination: "/integrasjoner", permanent: true },
     ];
   },
   outputFileTracingExcludes: {

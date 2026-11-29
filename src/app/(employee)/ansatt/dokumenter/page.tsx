@@ -131,6 +131,7 @@ export default async function AnsattDokumenter() {
                       <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground mb-2">
                         <Badge variant="outline" className="text-xs">
                           {doc.kind === "LAW" && t("kind.LAW")}
+                          {doc.kind === "POLICY" && t("kind.POLICY")}
                           {doc.kind === "PROCEDURE" && t("kind.PROCEDURE")}
                           {doc.kind === "CHECKLIST" && t("kind.CHECKLIST")}
                           {doc.kind === "FORM" && t("kind.FORM")}

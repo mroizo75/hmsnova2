@@ -239,6 +239,43 @@ body {
   }
 }
 
+.public-site .bg-gradient-to-b,
+.public-site .bg-gradient-to-br,
+.public-site .bg-gradient-to-r,
+.public-site .bg-gradient-to-t {
+  background-image: none;
+}
+
+.public-site .from-background,
+.public-site .to-muted\/20 {
+  background-color: transparent;
+}
+
+.public-site h1,
+.public-site h2 {
+  font-family: var(--font-display), ui-sans-serif, system-ui, sans-serif;
+  letter-spacing: -0.03em;
+}
+
+.public-site .bg-card {
+  background-color: #fff;
+  border-color: #E2E1DA;
+  border-radius: 1.25rem;
+}
+
+.public-site main .text-center {
+  text-align: left;
+}
+
+.public-site main .text-center .mx-auto {
+  margin-left: 0;
+  margin-right: 0;
+}
+
+.public-site main .justify-center {
+  justify-content: flex-start;
+}
+
 @media (pointer: coarse) {
   input,
   select,

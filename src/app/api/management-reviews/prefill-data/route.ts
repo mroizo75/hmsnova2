@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { generateEnvironmentReviewSummary } from "@/lib/environment-iso14001";
 import { managementReviewPeriod } from "@/lib/management-review-period";
 import { ANNUAL_HMS_PLAN_STEPS } from "@/lib/annual-hms-plan-steps";
+import { calculateProgress } from "@/features/goals/schemas/goal.schema";
 
 export const dynamic = "force-dynamic";
 
@@ -132,7 +133,14 @@ export async function GET(req: NextRequest) {
 
       db.goal.findMany({
         where: { tenantId, category: "ENVIRONMENT" },
-        select: { title: true, status: true },
+        select: {
+          title: true,
+          status: true,
+          targetValue: true,
+          currentValue: true,
+          baseline: true,
+          unit: true,
+        },
         orderBy: { createdAt: "desc" },
       }),
     ]);
@@ -259,9 +267,12 @@ function generateGoalsReview(goals: any[]): string {
       const latest = goal.measurements[0];
       text += `- Siste måling: ${latest.value} ${goal.unit} (${new Date(latest.measurementDate).toLocaleDateString("nb-NO")})\n`;
       
-      // Beregn måloppnåelse
-      const progress = (parseFloat(latest.value) / parseFloat(goal.targetValue)) * 100;
-      text += `- Måloppnåelse: ${progress.toFixed(1)}%\n`;
+      const progress = calculateProgress(
+        Number(latest.value),
+        goal.targetValue ?? null,
+        goal.baseline ?? null
+      );
+      text += `- Måloppnåelse: ${progress}%\n`;
     } else {
       text += `- ⚠️ Ingen målinger registrert\n`;
     }

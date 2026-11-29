@@ -110,43 +110,6 @@ async function nextTicketNumber(retries = 3): Promise<string> {
   return candidate;
 }
 
-async function sendPushToStaff(title: string, body: string, link?: string) {
-  const staffUsers = await prisma.user.findMany({
-    where: { OR: [{ isSupport: true }, { isSuperAdmin: true }] },
-    select: { id: true },
-  });
-
-  const staffIds = staffUsers.map((u) => u.id);
-  if (staffIds.length === 0) return;
-
-  const tokens = await prisma.notificationPushToken.findMany({
-    where: { userId: { in: staffIds } },
-    select: { expoPushToken: true },
-  });
-
-  const validTokens = tokens
-    .map((t) => t.expoPushToken.trim())
-    .filter((t) => /^(ExpoPushToken|ExponentPushToken)\[[A-Za-z0-9_-]+\]$/.test(t));
-
-  if (validTokens.length === 0) return;
-
-  const messages = validTokens.map((token) => ({
-    to: token,
-    sound: "default",
-    title,
-    body,
-    data: { link: link ?? "/admin/support" },
-    priority: "high",
-    channelId: "support",
-  }));
-
-  await fetch("https://exp.host/--/api/v2/push/send", {
-    method: "POST",
-    headers: { Accept: "application/json", "Content-Type": "application/json" },
-    body: JSON.stringify(messages),
-  });
-}
-
 async function notifySupportInbox(input: {
   subject: string;
   ticketNumber: string;
@@ -155,18 +118,6 @@ async function notifySupportInbox(input: {
   preview: string;
 }) {
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://hmsnova.no";
-  const supportInbox = "post@hmsnova.no";
-  const staff = await prisma.user.findMany({
-    where: {
-      OR: [{ isSupport: true }, { isSuperAdmin: true }],
-    },
-    select: { email: true },
-  });
-
-  const recipients = Array.from(
-    new Set([supportInbox, ...staff.map((u) => u.email).filter(Boolean)])
-  );
-
   const html = `
     <h2>Ny support-sak: ${escapeHtml(input.ticketNumber)}</h2>
     <p><strong>Bedrift:</strong> ${escapeHtml(input.tenantName)}</p>
@@ -175,20 +126,11 @@ async function notifySupportInbox(input: {
     <p><a href="${appUrl}/admin/support/${encodeURIComponent(input.ticketId)}">Åpne saken i admin</a></p>
   `;
 
-  await Promise.allSettled([
-    ...recipients.map((to) =>
-      sendEmail({
-        to,
-        subject: `HMS Nova support: ${input.ticketNumber} – ${input.subject}`,
-        html,
-      })
-    ),
-    sendPushToStaff(
-      `Support: ${input.ticketNumber}`,
-      `${input.tenantName}: ${input.subject}`,
-      `${appUrl}/admin/support/${input.ticketId}`
-    ),
-  ]);
+  await sendEmail({
+    to: "post@hmsnova.no",
+    subject: `HMS Nova support: ${input.ticketNumber} – ${input.subject}`,
+    html,
+  });
 }
 
 export async function createSupportTicket(

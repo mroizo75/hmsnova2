@@ -187,7 +187,7 @@ export function GoalForm({ tenantId, users, goal, mode = "create" }: GoalFormPro
                 step="0.01"
                 placeholder="Utgangspunkt"
                 disabled={loading}
-                defaultValue={goal?.baseline || ""}
+                defaultValue={goal?.baseline ?? ""}
               />
               <p className="text-sm text-muted-foreground">
                 Nåværende verdi før forbedring
@@ -203,7 +203,7 @@ export function GoalForm({ tenantId, users, goal, mode = "create" }: GoalFormPro
                 step="0.01"
                 placeholder="Ønsket verdi"
                 disabled={loading}
-                defaultValue={goal?.targetValue || ""}
+                defaultValue={goal?.targetValue ?? ""}
               />
               <p className="text-sm text-muted-foreground">
                 Verdi vi skal oppnå
@@ -232,7 +232,7 @@ export function GoalForm({ tenantId, users, goal, mode = "create" }: GoalFormPro
                 step="0.01"
                 placeholder="Oppdateres ved målinger"
                 disabled={loading}
-                defaultValue={goal?.currentValue || ""}
+                defaultValue={goal?.currentValue ?? ""}
               />
               <p className="text-sm text-muted-foreground">
                 Oppdateres automatisk ved målinger

@@ -205,11 +205,6 @@ async function notifyStaffToReviewAndPublish(created: number) {
   });
   if (pending.length === 0) return;
 
-  const staff = await prisma.user.findMany({
-    where: { OR: [{ isSuperAdmin: true }, { isSupport: true }] },
-    select: { email: true },
-  });
-
   const items = pending
     .map((change) => `<li>${escapeHtml(change.title)}</li>`)
     .join("");
@@ -218,23 +213,17 @@ async function notifyStaffToReviewAndPublish(created: number) {
       ? `Ukentlig regelverkssjekk: ${created} nye treff`
       : `Ukentlig regelverkssjekk: ${pending.length} treff venter`;
 
-  await Promise.all(
-    staff
-      .filter((user) => user.email)
-      .map((user) =>
-        sendEmail({
-          to: user.email,
-          subject,
-          html: `
-            <p>Mandagsskanningen av Norsk Lovtidend og Arbeidstilsynet er ferdig.</p>
-            <p><strong>${created}</strong> nye treff denne uken. <strong>${pending.length}</strong> venter på vurdering.</p>
-            <p>Oppdater teksten i juridisk register ved behov, og varsle berørte bedrifter.</p>
-            <ul>${items}</ul>
-            <p><a href="${APP_URL}/admin/lovendringer">Åpne lovendringer</a></p>
-          `,
-        }).catch(() => undefined)
-      )
-  );
+  await sendEmail({
+    to: "post@hmsnova.no",
+    subject,
+    html: `
+      <p>Mandagsskanningen av Norsk Lovtidend og Arbeidstilsynet er ferdig.</p>
+      <p><strong>${created}</strong> nye treff denne uken. <strong>${pending.length}</strong> venter på vurdering.</p>
+      <p>Oppdater teksten i juridisk register ved behov, og varsle berørte bedrifter.</p>
+      <ul>${items}</ul>
+      <p><a href="${APP_URL}/admin/lovendringer">Åpne lovendringer</a></p>
+    `,
+  }).catch(() => undefined);
 }
 
 function escapeHtml(value: string): string {

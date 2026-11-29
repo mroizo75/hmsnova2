@@ -114,9 +114,11 @@ export async function PUT(
       );
     }
     const responsibleId =
-      typeof body.responsibleId === "string" && body.responsibleId.trim().length > 0
-        ? body.responsibleId.trim()
-        : null;
+      body.responsibleId === undefined
+        ? undefined
+        : typeof body.responsibleId === "string" && body.responsibleId.trim().length > 0
+          ? body.responsibleId.trim()
+          : null;
     // Alvorlighetsgrad kan settes tilbake til «ikke vurdert» ved å sende null
     const severity = parseNullableNumber(body.severity);
     if (severity !== null && severity !== undefined && (severity < 1 || severity > 5)) {
@@ -128,6 +130,29 @@ export async function PUT(
       body.projectReference === undefined
         ? undefined
         : normalizeProjectReference(body.projectReference);
+    const title = typeof body.title === "string" ? body.title.trim() : undefined;
+    const description = typeof body.description === "string" ? body.description.trim() : undefined;
+    const location =
+      body.location === undefined ? undefined : parseNullableText(body.location);
+    const occurredAt =
+      body.occurredAt === undefined
+        ? undefined
+        : new Date(typeof body.occurredAt === "string" ? body.occurredAt : "");
+    if (title !== undefined && (title.length < 3 || title.length > 200)) {
+      return NextResponse.json(
+        { error: "Tittel må være mellom 3 og 200 tegn." },
+        { status: 400 },
+      );
+    }
+    if (description !== undefined && description.length === 0) {
+      return NextResponse.json({ error: "Beskrivelsen kan ikke være tom." }, { status: 400 });
+    }
+    if (occurredAt !== undefined && Number.isNaN(occurredAt.getTime())) {
+      return NextResponse.json({ error: "Ugyldig tidspunkt for hendelsen." }, { status: 400 });
+    }
+    if (location !== undefined && location !== null && location.length > 200) {
+      return NextResponse.json({ error: "Sted kan være maks 200 tegn." }, { status: 400 });
+    }
     const subcategoryKeys = Array.isArray(body.subcategoryKeys)
       ? body.subcategoryKeys.filter((value: unknown): value is string => typeof value === "string")
       : undefined;
@@ -255,6 +280,10 @@ export async function PUT(
               : null,
         projectId: projectId === undefined ? undefined : projectId,
         projectReference,
+        ...(title !== undefined ? { title } : {}),
+        ...(description !== undefined ? { description } : {}),
+        ...(location !== undefined ? { location } : {}),
+        ...(occurredAt !== undefined ? { occurredAt } : {}),
         status,
         severity,
         responsibleId,

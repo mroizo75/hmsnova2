@@ -1,186 +1,123 @@
 import Link from "next/link";
-import { Facebook, Linkedin, Mail, Phone } from "lucide-react";
+import { Facebook, Linkedin } from "lucide-react";
 import Image from "next/image";
+import { SITE_CONFIG } from "@/lib/seo-config";
+
+const PRODUCT = [
+  { href: "/funksjoner", label: "Alle funksjoner" },
+  { href: "/bransjer", label: "Bransjer" },
+  { href: "/priser", label: "Priser" },
+  { href: "/integrasjoner", label: "Integrasjoner" },
+  { href: "/digital-hms-tavle", label: "Digital HMS-tavle" },
+  { href: "/hms-system", label: "HMS-system" },
+  { href: "/bedriftshelsetjeneste", label: "Bedriftshelsetjeneste" },
+  { href: "/hms-kurs", label: "HMS-kurs" },
+];
+
+const RESOURCES = [
+  { href: "/blogg", label: "HMS-blogg" },
+  { href: "/hms-handbok", label: "HMS-håndbok" },
+  { href: "/risikovurdering-mal", label: "Risikovurdering" },
+  { href: "/vernerunde-guide", label: "Vernerunde" },
+  { href: "/iso-9001-sjekkliste", label: "ISO 9001-sjekkliste" },
+  { href: "/hms-lover-regler", label: "HMS-lover og regler" },
+  { href: "/hva-er-hms-nova", label: "Om HMS Nova" },
+  { href: "/team", label: "Team" },
+];
 
 export function PublicFooter() {
   return (
-    <footer className="bg-muted/30 border-t mt-20">
-      <div className="container mx-auto px-4 py-12">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-          {/* Brand */}
-          <div className="space-y-4">
-            <Link href="/" className="inline-block">
-                <Image src="/logo-nova.png" alt="HMS Nova" width={155} height={150} />
+    <footer className="bg-[#0F1C17] text-white">
+      <div className="container mx-auto px-4 py-14">
+        <div className="grid gap-10 md:grid-cols-4">
+          <div>
+            <Link href="/" className="inline-block rounded-2xl bg-[#F6F5F1] px-3 py-2">
+              <Image src="/logo-nova.png" alt="HMS Nova" width={140} height={70} className="h-10 w-auto" style={{ width: "auto", height: "2.5rem" }} />
             </Link>
-            <p className="text-sm text-muted-foreground">
-            HMS Nova er utviklet av <strong>HMS Nova AS</strong> – moderne HMS-system og kurs for norske bedrifter.
+            <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
+              HMS-systemet er allerede skrevet. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere.
             </p>
-            <div className="flex space-x-3">
-              <a 
-                href="https://facebook.com" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-muted-foreground hover:text-primary transition-colors"
-                aria-label="Besøk HMS Nova på Facebook"
+            <div className="mt-4 flex gap-3">
+              <a
+                href={SITE_CONFIG.socialMedia.facebook}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white/70 hover:text-white"
+                aria-label="HMS Nova på Facebook"
               >
                 <Facebook className="h-5 w-5" />
               </a>
-              <a 
-                href="https://linkedin.com" 
-                target="_blank" 
-                rel="noopener noreferrer" 
-                className="text-muted-foreground hover:text-primary transition-colors"
-                aria-label="Besøk HMS Nova på LinkedIn"
+              <a
+                href={SITE_CONFIG.socialMedia.linkedin}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-white/70 hover:text-white"
+                aria-label="HMS Nova på LinkedIn"
               >
                 <Linkedin className="h-5 w-5" />
-              </a>
-              <a 
-                href="mailto:post@hmsnova.com" 
-                className="text-muted-foreground hover:text-primary transition-colors"
-                aria-label="Send e-post til HMS Nova"
-              >
-                <Mail className="h-5 w-5" />
               </a>
             </div>
           </div>
 
-          {/* Produkt */}
           <div>
-            <h3 className="font-semibold mb-4">Produkt</h3>
-            <ul className="space-y-2 text-sm">
+            <h2 className="text-sm font-semibold">Produkt</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              {PRODUCT.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-white/70 hover:text-white">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-semibold">Ressurser</h2>
+            <ul className="mt-4 space-y-2 text-sm">
+              {RESOURCES.map((link) => (
+                <li key={link.href}>
+                  <Link href={link.href} className="text-white/70 hover:text-white">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+
+          <div>
+            <h2 className="text-sm font-semibold">Kontakt</h2>
+            <ul className="mt-4 space-y-2 text-sm text-white/70">
               <li>
-                <Link href="/" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Hjem
-                </Link>
+                <a href={`mailto:${SITE_CONFIG.contactEmail}`} className="hover:text-white">
+                  {SITE_CONFIG.contactEmail}
+                </a>
               </li>
               <li>
-                <Link href="/funksjoner" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Alle funksjoner
-                </Link>
+                <a href="tel:+4741874010" className="hover:text-white">
+                  {SITE_CONFIG.contactPhone}
+                </a>
               </li>
+              <li>HMS Nova AS</li>
               <li>
-                <Link href="/tripletex-integrasjon" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Tripletex-integrasjon
-                </Link>
-              </li>
-              <li>
-                <Link href="/priser" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Priser
-                </Link>
-              </li>
-              <li>
-                <Link href="/bransjer" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Bransjer
-                </Link>
-              </li>
-              <li>
-                <Link href="/bedriftshelsetjeneste" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Bedriftshelsetjeneste (BHT)
-                </Link>
-              </li>
-              <li>
-                <Link href="/hms-kurs" className="text-muted-foreground hover:text-foreground transition-colors">
-                  HMS-kurs
-                </Link>
-              </li>
-              <li>
-                <Link href="/registrer-bedrift" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Registrer bedrift
-                </Link>
-              </li>
-              <li>
-                <Link href="/hva-er-hms-nova" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Om HMS Nova
-                </Link>
-              </li>
-              <li>
-                <Link href="/team" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Vårt team
-                </Link>
-              </li>
-              <li>
-                <Link href="/login" className="text-muted-foreground hover:text-foreground transition-colors">
+                <Link href="/login" className="hover:text-white">
                   Logg inn
                 </Link>
               </li>
             </ul>
           </div>
-
-          {/* Ressurser */}
-          <div>
-            <h3 className="font-semibold mb-4">Ressurser</h3>
-            <ul className="space-y-2 text-sm">
-              <li>
-                <Link href="/blogg" className="text-muted-foreground hover:text-foreground transition-colors">
-                  HMS-blogg
-                </Link>
-              </li>
-              <li>
-                <Link href="/hms-handbok" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Gratis HMS-håndbok
-                </Link>
-              </li>
-              <li>
-                <Link href="/risikovurdering-mal" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Risikovurdering mal
-                </Link>
-              </li>
-              <li>
-                <Link href="/vernerunde-guide" className="text-muted-foreground hover:text-foreground transition-colors">
-                  Vernerunde guide
-                </Link>
-              </li>
-              <li>
-                <Link href="/iso-9001-sjekkliste" className="text-muted-foreground hover:text-foreground transition-colors">
-                  ISO 9001 sjekkliste
-                </Link>
-              </li>
-              <li>
-                <Link href="/hms-lover-regler" className="text-muted-foreground hover:text-foreground transition-colors">
-                  HMS lover og regler
-                </Link>
-              </li>
-            </ul>
-          </div>
-
-          {/* Kontakt */}
-          <div>
-            <h3 className="font-semibold mb-4">Kontakt</h3>
-            <ul className="space-y-3 text-sm">
-              <li className="flex items-start gap-2">
-                <Mail className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
-                <a href="mailto:post@hmsnova.no" className="text-muted-foreground hover:text-foreground transition-colors">
-                  post@hmsnova.no
-                </a>
-              </li>
-              <li className="flex items-start gap-2">
-                <Phone className="h-4 w-4 mt-0.5 text-muted-foreground flex-shrink-0" aria-hidden="true" />
-                <a
-                  href="tel:+4741874010"
-                  className="text-muted-foreground hover:text-foreground transition-colors"
-                  aria-label="Ring HMS Nova: +47 41 87 40 10"
-                >
-                  +47 41 87 40 10
-                </a>
-              </li>
-              <li className="text-muted-foreground">
-                <strong>HMS Nova AS</strong>
-              </li>
-            </ul>
-          </div>
         </div>
 
-        {/* Bottom */}
-        <div className="border-t mt-12 pt-8 flex flex-col md:flex-row justify-between items-center text-sm text-muted-foreground">
-          <p>© {new Date().getFullYear()} <a href="https://hmsnova.no" target="_blank" rel="noopener noreferrer" className="hover:text-primary transition-colors">HMS Nova AS</a>. Alle rettigheter reservert.</p>
-          <div className="flex gap-6 mt-4 md:mt-0">
-            <Link href="/personvern" className="hover:text-foreground transition-colors">
+        <div className="mt-12 flex flex-col gap-4 border-t border-white/15 pt-6 text-sm text-white/60 md:flex-row md:items-center md:justify-between">
+          <p>© {new Date().getFullYear()} HMS Nova AS</p>
+          <div className="flex gap-5">
+            <Link href="/personvern" className="hover:text-white">
               Personvern
             </Link>
-            <Link href="/vilkar" className="hover:text-foreground transition-colors">
+            <Link href="/vilkar" className="hover:text-white">
               Vilkår
             </Link>
-            <Link href="/cookies" className="hover:text-foreground transition-colors">
+            <Link href="/cookies" className="hover:text-white">
               Cookies
             </Link>
           </div>
@@ -189,4 +126,3 @@ export function PublicFooter() {
     </footer>
   );
 }
-

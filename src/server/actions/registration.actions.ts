@@ -26,6 +26,7 @@ import {
 import { isMocDefaultIndustry } from "@/lib/moc-industry";
 import { provisionIndustryPackage } from "@/server/actions/industry-provision.actions";
 import { ensureTenantHandbook } from "@/server/actions/hms-handbok.actions";
+import { findConsultantInvite } from "@/server/consultant-invite";
 import { brregClient } from "@/lib/brreg";
 import { getSubIndustryFromNace } from "@/lib/nace-mapping";
 import { AI_ADDON_BILLING_EMAIL, AI_ADDON_NET_MONTHLY_NOK } from "@/lib/ai-addon";
@@ -95,6 +96,12 @@ function calculateEmployeeCount(range: string): number {
   }
 }
 
+export async function getConsultantInvitePreview(code: string) {
+  const group = await findConsultantInvite(code);
+  if (!group) return null;
+  return { name: group.name };
+}
+
 export async function submitRegistrationRequest(formData: FormData) {
   try {
     const rateLimitAllowed = await checkServerActionRateLimit({
@@ -130,6 +137,14 @@ export async function submitRegistrationRequest(formData: FormData) {
       registrationSource: (formData.get("registrationSource") as string) || "registrer-bedrift",
     };
     const wantsAi = formData.get("aiAddon") === "true";
+    const consultantCode = ((formData.get("consultantInvite") as string) || "").trim();
+    const consultant = consultantCode ? await findConsultantInvite(consultantCode) : null;
+    if (consultantCode && !consultant) {
+      return {
+        success: false,
+        error: "Invitasjonslenken er ikke gyldig. Be konsulenten sende en ny lenke.",
+      };
+    }
 
     const validated = registrationSchema.parse(data);
     const normalizedIndustry = normalizeIndustryValue(validated.industry);
@@ -140,7 +155,8 @@ export async function submitRegistrationRequest(formData: FormData) {
     const aiNote = wantsAi
       ? `AI-assistent slått på ved registrering (+${AI_ADDON_NET_MONTHLY_NOK} kr/mnd eks. mva).`
       : "";
-    const mergedNotes = [validated.notes || "", farmTypeNote || "", aiNote]
+    const consultantNote = consultant ? `Invitert av konsulent: ${consultant.name}` : "";
+    const mergedNotes = [validated.notes || "", farmTypeNote || "", aiNote, consultantNote]
       .filter((part) => part.trim().length > 0)
       .join("\n");
 
@@ -263,6 +279,12 @@ export async function submitRegistrationRequest(formData: FormData) {
           currentPeriodEnd: new Date(bindingStartsAt.getTime() + 365 * 24 * 60 * 60 * 1000),
         },
       });
+
+      if (consultant) {
+        await tx.corporateGroupTenant.create({
+          data: { groupId: consultant.id, tenantId: tenant.id, status: "ACTIVE" },
+        });
+      }
 
       const existingUser = await tx.user.findUnique({
         where: { email: normalizedEmail },

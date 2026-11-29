@@ -44,9 +44,11 @@ export default getRequestConfig(async ({ requestLocale }) => {
 
   const defaultMessages = (await import(`./messages/${defaultLocale}.json`)).default as MessageObject;
   const localizedMessages = (await import(`./messages/${locale}.json`)).default as MessageObject;
-  const messages = locale === defaultLocale
-    ? defaultMessages
-    : mergeMessages(defaultMessages, localizedMessages);
+  const kindOverlay = (await import(`./messages/document-kind-overlay/${locale}.json`)).default as MessageObject;
+  const messages = mergeMessages(
+    locale === defaultLocale ? defaultMessages : mergeMessages(defaultMessages, localizedMessages),
+    kindOverlay,
+  );
 
   return {
     locale,

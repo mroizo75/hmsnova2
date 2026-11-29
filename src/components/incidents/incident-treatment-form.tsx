@@ -11,7 +11,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { VoiceTextarea } from "@/components/ai/voice-textarea";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2, Sparkles, AlertCircle } from "lucide-react";
-import { PROJECT_REFERENCE_MAX_LENGTH } from "@/lib/incident-project-reference";
+import { PROJECT_REFERENCE_MAX_LENGTH, isSelectableIncidentProject } from "@/lib/incident-project-reference";
 import { INCIDENT_TREATMENT_STATUSES } from "@/lib/incident-close-rules";
 import { runAiIncidentQualityCheck } from "@/server/actions/ai-assistant.actions";
 import { addIncidentComment } from "@/server/actions/incident-comment.actions";
@@ -334,7 +334,7 @@ export function IncidentTreatmentForm({
     } catch (error) {
       toast({
         title: "❌ Feil",
-        description: "Kunne ikke oppdatere avvik. Prøv igjen.",
+        description: error instanceof Error ? error.message : "Kunne ikke oppdatere avvik. Prøv igjen.",
         variant: "destructive",
       });
     } finally {
@@ -531,7 +531,9 @@ export function IncidentTreatmentForm({
           <SelectContent>
             <SelectItem value={NO_PROJECT_VALUE}>Ingen / ikke prosjektrelatert</SelectItem>
             {projects
-              .filter((project) => project.status === "ACTIVE" || project.status === "PLANNING")
+              .filter((project) =>
+                isSelectableIncidentProject(project.status, project.id, currentProjectId)
+              )
               .map((project) => (
                 <SelectItem key={project.id} value={project.id}>
                   {project.name}

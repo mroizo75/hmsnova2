@@ -27,6 +27,7 @@ import {
 } from "@/server/actions/corporate-group-stats.actions";
 import { IncidentTrendChart } from "./components/incident-trend-chart";
 import { ScoreRing } from "./components/score-ring";
+import { ConsultantFollowUp } from "./components/consultant-follow-up";
 
 function scoreBadge(score: number) {
   if (score >= 80) return "bg-emerald-50 text-emerald-700 border-emerald-200";
@@ -70,10 +71,12 @@ export default async function CorporateGroupDashboardPage() {
       <div>
         <h1 className="text-2xl font-bold text-gray-900">{group.name}</h1>
         <p className="mt-1 text-sm text-gray-500">
-          HMS-kontrollpanel
+          {group.kind === "CONSULTANT" ? "Konsulentoppfølging" : "HMS-kontrollpanel"}
           {group.orgNumber && ` · Org.nr: ${group.orgNumber}`}
         </p>
       </div>
+
+      {group.kind === "CONSULTANT" ? <ConsultantFollowUp groupId={group.id} /> : null}
 
       {/* Velkomst-guide */}
       {isNewGroup && (

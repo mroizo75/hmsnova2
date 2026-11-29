@@ -13,6 +13,7 @@ interface PageProps {
 function kindLabel(kind: string): string {
   const labels: Record<string, string> = {
     LAW: "Lov/forskrift",
+    POLICY: "Policy",
     PROCEDURE: "Prosedyre",
     CHECKLIST: "Sjekkliste",
     FORM: "Skjema",

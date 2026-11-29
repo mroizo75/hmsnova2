@@ -93,7 +93,7 @@ model User {
   managedUserTenants              UserTenant[]                   @relation("UserTenantManager") // Ansatte denne brukeren er nærmeste leder for
   ledDepartments                  Department[]                   @relation("DepartmentLeader")
   safetyDepartments               Department[]                   @relation("DepartmentSafetyRep")
-  incidentComments                IncidentComment[]            @relation("IncidentCommentAuthor")
+  incidentComments                IncidentComment[]              @relation("IncidentCommentAuthor")
   blogPosts                       BlogPost[] // Blogg-artikler skrevet av bruker
   passwordResetTokens             PasswordResetToken[]
   meetingParticipants             MeetingParticipant[]           @relation("MeetingParticipants")
@@ -122,13 +122,13 @@ model User {
   satisfactionSurveysCreated      SatisfactionSurvey[]           @relation("SatisfactionSurveyCreator")
   notifications                   Notification[]
   notificationPushTokens          NotificationPushToken[]
-  productUpdatesCreated           ProductUpdate[]     @relation("ProductUpdateAuthor")
+  productUpdatesCreated           ProductUpdate[]                @relation("ProductUpdateAuthor")
   productUpdateReads              ProductUpdateRead[]
   scheduledReminders              ScheduledReminder[]            @relation("UserReminders")
   hmsAnnualPlanCompletions        HmsAnnualPlanCompletion[]
   formSubmissions                 FormSubmission[]
-  checklistsCreated               Checklist[]                      @relation("ChecklistAuthor")
-  checklistRunsSubmitted          ChecklistRun[]                   @relation("ChecklistSubmitter")
+  checklistsCreated               Checklist[]                    @relation("ChecklistAuthor")
+  checklistRunsSubmitted          ChecklistRun[]                 @relation("ChecklistSubmitter")
   projectsCreated                 Project[]                      @relation("ProjectCreatedBy")
   projectsManaged                 Project[]                      @relation("ProjectManager")
   timeEntries                     TimeEntry[]
@@ -255,7 +255,7 @@ model Tenant {
 
   // Fakturainformasjon
   invoiceEmail      String? // E-post for faktura
-  useEHF            Boolean @default(false) // Mottar EHF-fakturaer
+  useEHF            Boolean   @default(false) // Mottar EHF-fakturaer
   invoiceAddress    String? // Faktura-adresse (hvis ikke EHF)
   invoicePostalCode String? // Postnummer (hvis ikke EHF)
   invoiceCity       String? // Poststed (hvis ikke EHF)
@@ -294,11 +294,11 @@ model Tenant {
   azureAdAutoRole    Role? // Standard rolle for nye brukere fra Azure AD
 
   // AI-tillegg 49 kr/mnd + mva – alltid av som standard
-  aiEnabled Boolean @default(false) // Om AI-funksjoner er slått på (avviksutkast, tale-til-tekst, valgfrie risikoforslag m.m.)
-  aiIncludedInAgreement Boolean @default(false) // Superadmin: AI er inkludert i avtalen (f.eks. NHO) – ingen 49 kr-linje
-  aiAddonActivatedAt DateTime? // Når AI sist ble aktivert
-  aiAddonCanceledAt DateTime? // Når AI sist ble slått av (ingen linje på neste faktura hvis det var betalt tillegg)
-  speechToTextEnabled Boolean @default(false) // On-device tale-til-tekst i skjemaer for denne tenanten
+  aiEnabled             Boolean   @default(false) // Om AI-funksjoner er slått på (avviksutkast, tale-til-tekst, valgfrie risikoforslag m.m.)
+  aiIncludedInAgreement Boolean   @default(false) // Superadmin: AI er inkludert i avtalen (f.eks. NHO) – ingen 49 kr-linje
+  aiAddonActivatedAt    DateTime? // Når AI sist ble aktivert
+  aiAddonCanceledAt     DateTime? // Når AI sist ble slått av (ingen linje på neste faktura hvis det var betalt tillegg)
+  speechToTextEnabled   Boolean   @default(false) // On-device tale-til-tekst i skjemaer for denne tenanten
 
   // Avtaleaksept ved registrering
   termsAcceptedAt         DateTime? // Tidspunkt kunden godtok vilkår og abonnementsavtale
@@ -335,119 +335,119 @@ model Tenant {
   /// true = organisasjonskartet er bygget manuelt og skal ikke overskrives fra ansatte
   orgChartManual        Boolean @default(false)
 
-  users                               UserTenant[]
-  departments                         Department[]
-  activities                          TenantActivity[]
-  documents                           Document[]
-  documentVersions                    DocumentVersion[]
-  documentTemplates                   DocumentTemplate[]
-  electroComplianceDeclarations       ElectroComplianceDeclaration[]
-  routineUploadedDocuments            RoutineUploadedDocument[]
-  risks                               Risk[]
-  riskAssessments                     RiskAssessment[]
-  riskControls                        RiskControl[]
-  riskDocumentLinks                   RiskDocumentLink[]
-  riskAuditLinks                      RiskAuditLink[]
-  riskChemicalLinks                   RiskChemicalLink[]
-  riskTrainingRequirements            RiskTrainingRequirement[]
-  securityAssets                      SecurityAsset[]
-  securityControls                    SecurityControl[]
-  securityControlDocuments            SecurityControlDocument[]
-  securityEvidences                   SecurityEvidence[]
-  accessReviews                       AccessReview[]
-  accessReviewEntries                 AccessReviewEntry[]
-  customerFeedbacks                   CustomerFeedback[]
-  satisfactionSurvey                  SatisfactionSurvey?
-  suppliers                           Supplier[]
-  supplierEvaluations                 SupplierEvaluation[]
-  supplierDocuments                   SupplierDocument[]
-  supplierAssessments                 SupplierAssessment[]
-  supplierFormTemplate                SupplierFormTemplate?
-  incidents                           Incident[]
-  incidentPeriodAnalyses              IncidentPeriodAnalysis[]
-  trainings                           Training[]
-  courseTemplates                     CourseTemplate[]
-  actions                             Measure[]
-  environmentalAspects                EnvironmentalAspect[]
-  environmentalMeasurements           EnvironmentalMeasurement[]
-  audits                              Audit[]
-  goals                               Goal[]
-  chemicals                           Chemical[]
-  equipmentApprovals                  EquipmentApproval[]
-  attachments                         Attachment[]
-  auditLogs                           AuditLog[]
-  aiFeedbackLogs                      AiFeedbackLog[]
-  documentConfirmations               DocumentConfirmation[]
-  subscription                        Subscription?
-  offers                              TenantOffer[]
-  invoices                            Invoice[]
-  formTemplates                       FormTemplate[] // Digital forms
-  wellbeingRounds                     WellbeingRound[]
-  notifications                       Notification[]
-  notificationPushTokens              NotificationPushToken[]
-  formSubmissions                     FormSubmission[] // Digital forms
-  checklists                          Checklist[]
-  checklistRuns                       ChecklistRun[]
-  kpiMeasurements                     KpiMeasurement[] // KPI målinger
-  inspections                         Inspection[] // Vernerunde/Inspeksjoner
-  inspectionTemplates                 InspectionTemplate[]
-  routineTemplates                    RoutineTemplate[]
-  routines                            Routine[]
-  routineFolders                      RoutineFolder[]
-  qmsProcesses                        QmsProcess[]
-  qmsProcessSteps                     QmsProcessStep[]
-  qmsProcessLinks                     QmsProcessLink[]
-  managementReviews                   ManagementReview[] // Ledelsens gjennomgang
-  meetings                            Meeting[] // AMU/VO møter
-  whistleblowings                     Whistleblowing[] // Varslinger
-  whistleblowAuditLogs                WhistleblowAuditLog[]
-  whistleblowBreakGlassRequests       WhistleblowBreakGlassRequest[]
-  whistleblowAccessGrants             WhistleblowAccessGrant[]
-  whistleblowMeasures                 WhistleblowMeasure[]
-  supportTickets                      SupportTicket[] // Chat/tickets til HMS-representanter
-  scheduledReminders                  ScheduledReminder[] // Planlagte påminnelser
-  bhtClient                           BhtClient? // BHT-kunde (hvis aktivert)
-  navigationItems                     NavigationItem[] // Meny-konfigurasjoner
-  simpleMenuItems                     Json? // Hrefs som vises i enkel meny (null = standard)
-  dashboardLocked                     Boolean                        @default(false) // Admin kan låse dashboardet for alle ansatte
-  lockedDashboardConfig               Json? // Widget-konfig som brukes av alle når dashboardet er låst
-  moduleVisibilityConfig              Json? // Hvilke roller kan se hvert modul (null = systemstandard)
-  ruhModuleEnabled                    Boolean                        @default(true) // false = skjul RUH, kun Avvik brukes (IK-HMS § 5: virksomheten velger egen avviksstruktur)
+  users                              UserTenant[]
+  departments                        Department[]
+  activities                         TenantActivity[]
+  documents                          Document[]
+  documentVersions                   DocumentVersion[]
+  documentTemplates                  DocumentTemplate[]
+  electroComplianceDeclarations      ElectroComplianceDeclaration[]
+  routineUploadedDocuments           RoutineUploadedDocument[]
+  risks                              Risk[]
+  riskAssessments                    RiskAssessment[]
+  riskControls                       RiskControl[]
+  riskDocumentLinks                  RiskDocumentLink[]
+  riskAuditLinks                     RiskAuditLink[]
+  riskChemicalLinks                  RiskChemicalLink[]
+  riskTrainingRequirements           RiskTrainingRequirement[]
+  securityAssets                     SecurityAsset[]
+  securityControls                   SecurityControl[]
+  securityControlDocuments           SecurityControlDocument[]
+  securityEvidences                  SecurityEvidence[]
+  accessReviews                      AccessReview[]
+  accessReviewEntries                AccessReviewEntry[]
+  customerFeedbacks                  CustomerFeedback[]
+  satisfactionSurvey                 SatisfactionSurvey?
+  suppliers                          Supplier[]
+  supplierEvaluations                SupplierEvaluation[]
+  supplierDocuments                  SupplierDocument[]
+  supplierAssessments                SupplierAssessment[]
+  supplierFormTemplate               SupplierFormTemplate?
+  incidents                          Incident[]
+  incidentPeriodAnalyses             IncidentPeriodAnalysis[]
+  trainings                          Training[]
+  courseTemplates                    CourseTemplate[]
+  actions                            Measure[]
+  environmentalAspects               EnvironmentalAspect[]
+  environmentalMeasurements          EnvironmentalMeasurement[]
+  audits                             Audit[]
+  goals                              Goal[]
+  chemicals                          Chemical[]
+  equipmentApprovals                 EquipmentApproval[]
+  attachments                        Attachment[]
+  auditLogs                          AuditLog[]
+  aiFeedbackLogs                     AiFeedbackLog[]
+  documentConfirmations              DocumentConfirmation[]
+  subscription                       Subscription?
+  offers                             TenantOffer[]
+  invoices                           Invoice[]
+  formTemplates                      FormTemplate[] // Digital forms
+  wellbeingRounds                    WellbeingRound[]
+  notifications                      Notification[]
+  notificationPushTokens             NotificationPushToken[]
+  formSubmissions                    FormSubmission[] // Digital forms
+  checklists                         Checklist[]
+  checklistRuns                      ChecklistRun[]
+  kpiMeasurements                    KpiMeasurement[] // KPI målinger
+  inspections                        Inspection[] // Vernerunde/Inspeksjoner
+  inspectionTemplates                InspectionTemplate[]
+  routineTemplates                   RoutineTemplate[]
+  routines                           Routine[]
+  routineFolders                     RoutineFolder[]
+  qmsProcesses                       QmsProcess[]
+  qmsProcessSteps                    QmsProcessStep[]
+  qmsProcessLinks                    QmsProcessLink[]
+  managementReviews                  ManagementReview[] // Ledelsens gjennomgang
+  meetings                           Meeting[] // AMU/VO møter
+  whistleblowings                    Whistleblowing[] // Varslinger
+  whistleblowAuditLogs               WhistleblowAuditLog[]
+  whistleblowBreakGlassRequests      WhistleblowBreakGlassRequest[]
+  whistleblowAccessGrants            WhistleblowAccessGrant[]
+  whistleblowMeasures                WhistleblowMeasure[]
+  supportTickets                     SupportTicket[] // Chat/tickets til HMS-representanter
+  scheduledReminders                 ScheduledReminder[] // Planlagte påminnelser
+  bhtClient                          BhtClient? // BHT-kunde (hvis aktivert)
+  navigationItems                    NavigationItem[] // Meny-konfigurasjoner
+  simpleMenuItems                    Json? // Hrefs som vises i enkel meny (null = standard)
+  dashboardLocked                    Boolean                        @default(false) // Admin kan låse dashboardet for alle ansatte
+  lockedDashboardConfig              Json? // Widget-konfig som brukes av alle når dashboardet er låst
+  moduleVisibilityConfig             Json? // Hvilke roller kan se hvert modul (null = systemstandard)
+  ruhModuleEnabled                   Boolean                        @default(true) // false = skjul RUH, kun Avvik brukes (IK-HMS § 5: virksomheten velger egen avviksstruktur)
   // AML § 3-1 og IK-HMS § 5 nr. 6 krever risikovurdering, ikke at en annen person godkjenner hver SJA.
-  sjaApprovalRequired                 Boolean                        @default(false)
-  mocModuleEnabled                    Boolean                        @default(true) // ISO 45001 8.1.3 og ISO 9001 6.3: endringsstyring for alle kunder.
-  hmsAnnualPlanCompletions            HmsAnnualPlanCompletion[] // Avkryssing av årlig HMS-plan (sjekkliste)
+  sjaApprovalRequired                Boolean                        @default(false)
+  mocModuleEnabled                   Boolean                        @default(true) // ISO 45001 8.1.3 og ISO 9001 6.3: endringsstyring for alle kunder.
+  hmsAnnualPlanCompletions           HmsAnnualPlanCompletion[] // Avkryssing av årlig HMS-plan (sjekkliste)
   // Regnskap / Tripletex (feltjobber og kundefaktura — ikke SaaS-Invoice)
-  accountingProvider                  AccountingProviderType         @default(NONE)
-  tripletexEmployeeToken              String?                        @db.Text // AES-256-GCM employee token
-  tripletexCompanyId                  String?
-  tripletexActivityNormalId           String?
-  tripletexActivityOt50Id             String?
-  tripletexActivityOt100Id            String?
-  tripletexSalaryNormalId             String?
-  tripletexSalaryOt50Id               String?
-  tripletexSalaryOt100Id              String?
-  tripletexMileageRateTypeId          String?
-  tripletexTemplateProjectExternalId  String?
-  tripletexProductKmId                String?
-  tripletexProductKmNonTaxableId      String? // Km uten skattbar sats (krav: skattbar vs ikke skattbar)
-  tripletexProductMachineHoursId      String?
-  accountingWebhookSecret             String?
-  accountingLastPullAt                DateTime?
-  accountingCustomers                 AccountingCustomer[]
-  accountingProducts                  AccountingProduct[]
-  accountingContacts                  AccountingContact[]
-  accountingDepartments               AccountingDepartment[]
-  accountingSalaryTypes               AccountingSalaryType[]
-  accountingActivities                AccountingActivity[]
-  accountingProductGroups             AccountingProductGroup[]
-  accountingProductGroupMembers       AccountingProductGroupMember[]
-  accountingSyncJobs                  AccountingSyncJob[]
-  projectUsageLines                   ProjectUsageLine[]
-  projectInvoices                     ProjectInvoice[]
-  resourceAssignments                 ResourceAssignment[]
-  timeBankRules                       TimeBankRule[]
-  timeBankLedgers                     TimeBankLedger[]
+  accountingProvider                 AccountingProviderType         @default(NONE)
+  tripletexEmployeeToken             String?                        @db.Text // AES-256-GCM employee token
+  tripletexCompanyId                 String?
+  tripletexActivityNormalId          String?
+  tripletexActivityOt50Id            String?
+  tripletexActivityOt100Id           String?
+  tripletexSalaryNormalId            String?
+  tripletexSalaryOt50Id              String?
+  tripletexSalaryOt100Id             String?
+  tripletexMileageRateTypeId         String?
+  tripletexTemplateProjectExternalId String?
+  tripletexProductKmId               String?
+  tripletexProductKmNonTaxableId     String? // Km uten skattbar sats (krav: skattbar vs ikke skattbar)
+  tripletexProductMachineHoursId     String?
+  accountingWebhookSecret            String?
+  accountingLastPullAt               DateTime?
+  accountingCustomers                AccountingCustomer[]
+  accountingProducts                 AccountingProduct[]
+  accountingContacts                 AccountingContact[]
+  accountingDepartments              AccountingDepartment[]
+  accountingSalaryTypes              AccountingSalaryType[]
+  accountingActivities               AccountingActivity[]
+  accountingProductGroups            AccountingProductGroup[]
+  accountingProductGroupMembers      AccountingProductGroupMember[]
+  accountingSyncJobs                 AccountingSyncJob[]
+  projectUsageLines                  ProjectUsageLine[]
+  projectInvoices                    ProjectInvoice[]
+  resourceAssignments                ResourceAssignment[]
+  timeBankRules                      TimeBankRule[]
+  timeBankLedgers                    TimeBankLedger[]
 
   // Timeregistrering (prosjekter, timer, kjøring)
   timeRegistrationEnabled             Boolean                        @default(false) // Aktiver modul per tenant
@@ -529,6 +529,7 @@ model Tenant {
   tenantHmsScores                     TenantHmsScore[]
   anonymizedStats                     AnonymizedTenantStats[]
   corporateGroupMemberships           CorporateGroupTenant[]
+  ecoLighthouseItems                  EcoLighthouseItem[]
   corporateGroupDistributions         CorporateGroupDistribution[]
   corporateGroupMessageTargets        CorporateGroupMessageTarget[]
   corporateGroupMessageReceipts       CorporateGroupMessageReceipt[]
@@ -604,13 +605,13 @@ model TenantSequence {
 
 /// Én rad per steg per år per tenant. Brukeren huker av steg i sjekklisten for årlig HMS-plan.
 model HmsAnnualPlanCompletion {
-  id                String   @id @default(cuid())
+  id                String                  @id @default(cuid())
   tenantId          String
   year              Int // År (f.eks. 2025)
   stepKey           String // Nøkkel fra sjekkliste (f.eks. "management_review")
-  completedAt       DateTime @default(now())
+  completedAt       DateTime                @default(now())
   completedByUserId String? // Hvem som krysset av
-  note              String?  @db.Text // Valgfri notat ved avkryssing
+  note              String?                 @db.Text // Valgfri notat ved avkryssing
   /// COMPLETED = gjennomført. NOT_RELEVANT / NOT_USED avklarer punktet uten å regne det som utført arbeid.
   status            HmsAnnualPlanStepStatus @default(COMPLETED)
 
@@ -906,29 +907,29 @@ model InvoiceExport {
 }
 
 model Department {
-  id        String  @id @default(cuid())
-  tenantId  String
-  name      String
-  code      String?
-  isActive  Boolean @default(true)
-  sortOrder Int     @default(0)
+  id                     String   @id @default(cuid())
+  tenantId               String
+  name                   String
+  code                   String?
+  isActive               Boolean  @default(true)
+  sortOrder              Int      @default(0)
   /// Overordnet avdeling. Lederen der ser også underavdelingene (AML § 3-1).
-  parentId  String?
+  parentId               String?
   /// Avdelingsleder. Samme person kan lede flere avdelinger.
-  leaderId  String?
+  leaderId               String?
   /// Verneombud for området. AML § 6-1 og forskrift om organisering, ledelse og medvirkning § 3-1.
   /// Samme person kan være verneombud for flere områder, slik som ett VO for Bergen og Haugesund.
   safetyRepresentativeId String?
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  createdAt              DateTime @default(now())
+  updatedAt              DateTime @updatedAt
 
-  tenant       Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  parent       Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
-  children     Department[] @relation("DepartmentTree")
-  leader       User?        @relation("DepartmentLeader", fields: [leaderId], references: [id], onDelete: SetNull)
-  safetyRepresentative User? @relation("DepartmentSafetyRep", fields: [safetyRepresentativeId], references: [id], onDelete: SetNull)
-  memberships  UserTenant[]
-  incidents    Incident[]
+  tenant               Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  parent               Department?  @relation("DepartmentTree", fields: [parentId], references: [id], onDelete: SetNull)
+  children             Department[] @relation("DepartmentTree")
+  leader               User?        @relation("DepartmentLeader", fields: [leaderId], references: [id], onDelete: SetNull)
+  safetyRepresentative User?        @relation("DepartmentSafetyRep", fields: [safetyRepresentativeId], references: [id], onDelete: SetNull)
+  memberships          UserTenant[]
+  incidents            Incident[]
 
   @@unique([tenantId, name])
   @@index([tenantId])
@@ -955,7 +956,7 @@ enum TemporaryBasis {
 
 model EmployeeHrProfile {
   id           String    @id @default(cuid())
-  userTenantId String     @unique
+  userTenantId String    @unique
   nationality  String?
   languages    String? // JSON-array av arbeidsspråk
   hrNotes      String?   @db.Text // Kun HR/ADMIN – GDPR art. 5 formålsbegrensning
@@ -968,12 +969,12 @@ model EmployeeHrProfile {
 }
 
 model EmployeeNextOfKin {
-  id           String  @id @default(cuid())
+  id           String   @id @default(cuid())
   userTenantId String
   name         String
   relation     String?
   phone        String?
-  sortOrder    Int     @default(0)
+  sortOrder    Int      @default(0)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
@@ -983,15 +984,15 @@ model EmployeeNextOfKin {
 }
 
 model UserTenant {
-  id         String  @id @default(cuid())
-  userId     String
-  tenantId   String
-  role       Role
-  department String?
+  id           String  @id @default(cuid())
+  userId       String
+  tenantId     String
+  role         Role
+  department   String?
   departmentId String?
 
   // Intern ansatt-ID (bedriftens eget nummersystem, f.eks. "A-0042") / lønnsnummer
-  employeeNumber String?
+  employeeNumber     String?
   externalEmployeeId String? // Tripletex/Fiken employee id
 
   // Organisasjonshierarki (AML § 3-1: HMS-ansvar skal være plassert i linjen)
@@ -1005,13 +1006,13 @@ model UserTenant {
 
   /// Tilleggsroller utover hovedrollen i `role`. Kommaseparert, f.eks. "HMS,VERNEOMBUD".
   /// Verneombud registreres etter AML § 6-2. HMS-ansvarlig etter AML § 3-1.
-  extraRoles String? @db.VarChar(255)
+  extraRoles       String? @db.VarChar(255)
   /// AML § 6-1: hovedverneombud samordner verneombudene og ser arbeidsmiljøavvik i hele virksomheten.
   isChiefSafetyRep Boolean @default(false)
 
   // Tenant-spesifikke brukerinnstillinger (kan være ulike per tenant)
-  displayName String? // Visningsnavn i denne tenanten (kan være annerledes enn User.name)
-  phone       String? // Telefonnummer for denne tenanten
+  displayName      String? // Visningsnavn i denne tenanten (kan være annerledes enn User.name)
+  phone            String? // Telefonnummer for denne tenanten
   /// Tripletex remunerationType: HOURLY (timelønn) eller MONTHLY (fastlønn).
   payCategory      String?
   /// Fastlønn med overtid når payCategory er MONTHLY og dette er på. Timelønn har alltid overtid.
@@ -1041,12 +1042,12 @@ model UserTenant {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  user       User              @relation(fields: [userId], references: [id], onDelete: Cascade)
-  tenant     Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  manager    User?             @relation("UserTenantManager", fields: [managerId], references: [id], onDelete: SetNull)
-  orgDepartment Department?   @relation(fields: [departmentId], references: [id], onDelete: SetNull)
-  hrProfile  EmployeeHrProfile?
-  nextOfKin  EmployeeNextOfKin[]
+  user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  manager       User?               @relation("UserTenantManager", fields: [managerId], references: [id], onDelete: SetNull)
+  orgDepartment Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
+  hrProfile     EmployeeHrProfile?
+  nextOfKin     EmployeeNextOfKin[]
 
   @@unique([userId, tenantId])
   @@index([userId])
@@ -1072,36 +1073,36 @@ enum Role {
 // ============================================
 
 model Document {
-  id                      String       @id @default(cuid())
-  tenantId                String
-  kind                    DocumentKind
-  title                   String
-  slug                    String
-  version                 String // Gjeldende versjon (v1.0, v1.1, v2.0)
-  status                  DocStatus    @default(DRAFT)
-  fileKey                 String       @db.Text // Gjeldende fil
-  mime                    String       @default("application/pdf") // MIME-type (f.eks. application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document)
-  approvedBy              String?
-  approvedAt              DateTime?
-  updatedBy               String?
-  createdBy               String?
-  ownerId                 String?
-  templateId              String?
-  nextReviewDate          DateTime? // Når skal dokumentet gjennomgås igjen?
-  reviewIntervalMonths    Int          @default(12)
-  effectiveFrom           DateTime?
-  effectiveTo             DateTime?
-  planSummary             String?      @db.Text
-  doSummary               String?      @db.Text
-  checkSummary            String?      @db.Text
-  actSummary              String?      @db.Text
-  visibleToRoles          Json? // Array av roller som skal se dokumentet ["ANSATT", "LEDER"]. Null = alle
+  id                       String       @id @default(cuid())
+  tenantId                 String
+  kind                     DocumentKind
+  title                    String
+  slug                     String
+  version                  String // Gjeldende versjon (v1.0, v1.1, v2.0)
+  status                   DocStatus    @default(DRAFT)
+  fileKey                  String       @db.Text // Gjeldende fil
+  mime                     String       @default("application/pdf") // MIME-type (f.eks. application/pdf, application/vnd.openxmlformats-officedocument.wordprocessingml.document)
+  approvedBy               String?
+  approvedAt               DateTime?
+  updatedBy                String?
+  createdBy                String?
+  ownerId                  String?
+  templateId               String?
+  nextReviewDate           DateTime? // Når skal dokumentet gjennomgås igjen?
+  reviewIntervalMonths     Int          @default(12)
+  effectiveFrom            DateTime?
+  effectiveTo              DateTime?
+  planSummary              String?      @db.Text
+  doSummary                String?      @db.Text
+  checkSummary             String?      @db.Text
+  actSummary               String?      @db.Text
+  visibleToRoles           Json? // Array av roller som skal se dokumentet ["ANSATT", "LEDER"]. Null = alle
   /// IK-HMS § 5: ansatte skal kjenne til dokumentet. Ny versjon krever ny kvittering.
-  requiresReadConfirmation Boolean @default(false)
-  corporateGroupContentId String?
-  isLockedByGroup         Boolean      @default(false)
-  createdAt               DateTime     @default(now())
-  updatedAt               DateTime     @updatedAt
+  requiresReadConfirmation Boolean      @default(false)
+  corporateGroupContentId  String?
+  isLockedByGroup          Boolean      @default(false)
+  createdAt                DateTime     @default(now())
+  updatedAt                DateTime     @updatedAt
 
   tenant                   Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   versions                 DocumentVersion[] // Historikk av alle versjoner
@@ -1150,12 +1151,12 @@ model DocumentVersion {
 /// Lesebekreftelse på dokument (IK-HMS § 5: ansatte skal kjenne til gjeldende rutiner).
 /// Versjonsspesifikk - en ny dokumentversjon krever ny bekreftelse fra hver ansatt.
 model DocumentConfirmation {
-  id               String   @id @default(cuid())
-  tenantId         String
-  documentId       String
-  userId           String
-  documentVersion  String // Versjonen som ble bekreftet (Document.version på bekreftelsestidspunktet)
-  confirmedAt      DateTime @default(now())
+  id              String   @id @default(cuid())
+  tenantId        String
+  documentId      String
+  userId          String
+  documentVersion String // Versjonen som ble bekreftet (Document.version på bekreftelsestidspunktet)
+  confirmedAt     DateTime @default(now())
 
   tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
@@ -1175,6 +1176,7 @@ enum DocumentKind {
   SDS
   PLAN
   OTHER
+  POLICY
 }
 
 enum DocStatus {
@@ -1410,9 +1412,9 @@ model RiskAssessment {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant  Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  project Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  risks   Risk[]
+  tenant            Tenant        @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project           Project?      @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  risks             Risk[]
   sourceSjaAnalyses SjaAnalysis[] @relation("SjaSourceRiskAssessment")
 
   @@index([tenantId])
@@ -2050,12 +2052,12 @@ model EnvironmentalAspect {
   createdAt           DateTime                    @default(now())
   updatedAt           DateTime                    @updatedAt
 
-  tenant       Tenant                         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  owner        User?                          @relation("EnvironmentalAspectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  goal         Goal?                          @relation(fields: [goalId], references: [id], onDelete: SetNull)
-  measurements EnvironmentalMeasurement[]
-  measures     Measure[]
-  mocLinks     MocEnvironmentalAspectLink[]
+  tenant          Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner           User?                        @relation("EnvironmentalAspectOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  goal            Goal?                        @relation(fields: [goalId], references: [id], onDelete: SetNull)
+  measurements    EnvironmentalMeasurement[]
+  measures        Measure[]
+  mocLinks        MocEnvironmentalAspectLink[]
   wasteDeliveries HazardousWasteDelivery[]
 
   @@index([tenantId])
@@ -2179,7 +2181,7 @@ model Incident {
   environmentalDescription String?              @db.Text
   // Underkategorier (JSON-array med keys fra IncidentSubcategoryOption)
   subcategoryKeys          String?              @db.Text
-  treatmentOtherText      String?              @db.Text
+  treatmentOtherText       String?              @db.Text
   // Intern pasient-ID ved pasientrelatert hendelse. Ikke fødselsnummer.
   // GDPR art. 5 og 9, pasientjournalloven: minst mulig, bare for helsevirksomhet.
   patientReference         String?              @db.VarChar(40)
@@ -2439,43 +2441,43 @@ model SjaAnalysis {
   weatherConditions    String?
   imageUrls            String? @db.Text
 
-  submittedAt   DateTime?
-  signedByNames String?   @db.Text
-  contentVersion DateTime @default(now())
+  submittedAt    DateTime?
+  signedByNames  String?   @db.Text
+  contentVersion DateTime  @default(now())
 
-  templateId   String?
-  templateName String?
+  templateId       String?
+  templateName     String?
   templateSnapshot String? @db.LongText
 
   // FSE § 10: arbeidsmetode, utstyr, PVU og personell skal følge risikovurderingen.
-  electricalWorkType  SjaElectricalWorkType @default(NOT_APPLICABLE)
-  workMethod          String?               @db.Text
-  requiredEquipment   String?               @db.Text
-  requiredPpe         String?               @db.Text
-  personnelRequirements String?             @db.Text
-  safetyConditions    String?               @db.Text
-  fseChecklist        String?               @db.Text
-  requiresSecondPerson Boolean               @default(false)
-  secondPersonException String?              @db.Text
+  electricalWorkType    SjaElectricalWorkType @default(NOT_APPLICABLE)
+  workMethod            String?               @db.Text
+  requiredEquipment     String?               @db.Text
+  requiredPpe           String?               @db.Text
+  personnelRequirements String?               @db.Text
+  safetyConditions      String?               @db.Text
+  fseChecklist          String?               @db.Text
+  requiresSecondPerson  Boolean               @default(false)
+  secondPersonException String?               @db.Text
 
-  approvedById   String?
-  approvedByName String?
-  approvedAt     DateTime?
-  projectId      String?
-  assignmentId   String?
+  approvedById           String?
+  approvedByName         String?
+  approvedAt             DateTime?
+  projectId              String?
+  assignmentId           String?
   sourceRiskAssessmentId String?
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant      Tenant       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  hazards     SjaHazard[]
-  participantRecords SjaParticipant[]
-  attachments Attachment[] @relation("SjaAttachments")
-  project     Project?     @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  assignment  Assignment?  @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
-  sourceRiskAssessment RiskAssessment? @relation("SjaSourceRiskAssessment", fields: [sourceRiskAssessmentId], references: [id], onDelete: SetNull)
-  mocLinks    MocSjaLink[]
+  tenant               Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  hazards              SjaHazard[]
+  participantRecords   SjaParticipant[]
+  attachments          Attachment[]     @relation("SjaAttachments")
+  project              Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  assignment           Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
+  sourceRiskAssessment RiskAssessment?  @relation("SjaSourceRiskAssessment", fields: [sourceRiskAssessmentId], references: [id], onDelete: SetNull)
+  mocLinks             MocSjaLink[]
 
   @@index([tenantId])
   @@index([sjaNummer])
@@ -2511,14 +2513,14 @@ model SjaHazard {
 }
 
 model SjaTemplate {
-  id                      String  @id @default(cuid())
+  id                      String                @id @default(cuid())
   tenantId                String
   name                    String
-  description             String? @db.Text
+  description             String?               @db.Text
   workLocation            String?
-  isActive                Boolean @default(true)
+  isActive                Boolean               @default(true)
   corporateGroupContentId String?
-  isLockedByGroup         Boolean @default(false)
+  isLockedByGroup         Boolean               @default(false)
   electricalWorkType      SjaElectricalWorkType @default(NOT_APPLICABLE)
   workMethod              String?               @db.Text
   requiredEquipment       String?               @db.Text
@@ -2559,16 +2561,16 @@ model SjaTemplateHazard {
 }
 
 model SjaParticipant {
-  id                     String                      @id @default(cuid())
-  sjaAnalysisId          String
-  userId                 String?
-  name                   String
-  isExternal             Boolean                     @default(false)
-  competenceStatus       SjaParticipantCompetenceStatus @default(NOT_REQUIRED)
-  competenceSnapshot     String?                     @db.Text
-  acknowledgedAt         DateTime?
-  acknowledgedVersion    DateTime?
-  createdAt              DateTime                    @default(now())
+  id                  String                         @id @default(cuid())
+  sjaAnalysisId       String
+  userId              String?
+  name                String
+  isExternal          Boolean                        @default(false)
+  competenceStatus    SjaParticipantCompetenceStatus @default(NOT_REQUIRED)
+  competenceSnapshot  String?                        @db.Text
+  acknowledgedAt      DateTime?
+  acknowledgedVersion DateTime?
+  createdAt           DateTime                       @default(now())
 
   analysis SjaAnalysis @relation(fields: [sjaAnalysisId], references: [id], onDelete: Cascade)
 
@@ -2723,35 +2725,35 @@ enum SupplierCriticality {
 }
 
 model Supplier {
-  id            String               @id @default(cuid())
-  tenantId      String
-  name          String
-  orgNumber     String?
-  scope         String?              @db.Text
+  id           String              @id @default(cuid())
+  tenantId     String
+  name         String
+  orgNumber    String?
+  scope        String?             @db.Text
   /// Kontakt som kravene etter ISO 9001:2015 pkt. 8.4.3 kommuniseres til.
-  contactName   String?
-  contactEmail  String?
-  contactPhone  String?
+  contactName  String?
+  contactEmail String?
+  contactPhone String?
   /// Arbeid hos virksomheten eller på felles arbeidsplass. AML § 2-2.
-  worksOnSite   Boolean              @default(false)
+  worksOnSite  Boolean             @default(false)
   /// Følger resultatet av siste vurdering. PENDING når ingen vurdering er lagret.
-  status        SupplierStatus       @default(PENDING)
-  criticality   SupplierCriticality  @default(MEDIUM)
+  status       SupplierStatus      @default(PENDING)
+  criticality  SupplierCriticality @default(MEDIUM)
   /// ISO 9001:2015 pkt. 8.4.1: kriterier for vurdering, valg og re-evaluering.
-  criteria      String?              @db.Text
+  criteria     String?             @db.Text
   /// ISO 9001:2015 pkt. 8.4.2: type og omfang av styring.
-  controls      String?              @db.Text
+  controls     String?             @db.Text
   /// ISO 9001:2015 pkt. 8.4.3: krav som er kommunisert til leverandøren.
-  requirements  String?              @db.Text
-  approvedById  String?
-  approvedAt    DateTime?
+  requirements String?             @db.Text
+  approvedById String?
+  approvedAt   DateTime?
   /// Beholdt for eldre data. Utløp for sertifikat og forsikring ligger på SupplierDocument.expiresAt.
-  validUntil    DateTime?
+  validUntil   DateTime?
   /// Gjeldende dato for re-evaluering. Settes av siste vurdering (ISO 9001:2015 pkt. 8.4.1).
-  nextReviewAt  DateTime?
-  notes         String?              @db.Text
-  createdAt     DateTime             @default(now())
-  updatedAt     DateTime             @updatedAt
+  nextReviewAt DateTime?
+  notes        String?             @db.Text
+  createdAt    DateTime            @default(now())
+  updatedAt    DateTime            @updatedAt
 
   tenant      Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   approvedBy  User?                @relation("SupplierApprover", fields: [approvedById], references: [id], onDelete: SetNull)
@@ -2782,18 +2784,18 @@ enum SupplierEvaluationOutcome {
 
 /// ISO 9001:2015 pkt. 8.4.1: dokumentert informasjon om vurdering og nødvendige tiltak.
 model SupplierEvaluation {
-  id           String                     @id @default(cuid())
-  tenantId     String
-  supplierId   String
-  method       SupplierEvaluationMethod
-  outcome      SupplierEvaluationOutcome
-  summary      String                     @db.Text
-  actions      String?                    @db.Text
-  evaluatedAt  DateTime
+  id            String                    @id @default(cuid())
+  tenantId      String
+  supplierId    String
+  method        SupplierEvaluationMethod
+  outcome       SupplierEvaluationOutcome
+  summary       String                    @db.Text
+  actions       String?                   @db.Text
+  evaluatedAt   DateTime
   evaluatedById String
-  nextReviewAt DateTime?
-  assessmentId String?                    @unique
-  createdAt    DateTime                   @default(now())
+  nextReviewAt  DateTime?
+  assessmentId  String?                   @unique
+  createdAt     DateTime                  @default(now())
 
   tenant      Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   supplier    Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
@@ -2847,40 +2849,40 @@ enum SupplierAssessmentStatus {
 
 /// Selvevaluering sendt til leverandøren. Svaret er underlag for pkt. 8.4.1.
 model SupplierAssessment {
-  id                   String                    @id @default(cuid())
+  id                   String                   @id @default(cuid())
   tenantId             String
   supplierId           String
-  token                String                    @unique
-  status               SupplierAssessmentStatus  @default(SENT)
+  token                String                   @unique
+  status               SupplierAssessmentStatus @default(SENT)
   dueAt                DateTime
   sentAt               DateTime
   sentToEmail          String
-  requirementsSnapshot String                    @db.Text
-  controlsSnapshot     String                    @db.Text
-  worksOnSite          Boolean                   @default(false)
+  requirementsSnapshot String                   @db.Text
+  controlsSnapshot     String                   @db.Text
+  worksOnSite          Boolean                  @default(false)
   respondentName       String?
   respondentEmail      String?
   confirmsRequirements Boolean?
-  competence           String?                   @db.Text
-  ownControls          String?                   @db.Text
-  subcontracting       String?                   @db.Text
-  certifications       String?                   @db.Text
-  recentDeviations     String?                   @db.Text
+  competence           String?                  @db.Text
+  ownControls          String?                  @db.Text
+  subcontracting       String?                  @db.Text
+  certifications       String?                  @db.Text
+  recentDeviations     String?                  @db.Text
   acceptsMonitoring    Boolean?
   coordinationContact  String?
-  hmsSystem            String?                   @db.Text
+  hmsSystem            String?                  @db.Text
   answeredAt           DateTime?
-  reviewNote           String?                   @db.Text
+  reviewNote           String?                  @db.Text
   reviewedById         String?
   reviewedAt           DateTime?
   reminderSentAt       DateTime?
   /// Spørsmålene slik de var da skjemaet ble sendt. Senere endringer i malen endrer ikke utsendte skjema.
-  questionsSnapshot    String?                   @db.Text
+  questionsSnapshot    String?                  @db.Text
   /// Svarene slik leverandøren sendte dem inn.
-  answersSnapshot      String?                   @db.Text
+  answersSnapshot      String?                  @db.Text
   createdById          String
-  createdAt            DateTime                  @default(now())
-  updatedAt            DateTime                  @updatedAt
+  createdAt            DateTime                 @default(now())
+  updatedAt            DateTime                 @updatedAt
 
   tenant     Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   supplier   Supplier            @relation(fields: [supplierId], references: [id], onDelete: Cascade)
@@ -3377,25 +3379,25 @@ model InspectionTemplate {
 }
 
 model InspectionFinding {
-  id              String                  @id @default(cuid())
-  inspectionId    String
-  title           String
-  description     String                  @db.Text
-  severity        Int // 1-5 (1=Lav, 5=Kritisk)
-  location        String?
-  imageKeys       String?                 @db.Text // JSON array of R2 keys
+  id               String                  @id @default(cuid())
+  inspectionId     String
+  title            String
+  description      String                  @db.Text
+  severity         Int // 1-5 (1=Lav, 5=Kritisk)
+  location         String?
+  imageKeys        String?                 @db.Text // JSON array of R2 keys
   // Sjekkpunktet i vernerundeskjemaet funnet hører til. Kan rettes etter ferdigstilling.
   checklistFieldId String?
-  status          InspectionFindingStatus @default(OPEN)
-  responsibleId   String?
-  dueDate         DateTime?
-  resolvedAt      DateTime?
-  resolutionNotes String?                 @db.Text
-  linkedRiskId      String?
-  linkedMeasureId   String?
-  linkedIncidentId  String?
-  createdAt         DateTime                @default(now())
-  updatedAt         DateTime                @updatedAt
+  status           InspectionFindingStatus @default(OPEN)
+  responsibleId    String?
+  dueDate          DateTime?
+  resolvedAt       DateTime?
+  resolutionNotes  String?                 @db.Text
+  linkedRiskId     String?
+  linkedMeasureId  String?
+  linkedIncidentId String?
+  createdAt        DateTime                @default(now())
+  updatedAt        DateTime                @updatedAt
 
   inspection     Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
   linkedRisk     Risk?      @relation("InspectionFindingRisk", fields: [linkedRiskId], references: [id])
@@ -3465,14 +3467,14 @@ model FormTemplate {
   allowedRoles String?    @db.Text // JSON array: ["ADMIN", "HMS"]
   allowedUsers String?    @db.Text // JSON array: ["userId1", "userId2"]
 
-  createdBy   String
-  fields      FormField[]
-  submissions FormSubmission[]
+  createdBy       String
+  fields          FormField[]
+  submissions     FormSubmission[]
   wellbeingRounds WellbeingRound[]
-  inspections Inspection[]     @relation("InspectionFormTemplates")
-  tenant      Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  inspections     Inspection[]     @relation("InspectionFormTemplates")
+  tenant          Tenant?          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdAt       DateTime         @default(now())
+  updatedAt       DateTime         @updatedAt
 
   @@index([tenantId])
   @@index([createdBy])
@@ -3592,12 +3594,12 @@ model WellbeingRound {
 }
 
 model WellbeingRoundRecipient {
-  id         String                    @id @default(cuid())
+  id         String                   @id @default(cuid())
   roundId    String
   userId     String
-  status     WellbeingRecipientStatus  @default(PENDING)
+  status     WellbeingRecipientStatus @default(PENDING)
   answeredAt DateTime?
-  createdAt  DateTime                  @default(now())
+  createdAt  DateTime                 @default(now())
 
   round WellbeingRound @relation(fields: [roundId], references: [id], onDelete: Cascade)
   user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -3666,37 +3668,37 @@ enum RoutineDocumentKind {
 }
 
 model Routine {
-  id                      String        @id @default(cuid())
+  id                      String              @id @default(cuid())
   tenantId                String
   templateId              String?
   folderId                String?
   documentKind            RoutineDocumentKind @default(RUTINE)
   title                   String
-  description             String?       @db.Text
+  description             String?             @db.Text
   category                String?
   content                 Json?
   legalReference          String? // F.eks. "IK-HMS § 5, AML § 3-1"
-  status                  RoutineStatus @default(ACTIVE)
+  status                  RoutineStatus       @default(ACTIVE)
   responsibleId           String?
-  reviewIntervalMonths    Int           @default(12)
+  reviewIntervalMonths    Int                 @default(12)
   nextReviewAt            DateTime?
   lastReviewedAt          DateTime? // Sist rutinen ble revidert (registreres ved gjennomført revisjon)
   corporateGroupContentId String?
-  isLockedByGroup         Boolean       @default(false)
+  isLockedByGroup         Boolean             @default(false)
   createdBy               String
   updatedBy               String?
-  createdAt               DateTime      @default(now())
-  updatedAt               DateTime      @updatedAt
+  createdAt               DateTime            @default(now())
+  updatedAt               DateTime            @updatedAt
 
-  tenant           Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  folder           RoutineFolder?    @relation(fields: [folderId], references: [id], onDelete: SetNull)
-  template         RoutineTemplate?  @relation(fields: [templateId], references: [id], onDelete: SetNull)
-  responsibleUser  User?             @relation("RoutineResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
-  relatedIncidents Incident[]        @relation("IncidentRelatedRoutine")
+  tenant           Tenant                 @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  folder           RoutineFolder?         @relation(fields: [folderId], references: [id], onDelete: SetNull)
+  template         RoutineTemplate?       @relation(fields: [templateId], references: [id], onDelete: SetNull)
+  responsibleUser  User?                  @relation("RoutineResponsible", fields: [responsibleId], references: [id], onDelete: SetNull)
+  relatedIncidents Incident[]             @relation("IncidentRelatedRoutine")
   versions         RoutineVersion[]
   riskLinks        RiskRoutineLink[]
   equipmentLinks   EquipmentRoutineLink[]
-  fireDrills       FireDrill[]       @relation("FireDrillRoutine")
+  fireDrills       FireDrill[]            @relation("FireDrillRoutine")
   mocLinks         MocRoutineLink[]
   qmsProcesses     QmsProcess[]
 
@@ -3765,14 +3767,14 @@ model QmsProcess {
   createdAt             DateTime         @default(now())
   updatedAt             DateTime         @updatedAt
 
-  tenant    Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  owner     User?                @relation("QmsProcessOwner", fields: [ownerId], references: [id], onDelete: SetNull)
-  routine   Routine?             @relation(fields: [routineId], references: [id], onDelete: SetNull)
-  createdBy User                 @relation("QmsProcessCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  updatedBy User?                @relation("QmsProcessUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
+  tenant    Tenant           @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  owner     User?            @relation("QmsProcessOwner", fields: [ownerId], references: [id], onDelete: SetNull)
+  routine   Routine?         @relation(fields: [routineId], references: [id], onDelete: SetNull)
+  createdBy User             @relation("QmsProcessCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  updatedBy User?            @relation("QmsProcessUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   steps     QmsProcessStep[]
-  outgoing  QmsProcessLink[]     @relation("QmsProcessFrom")
-  incoming  QmsProcessLink[]     @relation("QmsProcessTo")
+  outgoing  QmsProcessLink[] @relation("QmsProcessFrom")
+  incoming  QmsProcessLink[] @relation("QmsProcessTo")
 
   @@unique([tenantId, sourceKey])
   @@index([tenantId])
@@ -3783,7 +3785,7 @@ model QmsProcess {
 }
 
 model QmsProcessStep {
-  id          String @id @default(cuid())
+  id          String  @id @default(cuid())
   tenantId    String
   processId   String
   sortOrder   Int
@@ -3853,14 +3855,14 @@ enum ChecklistResponse {
 }
 
 model Checklist {
-  id                 String          @id @default(cuid())
+  id                 String             @id @default(cuid())
   tenantId           String
   title              String
-  description        String?         @db.Text
+  description        String?            @db.Text
   /// Når sjekklisten skal brukes. Vises til den som fyller ut.
-  usageNote          String?         @db.Text
-  status             ChecklistStatus @default(DRAFT)
-  access             ChecklistAccess @default(ALL)
+  usageNote          String?            @db.Text
+  status             ChecklistStatus    @default(DRAFT)
+  access             ChecklistAccess    @default(ALL)
   allowedRoles       Json?
   allowedUserIds     Json?
   /// Brukere som varsles og alltid kan lese innsendingene.
@@ -3868,10 +3870,10 @@ model Checklist {
   createdById        String
   sections           ChecklistSection[]
   runs               ChecklistRun[]
-  tenant             Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  createdBy          User            @relation("ChecklistAuthor", fields: [createdById], references: [id], onDelete: Restrict)
-  createdAt          DateTime        @default(now())
-  updatedAt          DateTime        @updatedAt
+  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  createdBy          User               @relation("ChecklistAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
 
   @@index([tenantId, status])
   @@index([createdById])
@@ -3901,24 +3903,24 @@ model ChecklistItem {
 }
 
 model ChecklistRun {
-  id                  String            @id @default(cuid())
-  checklistId         String
-  tenantId            String
-  submittedById       String
-  reference           String
-  location            String?
+  id                 String            @id @default(cuid())
+  checklistId        String
+  tenantId           String
+  submittedById      String
+  reference          String
+  location           String?
   /// Valgfri prosjektkobling (AML § 3-1: systematisk HMS per arbeidssted).
-  projectId           String?
-  note                String?           @db.Text
-  okCount             Int
-  deviationCount      Int
-  notApplicableCount  Int
-  submittedAt         DateTime          @default(now())
-  checklist           Checklist         @relation(fields: [checklistId], references: [id], onDelete: Cascade)
-  tenant              Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  submittedBy         User              @relation("ChecklistSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
-  project             Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  answers             ChecklistAnswer[]
+  projectId          String?
+  note               String?           @db.Text
+  okCount            Int
+  deviationCount     Int
+  notApplicableCount Int
+  submittedAt        DateTime          @default(now())
+  checklist          Checklist         @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  submittedBy        User              @relation("ChecklistSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
+  project            Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  answers            ChecklistAnswer[]
 
   @@unique([tenantId, reference])
   @@index([checklistId, submittedAt])
@@ -3928,18 +3930,18 @@ model ChecklistRun {
 }
 
 model ChecklistAnswer {
-  id           String             @id @default(cuid())
+  id           String                 @id @default(cuid())
   runId        String
   itemId       String?
   sectionTitle String
-  prompt       String             @db.Text
+  prompt       String                 @db.Text
   response     ChecklistResponse
-  comment      String?            @db.Text
+  comment      String?                @db.Text
   sortOrder    Int
   /// Avvik meldt fra dette punktet (IK-HMS § 5 nr. 7, AML § 2-3).
   incidentId   String?
-  run          ChecklistRun       @relation(fields: [runId], references: [id], onDelete: Cascade)
-  incident     Incident?          @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+  run          ChecklistRun           @relation(fields: [runId], references: [id], onDelete: Cascade)
+  incident     Incident?              @relation(fields: [incidentId], references: [id], onDelete: SetNull)
   photos       ChecklistAnswerPhoto[]
 
   @@index([runId, sortOrder])
@@ -3947,12 +3949,12 @@ model ChecklistAnswer {
 }
 
 model ChecklistAnswerPhoto {
-  id        String          @id @default(cuid())
-  answerId  String
-  fileKey   String          @db.Text
-  fileName  String
-  mimeType  String
-  answer    ChecklistAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
+  id       String          @id @default(cuid())
+  answerId String
+  fileKey  String          @db.Text
+  fileName String
+  mimeType String
+  answer   ChecklistAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
 
   @@index([answerId])
 }
@@ -4598,19 +4600,19 @@ model NotificationPushToken {
 // Produktnyheter fra HMS Nova. Samme tekst til alle bedrifter.
 // Innholdet skal ikke nevne kundenavn. Lesing lagres per bruker, ikke per bedrift.
 model ProductUpdate {
-  id                   String              @id @default(cuid())
-  kind                 ProductUpdateKind
-  title                String
-  body                 String              @db.Text
-  status               ProductUpdateStatus @default(DRAFT)
+  id                  String              @id @default(cuid())
+  kind                ProductUpdateKind
+  title               String
+  body                String              @db.Text
+  status              ProductUpdateStatus @default(DRAFT)
   /// Når oppgraderingen skjer. Påkrevd for planlagte oppgraderinger.
-  scheduledAt          DateTime?
-  publishedAt          DateTime?
-  createdAt            DateTime            @default(now())
-  updatedAt            DateTime            @updatedAt
-  createdById          String
-  notifiedAt           DateTime?
-  notifiedTenantCount  Int                 @default(0)
+  scheduledAt         DateTime?
+  publishedAt         DateTime?
+  createdAt           DateTime            @default(now())
+  updatedAt           DateTime            @updatedAt
+  createdById         String
+  notifiedAt          DateTime?
+  notifiedTenantCount Int                 @default(0)
 
   createdBy User                @relation("ProductUpdateAuthor", fields: [createdById], references: [id], onDelete: Restrict)
   reads     ProductUpdateRead[]
@@ -5275,32 +5277,32 @@ model PackageLead {
 // ============================================
 
 model Project {
-  id               String        @id @default(cuid())
-  tenantId         String
-  name             String
-  code             String? // Prosjektkode (f.eks. "PRJ-001")
-  orderNumber      String? // Ordrenr / oppdragsnr fra kunde
-  clientName       String? // Kunde / oppdragsgiver
-  location         String? // Arbeidssted / anleggsadresse
-  description      String?       @db.Text
-  status           ProjectStatus @default(PLANNING)
-  startDate        DateTime?
-  endDate          DateTime?
-  projectManagerId String? // UserId for prosjektleder
-  createdById      String
-  jobKind          JobKind       @default(HMS)
-  billingStatus    BillingStatus @default(OPEN)
-  externalProjectId  String?
-  externalCustomerId String?
-  externalOrderId    String?
-  parentId           String?
-  contactExternalId  String?
-  contactName        String?
-  contactPhone       String?
+  id                   String        @id @default(cuid())
+  tenantId             String
+  name                 String
+  code                 String? // Prosjektkode (f.eks. "PRJ-001")
+  orderNumber          String? // Ordrenr / oppdragsnr fra kunde
+  clientName           String? // Kunde / oppdragsgiver
+  location             String? // Arbeidssted / anleggsadresse
+  description          String?       @db.Text
+  status               ProjectStatus @default(PLANNING)
+  startDate            DateTime?
+  endDate              DateTime?
+  projectManagerId     String? // UserId for prosjektleder
+  createdById          String
+  jobKind              JobKind       @default(HMS)
+  billingStatus        BillingStatus @default(OPEN)
+  externalProjectId    String?
+  externalCustomerId   String?
+  externalOrderId      String?
+  parentId             String?
+  contactExternalId    String?
+  contactName          String?
+  contactPhone         String?
   departmentExternalId String?
-  isAbsenceProject   Boolean       @default(false)
-  createdAt        DateTime      @default(now())
-  updatedAt        DateTime      @updatedAt
+  isAbsenceProject     Boolean       @default(false)
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
 
   tenant                      Tenant                         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   createdBy                   User                           @relation("ProjectCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
@@ -5511,31 +5513,31 @@ enum ConstructionNotificationStatus {
 }
 
 model TimeEntry {
-  id              String        @id @default(cuid())
-  tenantId        String
-  projectId       String
-  userId          String // Ansatt som registrerte
-  date            DateTime      @db.Date
-  hours           Float
-  timeType        TimeEntryType @default(NORMAL)
-  workedUntilHour Int? // Arbeidet til kl (0–23). For kveldsovertid 100 %
-  clockFrom       String? // "07:00" — AML kap. 10
-  clockTo         String? // "15:30"
-  lunchMinutes    Int?
+  id                String                  @id @default(cuid())
+  tenantId          String
+  projectId         String
+  userId            String // Ansatt som registrerte
+  date              DateTime                @db.Date
+  hours             Float
+  timeType          TimeEntryType           @default(NORMAL)
+  workedUntilHour   Int? // Arbeidet til kl (0–23). For kveldsovertid 100 %
+  clockFrom         String? // "07:00" — AML kap. 10
+  clockTo           String? // "15:30"
+  lunchMinutes      Int?
   billingActivityId String? // Tripletex-aktivitet (faktura)
-  salaryTypeId    String? // Tripletex timeart (lønn)
-  approvalStatus  TimesheetApprovalStatus @default(DRAFT)
-  approvedById    String?
-  approvedAt      DateTime?
-  comment         String?       @db.Text
-  rejectionReason String?       @db.Text
-  editedById      String? // Hvis admin har rettet
-  editedAt        DateTime?
-  externalId      String?
-  syncStatus      AccountingSyncStatus @default(IDLE)
-  invoicedAt      DateTime?
-  createdAt       DateTime      @default(now())
-  updatedAt       DateTime      @updatedAt
+  salaryTypeId      String? // Tripletex timeart (lønn)
+  approvalStatus    TimesheetApprovalStatus @default(DRAFT)
+  approvedById      String?
+  approvedAt        DateTime?
+  comment           String?                 @db.Text
+  rejectionReason   String?                 @db.Text
+  editedById        String? // Hvis admin har rettet
+  editedAt          DateTime?
+  externalId        String?
+  syncStatus        AccountingSyncStatus    @default(IDLE)
+  invoicedAt        DateTime?
+  createdAt         DateTime                @default(now())
+  updatedAt         DateTime                @updatedAt
 
   tenant     Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project    Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -5553,18 +5555,18 @@ model TimeEntry {
 /// Avtale om overtid før eller etter at timene føres. AML § 10-6.
 /// Søknaden er ikke et vilkår for å registrere timer.
 model OvertimeRequest {
-  id           String                 @id @default(cuid())
+  id           String                @id @default(cuid())
   tenantId     String
   userId       String
-  date         DateTime               @db.Date
+  date         DateTime              @db.Date
   hours        Float
-  reason       String                 @db.Text
-  status       OvertimeRequestStatus  @default(PENDING)
+  reason       String                @db.Text
+  status       OvertimeRequestStatus @default(PENDING)
   decidedById  String?
   decidedAt    DateTime?
-  decisionNote String?                @db.Text
-  createdAt    DateTime               @default(now())
-  updatedAt    DateTime               @updatedAt
+  decisionNote String?               @db.Text
+  createdAt    DateTime              @default(now())
+  updatedAt    DateTime              @updatedAt
 
   tenant    Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user      User   @relation("OvertimeRequestEmployee", fields: [userId], references: [id], onDelete: Cascade)
@@ -5601,22 +5603,22 @@ enum TimesheetApprovalStatus {
 }
 
 model MileageEntry {
-  id         String    @id @default(cuid())
+  id         String               @id @default(cuid())
   tenantId   String
   projectId  String
   userId     String
-  date       DateTime  @db.Date
+  date       DateTime             @db.Date
   kilometers Float
   ratePerKm  Float? // Null = bruk tenant default
   amount     Float? // Beregnet eller manuelt
-  comment    String?   @db.Text
+  comment    String?              @db.Text
   editedById String?
   editedAt   DateTime?
   externalId String?
   syncStatus AccountingSyncStatus @default(IDLE)
   invoicedAt DateTime?
-  createdAt  DateTime  @default(now())
-  updatedAt  DateTime  @updatedAt
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
 
   tenant   Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project  Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -5630,27 +5632,27 @@ model MileageEntry {
 }
 
 model ProjectUsageLine {
-  id          String           @id @default(cuid())
-  tenantId    String
-  projectId   String
-  userId      String
-  date        DateTime         @db.Date
-  kind        ProjectUsageKind
+  id                String               @id @default(cuid())
+  tenantId          String
+  projectId         String
+  userId            String
+  date              DateTime             @db.Date
+  kind              ProjectUsageKind
   productExternalId String
-  productName String
-  quantity    Float
-  unitPrice   Float?
-  comment     String?          @db.Text
-  isPrivateCar Boolean         @default(false)
-  kmTaxable   Boolean          @default(false)
-  fromAddress String?
-  toAddress   String?
-  travelExternalId String?
-  externalId  String?
-  syncStatus  AccountingSyncStatus @default(IDLE)
-  invoicedAt  DateTime?
-  createdAt   DateTime         @default(now())
-  updatedAt   DateTime         @updatedAt
+  productName       String
+  quantity          Float
+  unitPrice         Float?
+  comment           String?              @db.Text
+  isPrivateCar      Boolean              @default(false)
+  kmTaxable         Boolean              @default(false)
+  fromAddress       String?
+  toAddress         String?
+  travelExternalId  String?
+  externalId        String?
+  syncStatus        AccountingSyncStatus @default(IDLE)
+  invoicedAt        DateTime?
+  createdAt         DateTime             @default(now())
+  updatedAt         DateTime             @updatedAt
 
   tenant  Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -5661,14 +5663,14 @@ model ProjectUsageLine {
 }
 
 model ProjectInvoice {
-  id                 String   @id @default(cuid())
-  tenantId           String
-  projectId          String
-  createdById        String
-  externalInvoiceId  String
-  invoiceNumber      String?
-  amountExclVat      Float?
-  createdAt          DateTime @default(now())
+  id                String   @id @default(cuid())
+  tenantId          String
+  projectId         String
+  createdById       String
+  externalInvoiceId String
+  invoiceNumber     String?
+  amountExclVat     Float?
+  createdAt         DateTime @default(now())
 
   tenant    Tenant  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
@@ -5679,16 +5681,16 @@ model ProjectInvoice {
 }
 
 model AccountingCustomer {
-  id             String   @id @default(cuid())
-  tenantId       String
-  externalId     String
-  name           String
+  id                 String   @id @default(cuid())
+  tenantId           String
+  externalId         String
+  name               String
   organizationNumber String?
-  customerNumber String?
-  email          String?
-  phone          String?
-  isInactive     Boolean  @default(false)
-  updatedAt      DateTime @updatedAt
+  customerNumber     String?
+  email              String?
+  phone              String?
+  isInactive         Boolean  @default(false)
+  updatedAt          DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -5698,20 +5700,20 @@ model AccountingCustomer {
 }
 
 model AccountingProduct {
-  id               String   @id @default(cuid())
-  tenantId         String
-  externalId       String
-  name             String
-  number           String?
-  unit             String?
+  id                 String   @id @default(cuid())
+  tenantId           String
+  externalId         String
+  name               String
+  number             String?
+  unit               String?
   categoryExternalId String?
-  categoryName     String?
-  priceExclVat     Float?
-  priceInclVat     Float?
-  isStockItem      Boolean  @default(false)
-  isInactive       Boolean  @default(false)
-  imageDocumentId  String?
-  updatedAt        DateTime @updatedAt
+  categoryName       String?
+  priceExclVat       Float?
+  priceInclVat       Float?
+  isStockItem        Boolean  @default(false)
+  isInactive         Boolean  @default(false)
+  imageDocumentId    String?
+  updatedAt          DateTime @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -5748,10 +5750,10 @@ model AccountingProductGroup {
 }
 
 model AccountingProductGroupMember {
-  id                 String @id @default(cuid())
-  tenantId           String
-  productExternalId  String
-  groupExternalId    String
+  id                String @id @default(cuid())
+  tenantId          String
+  productExternalId String
+  groupExternalId   String
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -5760,17 +5762,17 @@ model AccountingProductGroupMember {
 }
 
 model AccountingSyncJob {
-  id         String   @id @default(cuid())
+  id         String               @id @default(cuid())
   tenantId   String
   entityType String
   entityId   String
   action     String
   payload    Json
-  attempts   Int      @default(0)
-  lastError  String?  @db.Text
+  attempts   Int                  @default(0)
+  lastError  String?              @db.Text
   status     AccountingSyncStatus @default(PENDING)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  createdAt  DateTime             @default(now())
+  updatedAt  DateTime             @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
 
@@ -5900,14 +5902,14 @@ model Assignment {
   createdAt            DateTime         @default(now())
   updatedAt            DateTime         @updatedAt
 
-  tenant             Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user               User               @relation("AssignmentEmployee", fields: [userId], references: [id], onDelete: Restrict)
-  createdBy          User               @relation("AssignmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
-  project            Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  clientWorkplace    ClientWorkplace    @relation(fields: [clientWorkplaceId], references: [id], onDelete: Restrict)
-  competenceProfile  CompetenceProfile? @relation(fields: [competenceProfileId], references: [id], onDelete: SetNull)
-  incidents          Incident[]
-  sjaAnalyses        SjaAnalysis[]
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user              User               @relation("AssignmentEmployee", fields: [userId], references: [id], onDelete: Restrict)
+  createdBy         User               @relation("AssignmentCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  project           Project?           @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  clientWorkplace   ClientWorkplace    @relation(fields: [clientWorkplaceId], references: [id], onDelete: Restrict)
+  competenceProfile CompetenceProfile? @relation(fields: [competenceProfileId], references: [id], onDelete: SetNull)
+  incidents         Incident[]
+  sjaAnalyses       SjaAnalysis[]
 
   @@index([tenantId, status])
   @@index([userId])
@@ -5946,7 +5948,7 @@ model TimeBankRule {
 }
 
 model TimeBankLedger {
-  id            String            @id @default(cuid())
+  id            String               @id @default(cuid())
   tenantId      String
   userId        String
   kind          TimeBankEntryKind
@@ -5954,9 +5956,9 @@ model TimeBankLedger {
   hours         Float
   balanceAfter  Float
   timeEntryId   String?
-  reason        String            @db.Text
+  reason        String               @db.Text
   correctedById String?
-  createdAt     DateTime          @default(now())
+  createdAt     DateTime             @default(now())
 
   tenant      Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
@@ -6058,9 +6060,9 @@ model FireDrill {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  routineId String?
+  routineId               String?
   /// Kobling til årlig risikovurdering (IK-HMS § 5). Tekstfeltet riskAssessment er fortsatt øvelsens egen vurdering.
-  riskAssessmentId String?
+  riskAssessmentId        String?
   /// Beredskapsplan lagret som dokument (forskrift om brannforebygging § 12).
   emergencyPlanDocumentId String?
 
@@ -6458,14 +6460,14 @@ model EmployeeReview {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant   Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  employee User     @relation("EmployeeReviews", fields: [employeeId], references: [id])
-  reviewer User     @relation("ReviewerReviews", fields: [reviewerId], references: [id])
+  tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  employee          User               @relation("EmployeeReviews", fields: [employeeId], references: [id])
+  reviewer          User               @relation("ReviewerReviews", fields: [reviewerId], references: [id])
   absence           Absence?           @relation(fields: [absenceId], references: [id], onDelete: SetNull)
   personnelDocument PersonnelDocument? @relation("ReviewPersonnelCopy", fields: [personnelDocumentId], references: [id], onDelete: SetNull)
 
-  goals   EmployeeReviewGoal[]
-  actions EmployeeReviewAction[]
+  goals             EmployeeReviewGoal[]
+  actions           EmployeeReviewAction[]
   competenceRatings EmployeeCompetenceRating[]
 
   @@index([tenantId])
@@ -7605,14 +7607,21 @@ enum ScoreTrend {
 // ============================================
 
 model CorporateGroup {
-  id           String  @id @default(cuid())
-  name         String
-  orgNumber    String?
-  slug         String  @unique
-  contactEmail String?
-  contactPhone String?
-  logo         String?
-  settings     Json?
+  id                          String             @id @default(cuid())
+  name                        String
+  orgNumber                   String?
+  slug                        String             @unique
+  contactEmail                String?
+  contactPhone                String?
+  logo                        String?
+  settings                    Json?
+  /// STANDARD er et vanlig konsern. CONSULTANT er en Miljøfyrtårn-partner.
+  kind                        CorporateGroupKind @default(STANDARD)
+  /// Provisjon av grunnprisen på 300 kr. AI-tillegget inngår ikke. 10000 = 100 kr.
+  commissionOrePerTenantMonth Int                @default(10000)
+  consultantApproved          Boolean            @default(false)
+  /// Offentlig kode i invitasjonslenken. Tom for vanlige konsern.
+  inviteCode                  String?            @unique
 
   tenants       CorporateGroupTenant[]
   users         CorporateGroupUser[]
@@ -7642,10 +7651,55 @@ model CorporateGroupTenant {
   @@index([tenantId])
 }
 
+enum CorporateGroupKind {
+  STANDARD
+  CONSULTANT
+}
+
 enum CorporateGroupTenantStatus {
   ACTIVE
   SUSPENDED
   REMOVED
+}
+
+/// Felleskriterier, privat og statlig. Kort egen tekst med Stiftelsens kriterie-ID.
+model EcoLighthouseItem {
+  id          String                   @id @default(cuid())
+  tenantId    String
+  criterionId String
+  theme       EcoLighthouseTheme
+  title       String
+  summary     String                   @db.Text
+  status      EcoLighthouseStatus      @default(NOT_STARTED)
+  ownerId     String?
+  dueDate     DateTime?
+  comment     String?                  @db.Text
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+
+  @@unique([tenantId, criterionId])
+  @@index([tenantId])
+  @@index([status])
+}
+
+enum EcoLighthouseTheme {
+  LEADERSHIP
+  WORKING_ENVIRONMENT
+  PROCUREMENT
+  WASTE
+  TRANSPORT
+  ENERGY
+  BIODIVERSITY
+  OPENNESS
+}
+
+enum EcoLighthouseStatus {
+  NOT_STARTED
+  IN_PROGRESS
+  DOCUMENTED
+  NOT_RELEVANT
 }
 
 model CorporateGroupUser {
@@ -7840,19 +7894,19 @@ model CorporateGroupMessageReceipt {
 // ============================================
 
 model RoutineVersion {
-  id             String   @id @default(cuid())
+  id             String             @id @default(cuid())
   routineId      String
   versionNumber  Int
   changeNumber   String // Format: "ENR-2026-001"
-  changeSummary  String   @db.Text
-  changeReason   String?  @db.Text
+  changeSummary  String             @db.Text
+  changeReason   String?            @db.Text
   content        Json
   legalReference String?
   changedById    String
   // ISO 9001 pkt. 6.3: vesentlig endring krever godkjent MoC før ny versjon.
   changeScope    RoutineChangeScope @default(MINOR)
   mocId          String?
-  createdAt      DateTime @default(now())
+  createdAt      DateTime           @default(now())
 
   routine   Routine             @relation(fields: [routineId], references: [id], onDelete: Cascade)
   changedBy User                @relation(fields: [changedById], references: [id])
@@ -8054,10 +8108,10 @@ model Absence {
   attachmentUrl  String?
   attachmentName String?
 
-  projectId             String?
-  salaryTypeExternalId  String?
-  externalId            String?
-  syncStatus            AccountingSyncStatus @default(IDLE)
+  projectId            String?
+  salaryTypeExternalId String?
+  externalId           String?
+  syncStatus           AccountingSyncStatus @default(IDLE)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -8340,9 +8394,9 @@ model PersonnelDocument {
   createdAt    DateTime                  @default(now())
   updatedAt    DateTime                  @updatedAt
 
-  tenant     Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  user       User   @relation("PersonnelEmployee", fields: [userId], references: [id], onDelete: Cascade)
-  uploadedBy User   @relation("PersonnelUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  tenant     Tenant          @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  user       User            @relation("PersonnelEmployee", fields: [userId], references: [id], onDelete: Cascade)
+  uploadedBy User            @relation("PersonnelUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
   reviewCopy EmployeeReview? @relation("ReviewPersonnelCopy")
 
   @@index([tenantId, userId])
@@ -8375,9 +8429,9 @@ model CompetenceStatement {
   createdAt DateTime            @default(now())
   updatedAt DateTime            @updatedAt
 
-  tenant  Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  profile CompetenceProfile? @relation(fields: [profileId], references: [id], onDelete: Cascade)
-  user    User?              @relation("CompetenceStatementSubject", fields: [userId], references: [id], onDelete: Cascade)
+  tenant  Tenant                     @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  profile CompetenceProfile?         @relation(fields: [profileId], references: [id], onDelete: Cascade)
+  user    User?                      @relation("CompetenceStatementSubject", fields: [userId], references: [id], onDelete: Cascade)
   ratings EmployeeCompetenceRating[]
 
   @@index([tenantId])
@@ -8535,38 +8589,38 @@ enum MocStatus {
 }
 
 model ManagementOfChange {
-  id               String            @id @default(cuid())
-  tenantId         String
-  number           String
-  title            String
-  description      String            @db.Text
-  changeType       MocChangeType
-  duration         MocDuration       @default(PERMANENT)
-  source           MocSource         @default(PLANNED)
-  classification   MocClassification @default(MINOR)
-  status           MocStatus         @default(DRAFT)
-  proposedById     String
-  responsibleId    String?
-  approvedById     String?
-  approvedAt       DateTime?
-  rejectedReason   String?           @db.Text
-  impactAssessment     String?           @db.Text
-  hseImpact            String?           @db.Text
-  environmentalImpact  String?           @db.Text // ISO 14001:2026 6.3
-  plannedStartAt   DateTime?
-  plannedEndAt     DateTime?
-  implementedAt    DateTime?
-  informedAt       DateTime?
-  verifiedAt       DateTime?
-  verifiedById     String?
-  verificationNote String?           @db.Text
-  rollbackPlan     String?           @db.Text
-  cancelledReason  String?           @db.Text
-  voReviewedAt     DateTime?
-  voReviewedById   String?
-  projectId        String?
-  createdAt        DateTime          @default(now())
-  updatedAt        DateTime          @updatedAt
+  id                  String            @id @default(cuid())
+  tenantId            String
+  number              String
+  title               String
+  description         String            @db.Text
+  changeType          MocChangeType
+  duration            MocDuration       @default(PERMANENT)
+  source              MocSource         @default(PLANNED)
+  classification      MocClassification @default(MINOR)
+  status              MocStatus         @default(DRAFT)
+  proposedById        String
+  responsibleId       String?
+  approvedById        String?
+  approvedAt          DateTime?
+  rejectedReason      String?           @db.Text
+  impactAssessment    String?           @db.Text
+  hseImpact           String?           @db.Text
+  environmentalImpact String?           @db.Text // ISO 14001:2026 6.3
+  plannedStartAt      DateTime?
+  plannedEndAt        DateTime?
+  implementedAt       DateTime?
+  informedAt          DateTime?
+  verifiedAt          DateTime?
+  verifiedById        String?
+  verificationNote    String?           @db.Text
+  rollbackPlan        String?           @db.Text
+  cancelledReason     String?           @db.Text
+  voReviewedAt        DateTime?
+  voReviewedById      String?
+  projectId           String?
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
 
   tenant       Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   proposedBy   User     @relation("MocProposedBy", fields: [proposedById], references: [id], onDelete: Restrict)
@@ -8576,15 +8630,15 @@ model ManagementOfChange {
   voReviewedBy User?    @relation("MocVoReviewedBy", fields: [voReviewedById], references: [id], onDelete: SetNull)
   project      Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
 
-  measures        Measure[]
-  routineVersions RoutineVersion[] @relation("RoutineVersionMoc")
-  riskLinks       MocRiskLink[]
-  documentLinks MocDocumentLink[]
-  routineLinks  MocRoutineLink[]
-  sjaLinks      MocSjaLink[]
-  incidentLinks              MocIncidentLink[]
-  environmentalAspectLinks   MocEnvironmentalAspectLink[]
-  affectedUsers              MocAffectedUser[]
+  measures                 Measure[]
+  routineVersions          RoutineVersion[]             @relation("RoutineVersionMoc")
+  riskLinks                MocRiskLink[]
+  documentLinks            MocDocumentLink[]
+  routineLinks             MocRoutineLink[]
+  sjaLinks                 MocSjaLink[]
+  incidentLinks            MocIncidentLink[]
+  environmentalAspectLinks MocEnvironmentalAspectLink[]
+  affectedUsers            MocAffectedUser[]
 
   @@unique([tenantId, number])
   @@index([tenantId])
@@ -8675,28 +8729,28 @@ model MocEnvironmentalAspectLink {
 
 // Arbeidsutstyr med godkjenning. FuA § 12-5, § 12-8, § 13-1 og § 13-4.
 model EquipmentApproval {
-  id                 String                      @id @default(cuid())
-  tenantId           String
-  name               String
-  category           EquipmentCategory
-  supplierName       String
-  approvalBody       String
-  certificateNumber  String?
-  serialNumber       String?
-  location           String?
-  validFrom          DateTime
-  validTo            DateTime
-  operationalStatus  EquipmentOperationalStatus  @default(IN_USE)
-  notes              String?                     @db.Text
-  createdById        String
-  createdAt          DateTime                    @default(now())
-  updatedAt          DateTime                    @updatedAt
+  id                String                     @id @default(cuid())
+  tenantId          String
+  name              String
+  category          EquipmentCategory
+  supplierName      String
+  approvalBody      String
+  certificateNumber String?
+  serialNumber      String?
+  location          String?
+  validFrom         DateTime
+  validTo           DateTime
+  operationalStatus EquipmentOperationalStatus @default(IN_USE)
+  notes             String?                    @db.Text
+  createdById       String
+  createdAt         DateTime                   @default(now())
+  updatedAt         DateTime                   @updatedAt
 
-  tenant     Tenant                       @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  documents  EquipmentApprovalDocument[]
-  routines   EquipmentRoutineLink[]
-  risks      EquipmentRiskLink[]
-  incidents  Incident[]
+  tenant    Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  documents EquipmentApprovalDocument[]
+  routines  EquipmentRoutineLink[]
+  risks     EquipmentRiskLink[]
+  incidents Incident[]
 
   @@index([tenantId])
   @@index([tenantId, validTo])
@@ -8727,15 +8781,15 @@ enum EquipmentOperationalStatus {
 }
 
 model EquipmentApprovalDocument {
-  id            String   @id @default(cuid())
-  tenantId      String
-  equipmentId   String
-  fileKey       String   @db.Text
-  name          String
-  mime          String
-  size          Int?
-  uploadedById  String?
-  createdAt     DateTime @default(now())
+  id           String   @id @default(cuid())
+  tenantId     String
+  equipmentId  String
+  fileKey      String   @db.Text
+  name         String
+  mime         String
+  size         Int?
+  uploadedById String?
+  createdAt    DateTime @default(now())
 
   equipment EquipmentApproval @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
 

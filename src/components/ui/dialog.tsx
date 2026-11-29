@@ -7,8 +7,6 @@ import { Cross2Icon } from "@radix-ui/react-icons"
 
 const Dialog = DialogPrimitive.Root
 
-const DialogTrigger = DialogPrimitive.Trigger
-
 const DialogPortal = DialogPrimitive.Portal
 
 const DialogClose = DialogPrimitive.Close
@@ -35,6 +33,34 @@ function useClientMounted() {
   }, [])
   return mounted
 }
+
+/**
+ * Samme ID-problem som innholdet: aria-controls på triggeren får ulikt
+ * Radix-id på server og klient når siden har flere dialoger. Første render
+ * er derfor bare knappen, uten de genererte attributtene.
+ */
+const DialogTrigger = React.forwardRef<
+  React.ElementRef<typeof DialogPrimitive.Trigger>,
+  React.ComponentPropsWithoutRef<typeof DialogPrimitive.Trigger>
+>(({ asChild, children, ...props }, ref) => {
+  const mounted = useClientMounted()
+  if (!mounted) {
+    if (asChild) {
+      return <>{children}</>
+    }
+    return (
+      <button type="button" ref={ref as React.Ref<HTMLButtonElement>} {...props}>
+        {children}
+      </button>
+    )
+  }
+  return (
+    <DialogPrimitive.Trigger ref={ref} asChild={asChild} {...props}>
+      {children}
+    </DialogPrimitive.Trigger>
+  )
+})
+DialogTrigger.displayName = DialogPrimitive.Trigger.displayName
 
 /**
  * Radix genererer aria-controls med ID-er som ofte ikke matcher mellom SSR og

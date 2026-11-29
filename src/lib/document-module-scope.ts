@@ -13,7 +13,7 @@ import { isBcmTemplateCategory } from "@/lib/bcm-audit";
  * - HMS-håndbok → /dashboard/hms-handbok
  * - Rutiner → /dashboard/rutiner
  */
-export const DISTRIBUTABLE_DOCUMENT_KINDS = ["LAW", "PROCEDURE", "PLAN", "OTHER"] as const;
+export const DISTRIBUTABLE_DOCUMENT_KINDS = ["LAW", "POLICY", "PROCEDURE", "PLAN", "OTHER"] as const;
 
 export type DistributableDocumentKind = (typeof DISTRIBUTABLE_DOCUMENT_KINDS)[number];
 

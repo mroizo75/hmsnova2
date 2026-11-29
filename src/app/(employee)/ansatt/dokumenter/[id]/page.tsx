@@ -91,6 +91,7 @@ export default async function AnsattDocumentDetailPage({ params }: { params: Pro
   const getKindLabel = (kind: string) => {
     const labels: Record<string, string> = {
       LAW: t("kind.LAW"),
+      POLICY: t("kind.POLICY"),
       PROCEDURE: t("kind.PROCEDURE"),
       CHECKLIST: t("kind.CHECKLIST"),
       FORM: t("kind.FORM"),

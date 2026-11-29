@@ -7,6 +7,7 @@ import {
   createGoalSchema,
   updateGoalSchema,
   createMeasurementSchema,
+  calculateProgress,
   calculateStatus,
 } from "@/features/goals/schemas/goal.schema";
 import { AuditLog } from "@/lib/audit-log";
@@ -25,6 +26,17 @@ async function getSessionContext() {
   }
 
   return { user, tenantId: tenantContext.tenantId };
+}
+
+/** Aktivt mål som allerede er truffet lagres som oppnådd. Manuelt satt status beholdes. */
+function statusForValues(
+  status: "ACTIVE" | "ACHIEVED" | "AT_RISK" | "FAILED" | "ARCHIVED",
+  current: number | null,
+  target: number | null,
+  baseline: number | null
+) {
+  if (status !== "ACTIVE") return status;
+  return calculateProgress(current, target, baseline) >= 100 ? "ACHIEVED" : status;
 }
 
 // ============================================================================
@@ -104,7 +116,7 @@ export async function createGoal(input: any) {
         description: validated.description,
         category: validated.category,
         targetValue: validated.targetValue,
-        currentValue: validated.currentValue || 0,
+        currentValue: validated.currentValue ?? 0,
         unit: validated.unit,
         baseline: validated.baseline,
         year: validated.year,
@@ -112,7 +124,12 @@ export async function createGoal(input: any) {
         startDate: validated.startDate,
         deadline: validated.deadline,
         ownerId: validated.ownerId,
-        status: validated.status,
+        status: statusForValues(
+          validated.status,
+          validated.currentValue ?? 0,
+          validated.targetValue ?? null,
+          validated.baseline ?? null
+        ),
       },
     });
 
@@ -148,10 +165,19 @@ export async function updateGoal(input: any) {
       return { success: false, error: "Mål ikke funnet" };
     }
 
+    const currentValue = validated.currentValue ?? existingGoal.currentValue;
+    const targetValue = validated.targetValue ?? existingGoal.targetValue;
+    const baseline = validated.baseline ?? existingGoal.baseline;
     const goal = await prisma.goal.update({
       where: { id: validated.id },
       data: {
         ...validated,
+        status: statusForValues(
+          validated.status ?? existingGoal.status,
+          currentValue,
+          targetValue,
+          baseline
+        ),
         updatedAt: new Date(),
       },
     });
@@ -330,17 +356,17 @@ export async function deleteMeasurement(measurementId: string) {
       orderBy: { measurementDate: "desc" },
     });
 
-    if (latestMeasurement) {
-      await prisma.goal.update({
-        where: { id: measurement.goalId },
-        data: { currentValue: latestMeasurement.value },
-      });
-    } else {
-      await prisma.goal.update({
-        where: { id: measurement.goalId },
-        data: { currentValue: 0 },
-      });
-    }
+    const nextValue = latestMeasurement ? latestMeasurement.value : 0;
+    const nextStatus = calculateStatus(
+      nextValue,
+      measurement.goal.targetValue,
+      measurement.goal.baseline,
+      measurement.goal.deadline
+    );
+    await prisma.goal.update({
+      where: { id: measurement.goalId },
+      data: { currentValue: nextValue, status: nextStatus },
+    });
 
     await AuditLog.log(tenantId, user.id, "MEASUREMENT_DELETED", "KpiMeasurement", measurementId, {
       goalId: measurement.goalId,

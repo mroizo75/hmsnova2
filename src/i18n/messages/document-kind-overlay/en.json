@@ -1,0 +1,32 @@
+{
+  "employeeDocumentsPage": {
+    "kind": {
+      "POLICY": "📜 Policy"
+    }
+  },
+  "employeeDocumentDetailPage": {
+    "kind": {
+      "POLICY": "📜 Policy"
+    }
+  },
+  "dashboardDocumentDetailPage": {
+    "kinds": {
+      "POLICY": "Policy"
+    }
+  },
+  "dashboardDocumentsList": {
+    "kind": {
+      "POLICY": "Policy"
+    }
+  },
+  "dashboardDocumentForm": {
+    "kinds": {
+      "POLICY": "Policy"
+    }
+  },
+  "dashboardDocumentEditForm": {
+    "kinds": {
+      "POLICY": "Policy"
+    }
+  }
+}

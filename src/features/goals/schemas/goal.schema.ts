@@ -123,8 +123,20 @@ export function getCategoryColor(category: string): string {
 }
 
 /**
- * Get status label
+ * Visningsstatus. Et aktivt mål som er 100 % truffet vises som oppnådd,
+ * også før neste lagring har oppdatert statusfeltet.
  */
+export function displayGoalStatus(
+  status: string,
+  current: number | null,
+  target: number | null,
+  baseline: number | null = null
+): string {
+  if (status === "ARCHIVED" || status === "FAILED" || status === "AT_RISK") return status;
+  if (calculateProgress(current, target, baseline) >= 100) return "ACHIEVED";
+  return status;
+}
+
 export function getStatusLabel(status: string): string {
   const labels: Record<string, string> = {
     ACTIVE: "Aktivt",
@@ -150,25 +162,51 @@ export function getStatusColor(status: string): string {
   return colors[status] || "bg-gray-100 text-gray-800 border-gray-300";
 }
 
+const VALUE_EPSILON = 1e-9;
+
+function near(a: number, b: number): boolean {
+  return Math.abs(a - b) <= VALUE_EPSILON;
+}
+
 /**
- * Calculate progress percentage
+ * Lavere verdi er bedre når målet er en reduksjon, eller når ønsket resultat er 0
+ * (ingen skader, ingen miljøhendelser).
+ */
+export function prefersLowerValue(
+  target: number | null,
+  baseline: number | null = null
+): boolean {
+  if (target === null) return false;
+  if (baseline !== null && !near(target, baseline)) return target < baseline;
+  return near(target, 0);
+}
+
+/**
+ * Måloppnåelse i prosent.
+ *
+ * Målverdi 0 er et gyldig mål (ISO 9001 pkt. 6.2 / ISO 14001 pkt. 6.2):
+ * 0 registrerte hendelser mot mål 0 er 100 %, ikke 0 %.
+ * Uten utgangspunkt kan vi ikke regne delvis vei mot null — da er treff 100 %
+ * og alt over mål 0 %. Med baseline regnes fremgangen fra utgangspunktet.
  */
 export function calculateProgress(current: number | null, target: number | null, baseline: number | null = null): number {
   if (target === null || current === null) return 0;
 
-  // Med baseline: beregn fremgang fra utgangspunkt til mål
-  if (baseline !== null) {
+  if (baseline !== null && !near(target, baseline)) {
     const range = Math.abs(target - baseline);
-    if (range === 0) return 0;
-    // Støtter både økning (baseline < target) og reduksjon (baseline > target)
     const direction = target > baseline ? 1 : -1;
     const moved = (current - baseline) * direction;
     const raw = (moved / range) * 100;
     return Math.round(Math.max(0, Math.min(raw, 999)));
   }
 
-  // Uten baseline: enkel prosent av mål
-  if (target === 0) return 0;
+  if (near(target, 0)) {
+    return current <= VALUE_EPSILON ? 100 : 0;
+  }
+
+  if (baseline !== null && near(current, target)) return 100;
+  if (baseline !== null) return 0;
+
   const raw = (current / target) * 100;
   return Math.round(Math.max(0, Math.min(raw, 999)));
 }

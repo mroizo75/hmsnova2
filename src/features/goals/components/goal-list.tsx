@@ -22,7 +22,7 @@ import {
 } from "@/components/ui/select";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent } from "@/components/ui/card";
-import { Target, Trash2, Eye, Search, Filter, TrendingUp, TrendingDown } from "lucide-react";
+import { Target, Trash2, Eye, Search, Filter } from "lucide-react";
 import Link from "next/link";
 import { deleteGoal } from "@/server/actions/goal.actions";
 import { useToast } from "@/hooks/use-toast";
@@ -32,7 +32,7 @@ import {
   getStatusLabel,
   getStatusColor,
   calculateProgress,
-  getProgressColor,
+  displayGoalStatus,
 } from "@/features/goals/schemas/goal.schema";
 import type { Goal } from "@prisma/client";
 
@@ -75,7 +75,13 @@ export function GoalList({ goals }: GoalListProps) {
   const filteredGoals = goals.filter((goal) => {
     const matchesSearch = goal.title.toLowerCase().includes(searchTerm.toLowerCase());
     if (!matchesSearch) return false;
-    if (statusFilter !== "all" && goal.status !== statusFilter) return false;
+    const shownStatus = displayGoalStatus(
+      goal.status,
+      goal.currentValue,
+      goal.targetValue,
+      goal.baseline
+    );
+    if (statusFilter !== "all" && shownStatus !== statusFilter) return false;
     if (categoryFilter !== "all" && goal.category !== categoryFilter) return false;
     return true;
   });
@@ -176,10 +182,15 @@ export function GoalList({ goals }: GoalListProps) {
               filteredGoals.map((goal) => {
                 const categoryLabel = getCategoryLabel(goal.category);
                 const categoryColor = getCategoryColor(goal.category);
-                const statusLabel = getStatusLabel(goal.status);
-                const statusColor = getStatusColor(goal.status);
                 const progress = calculateProgress(goal.currentValue, goal.targetValue, goal.baseline);
-                const progressColor = getProgressColor(progress);
+                const shownStatus = displayGoalStatus(
+                  goal.status,
+                  goal.currentValue,
+                  goal.targetValue,
+                  goal.baseline
+                );
+                const statusLabel = getStatusLabel(shownStatus);
+                const statusColor = getStatusColor(shownStatus);
 
                 return (
                   <TableRow key={goal.id}>
@@ -244,9 +255,15 @@ export function GoalList({ goals }: GoalListProps) {
           filteredGoals.map((goal) => {
             const categoryLabel = getCategoryLabel(goal.category);
             const categoryColor = getCategoryColor(goal.category);
-            const statusLabel = getStatusLabel(goal.status);
-            const statusColor = getStatusColor(goal.status);
             const progress = calculateProgress(goal.currentValue, goal.targetValue, goal.baseline);
+            const shownStatus = displayGoalStatus(
+              goal.status,
+              goal.currentValue,
+              goal.targetValue,
+              goal.baseline
+            );
+            const statusLabel = getStatusLabel(shownStatus);
+            const statusColor = getStatusColor(shownStatus);
 
             return (
               <Card key={goal.id}>

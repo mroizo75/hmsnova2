@@ -1,3 +1,5 @@
+import { calculateProgress } from "@/features/goals/schemas/goal.schema";
+
 /** ISO 14001:2026 6.1.2 – livsløpsperspektiv ved miljøaspekter. */
 export const ENVIRONMENT_LIFECYCLE_STAGES = [
   "DESIGN",
@@ -78,6 +80,10 @@ export interface EnvironmentReviewIncident {
 export interface EnvironmentReviewGoal {
   title: string;
   status: string;
+  targetValue?: number | null;
+  currentValue?: number | null;
+  baseline?: number | null;
+  unit?: string | null;
 }
 
 /** ISO 14001:2026 9.3 – input til ledelsens gjennomgåelse av miljøprestasjon. */
@@ -128,7 +134,15 @@ export function generateEnvironmentReviewSummary(input: {
   lines.push("");
   lines.push(`Miljømål: ${environmentGoals.length}`);
   environmentGoals.slice(0, 8).forEach((goal) => {
-    lines.push(`- ${goal.title} (${goal.status})`);
+    if (goal.targetValue == null || goal.currentValue == null) {
+      lines.push(`- ${goal.title} (${goal.status})`);
+      return;
+    }
+    const progress = calculateProgress(goal.currentValue, goal.targetValue, goal.baseline ?? null);
+    const unit = goal.unit ? ` ${goal.unit}` : "";
+    lines.push(
+      `- ${goal.title}: ${goal.currentValue}${unit} mot mål ${goal.targetValue}${unit} (${progress} % måloppnåelse)`
+    );
   });
 
   return lines.join("\n");
