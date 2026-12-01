@@ -6,15 +6,18 @@ import { MeasureList } from "@/features/measures/components/measure-list";
 import { ListTodo, Clock, CheckCircle, AlertTriangle } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { fetchMeasures } from "@/server/queries/measure.queries";
+import { isOverdueMeasure } from "@/lib/follow-up-filters";
+import { FollowUpFilterNotice } from "@/features/dashboard/components/follow-up-filter-notice";
 
 type MeasureData = NonNullable<Awaited<ReturnType<typeof fetchMeasures>>>;
 
 interface MeasuresContentProps {
   initialData: MeasureData;
   source?: string;
+  overdueOnly?: boolean;
 }
 
-export function MeasuresContent({ initialData, source }: MeasuresContentProps) {
+export function MeasuresContent({ initialData, source, overdueOnly = false }: MeasuresContentProps) {
   const t = useTranslations("dashboardActionsPage");
 
   const { data } = useServerQuery({
@@ -26,6 +29,8 @@ export function MeasuresContent({ initialData, source }: MeasuresContentProps) {
   if (!data) return null;
 
   const { measures, stats } = data;
+  const visibleMeasures = overdueOnly ? measures.filter((measure) => isOverdueMeasure(measure)) : measures;
+  const clearHref = source ? `/dashboard/actions?source=${source}` : "/dashboard/actions";
 
   return (
     <>
@@ -82,12 +87,20 @@ export function MeasuresContent({ initialData, source }: MeasuresContentProps) {
         </Card>
       </div>
 
+      {overdueOnly ? (
+        <FollowUpFilterNotice message={t("followUp.overdue")} clearHref={clearHref} clearLabel={t("followUp.showAll")} />
+      ) : null}
+
       <Card>
         <CardHeader>
-          <CardTitle>{t("list.title")}</CardTitle>
+          <CardTitle>{overdueOnly ? t("followUp.listTitle") : t("list.title")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <MeasureList measures={measures} showSourceBadges />
+          {overdueOnly && visibleMeasures.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">{t("followUp.empty")}</p>
+          ) : (
+            <MeasureList measures={visibleMeasures} showSourceBadges />
+          )}
         </CardContent>
       </Card>
     </>

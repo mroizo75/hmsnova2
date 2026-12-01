@@ -11,11 +11,21 @@ import { helpContent } from "@/lib/help-content";
 import { getLocale, getTranslations } from "next-intl/server";
 import { fetchInspections } from "@/server/queries/inspection.queries";
 import { InspectionsContent } from "@/features/inspections/components/inspections-content";
+import { parseInspectionStatusFilter } from "@/lib/follow-up-filters";
+
+function inspectionsHref(options: { view?: string; mine?: string; status?: string }) {
+  const params = new URLSearchParams();
+  if (options.view) params.set("view", options.view);
+  if (options.mine) params.set("mine", options.mine);
+  if (options.status) params.set("status", options.status);
+  const query = params.toString();
+  return query ? `/dashboard/inspections?${query}` : "/dashboard/inspections";
+}
 
 export default async function InspectionsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; mine?: string }>;
+  searchParams: Promise<{ view?: string; mine?: string; status?: string }>;
 }) {
   const t = await getTranslations("dashboardInspectionsPage");
   const locale = await getLocale();
@@ -34,6 +44,12 @@ export default async function InspectionsPage({
   const params = await searchParams;
   const showAll = params.view === "all";
   const showMine = params.mine === "1";
+  const statusFilter = parseInspectionStatusFilter(params.status);
+  const listQuery = {
+    view: showAll ? "all" : undefined,
+    mine: showMine ? "1" : undefined,
+    status: statusFilter,
+  };
 
   const [initialData, tenant] = await Promise.all([
     fetchInspections(),
@@ -56,12 +72,12 @@ export default async function InspectionsPage({
           <PageHelpDialog content={helpContent.inspections} />
         </div>
         <div className="page-header-actions">
-          <Link href={showMine ? "/dashboard/inspections" : "/dashboard/inspections?mine=1"}>
+          <Link href={inspectionsHref({ ...listQuery, mine: showMine ? undefined : "1" })}>
             <Button variant="outline" className="bg-transparent">
               {showMine ? t("actions.showEveryone") : t("actions.showMine")}
             </Button>
           </Link>
-          <Link href={showAll ? "/dashboard/inspections" : "/dashboard/inspections?view=all"}>
+          <Link href={inspectionsHref({ ...listQuery, view: showAll ? undefined : "all" })}>
             <Button variant="outline"> {showAll ? t("actions.showIndustry") : t("actions.showAll")} </Button>
           </Link>
           <Link href="/dashboard/inspections/rapport">
@@ -89,6 +105,7 @@ export default async function InspectionsPage({
         currentUserId={session.user.id}
         tenantIndustry={tenant?.industry ?? null}
         canCreateInspections={permissions.canCreateInspections}
+        statusFilter={statusFilter}
       />
     </div>
   );

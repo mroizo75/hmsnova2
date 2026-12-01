@@ -18,8 +18,14 @@ import { RiskAssessmentImportCard } from "@/features/risks/components/risk-asses
 
 export const maxDuration = 60;
 
-export default async function RisksPage() {
+export default async function RisksPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ level?: string }>;
+}) {
   const t = await getTranslations("dashboardRisksPage");
+  const { level } = await searchParams;
+  const criticalOnly = level === "critical";
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.email) {
@@ -116,6 +122,7 @@ export default async function RisksPage() {
         initialRisks={initialRisks}
         initialAssessments={initialAssessments}
         canDeleteRiskAssessments={canDeleteRiskAssessments}
+        criticalOnly={criticalOnly}
       />
     </div>
   );

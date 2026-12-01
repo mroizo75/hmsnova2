@@ -9,6 +9,8 @@ import { AlertTriangle, CheckCircle, Clock, Shield, FileText } from "lucide-reac
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { fetchRisks, fetchRiskAssessments } from "@/server/queries/risk.queries";
+import { isCriticalFollowUpRisk } from "@/lib/follow-up-filters";
+import { FollowUpFilterNotice } from "@/features/dashboard/components/follow-up-filter-notice";
 
 type RiskData = Awaited<ReturnType<typeof fetchRisks>>;
 type AssessmentData = Awaited<ReturnType<typeof fetchRiskAssessments>>;
@@ -17,9 +19,15 @@ interface RisksContentProps {
   initialRisks: RiskData;
   initialAssessments: AssessmentData;
   canDeleteRiskAssessments: boolean;
+  criticalOnly?: boolean;
 }
 
-export function RisksContent({ initialRisks, initialAssessments, canDeleteRiskAssessments }: RisksContentProps) {
+export function RisksContent({
+  initialRisks,
+  initialAssessments,
+  canDeleteRiskAssessments,
+  criticalOnly = false,
+}: RisksContentProps) {
   const t = useTranslations("dashboardRisksPage");
 
   const { data: risks } = useServerQuery({
@@ -34,6 +42,7 @@ export function RisksContent({ initialRisks, initialAssessments, canDeleteRiskAs
     initialData: initialAssessments,
   });
 
+  const visibleRisks = criticalOnly ? risks.filter((risk) => isCriticalFollowUpRisk(risk)) : risks;
   const getActiveScore = (risk: (typeof risks)[number]) => (risk as any).residualScore ?? (risk as any).score;
   const risksImprovedCount = risks.filter(
     (risk: any) => risk.residualScore != null && risk.residualScore < risk.score
@@ -140,17 +149,29 @@ export function RisksContent({ initialRisks, initialAssessments, canDeleteRiskAs
         </Card>
       )}
 
+      {criticalOnly ? (
+        <FollowUpFilterNotice
+          message={t("followUp.critical")}
+          clearHref="/dashboard/risks"
+          clearLabel={t("followUp.showAll")}
+        />
+      ) : null}
+
       <div className="grid gap-4 xl:grid-cols-2">
-        <RiskMatrix risks={risks} viewMode="initial" />
-        <RiskMatrix risks={risks} viewMode="residual" />
+        <RiskMatrix risks={visibleRisks} viewMode="initial" />
+        <RiskMatrix risks={visibleRisks} viewMode="residual" />
       </div>
 
       <div>
-        <h2 className="text-xl font-semibold mb-1">{t("registry.title")}</h2>
+        <h2 className="text-xl font-semibold mb-1">{criticalOnly ? t("followUp.registryTitle") : t("registry.title")}</h2>
         <p className="mb-4 text-sm text-muted-foreground">
-          {t("registry.description")}
+          {criticalOnly ? t("followUp.registryDescription") : t("registry.description")}
         </p>
-        <RiskList risks={risks} />
+        {criticalOnly && visibleRisks.length === 0 ? (
+          <p className="py-8 text-center text-muted-foreground">{t("followUp.empty")}</p>
+        ) : (
+          <RiskList risks={visibleRisks} />
+        )}
       </div>
     </>
   );

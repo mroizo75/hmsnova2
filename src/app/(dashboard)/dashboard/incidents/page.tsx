@@ -14,10 +14,11 @@ import { fetchIncidents } from "@/server/queries/incident.queries";
 export default async function IncidentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kilde?: string; oppdrag?: string }>;
+  searchParams: Promise<{ kilde?: string; oppdrag?: string; status?: string }>;
 }) {
   const t = await getTranslations("dashboardIncidentsPage");
-  const { kilde, oppdrag } = await searchParams;
+  const { kilde, oppdrag, status } = await searchParams;
+  const openOnly = status === "open";
   const isIkMat = kilde === "ik-mat";
 
   const auth = await getAuthContext();
@@ -93,7 +94,12 @@ export default async function IncidentsPage({
         </Alert>
       )}
 
-      <IncidentsContent initialData={initialIncidents} kilde={kilde} assignmentId={oppdrag} />
+      <IncidentsContent
+        initialData={initialIncidents}
+        kilde={kilde}
+        assignmentId={oppdrag}
+        openOnly={openOnly}
+      />
 
       <div className="rounded-lg bg-blue-50 border border-blue-200 p-6">
         <h3 className="font-semibold text-blue-900 mb-3">{t("iso.title")}</h3>

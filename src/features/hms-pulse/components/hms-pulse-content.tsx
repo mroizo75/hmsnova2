@@ -113,19 +113,19 @@ export function HmsPulseContent({ initialData }: HmsPulseContentProps) {
         <PulseStatCard
           title="Kritiske risikoer"
           value={data.criticalRisks}
-          href="/dashboard/risks"
+          href="/dashboard/risks?level=critical"
           severity={data.criticalRisks > 0 ? "critical" : "ok"}
         />
         <PulseStatCard
           title="Åpne avvik"
           value={data.openIncidents}
-          href="/dashboard/incidents"
+          href="/dashboard/incidents?status=open"
           severity={data.openIncidents > 0 ? "warning" : "ok"}
         />
         <PulseStatCard
           title="Forfalte tiltak"
           value={data.overdueMeasures}
-          href="/dashboard/actions"
+          href="/dashboard/actions?status=overdue"
           severity={data.overdueMeasures > 0 ? "critical" : "ok"}
         />
         <PulseStatCard

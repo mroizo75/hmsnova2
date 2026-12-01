@@ -12,7 +12,7 @@ import { MeasuresContent } from "@/features/measures/components/measures-content
 import { fetchMeasures } from "@/server/queries/measure.queries";
 
 interface ActionsPageProps {
-  searchParams: Promise<{ projectId?: string; source?: string }>;
+  searchParams: Promise<{ projectId?: string; source?: string; status?: string }>;
 }
 
 export default async function ActionsPage({ searchParams }: ActionsPageProps) {
@@ -40,7 +40,8 @@ export default async function ActionsPage({ searchParams }: ActionsPageProps) {
   }
 
   const tenantId = selectedMembership.tenantId;
-  const { projectId, source } = await searchParams;
+  const { projectId, source, status } = await searchParams;
+  const overdueOnly = status === "overdue";
   const selectedProject = projectId
     ? await prisma.project.findFirst({
         where: {
@@ -104,7 +105,11 @@ export default async function ActionsPage({ searchParams }: ActionsPageProps) {
           { key: "goal", label: "Mål" },
         ].map((f) => {
           const isActive = (source ?? undefined) === f.key;
-          const href = f.key ? `/dashboard/actions?source=${f.key}` : "/dashboard/actions";
+          const params = new URLSearchParams();
+          if (f.key) params.set("source", f.key);
+          if (overdueOnly) params.set("status", "overdue");
+          const query = params.toString();
+          const href = query ? `/dashboard/actions?${query}` : "/dashboard/actions";
           return (
             <Link key={f.label} href={href}>
               <Button
@@ -118,7 +123,7 @@ export default async function ActionsPage({ searchParams }: ActionsPageProps) {
         })}
       </div>
 
-      <MeasuresContent initialData={initialData} source={source} />
+      <MeasuresContent initialData={initialData} source={source} overdueOnly={overdueOnly} />
 
       <div className="rounded-lg bg-blue-50 border border-blue-200 p-6">
         <h3 className="font-semibold text-blue-900 mb-3">{t("iso.title")}</h3>

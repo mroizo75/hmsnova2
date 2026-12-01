@@ -5,6 +5,11 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { WIDGET_REGISTRY } from "@/features/dashboard/lib/widget-registry";
 import type { UserTenant } from "@prisma/client";
+import {
+  isCriticalFollowUpRisk,
+  isOpenFollowUpIncident,
+  isOverdueMeasure,
+} from "@/lib/follow-up-filters";
 
 function resolveActiveTenantId(
   tenantMemberships: UserTenant[],
@@ -84,13 +89,9 @@ export async function fetchHmsPulseData() {
     }),
   ]);
 
-  const criticalRisks = risks.filter((risk) => (risk.score ?? 0) >= 15).length;
-  const openIncidents = incidents.filter(
-    (incident) => incident.status === "OPEN" || incident.status === "INVESTIGATING"
-  ).length;
-  const overdueMeasures = measures.filter(
-    (measure) => measure.status !== "DONE" && new Date(measure.dueAt) < now
-  ).length;
+  const criticalRisks = risks.filter((risk) => isCriticalFollowUpRisk(risk)).length;
+  const openIncidents = incidents.filter((incident) => isOpenFollowUpIncident(incident)).length;
+  const overdueMeasures = measures.filter((measure) => isOverdueMeasure(measure, now)).length;
   const completedMeasures = measures.filter((measure) => measure.status === "DONE").length;
   const measureCompletionRate =
     measures.length > 0 ? Math.round((completedMeasures / measures.length) * 100) : 100;

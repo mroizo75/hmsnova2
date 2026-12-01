@@ -10,7 +10,8 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { generateBrandedPdf, type PdfSection } from "@/lib/pdf-brand";
 import { incidentProjectLabel, incidentProjectNumber } from "@/lib/incident-project-reference";
-import { toPdfJpeg } from "@/lib/pdf-images";
+import { toPdfJpeg, type PdfImageItem } from "@/lib/pdf-images";
+import { parseStoredInspectionImageKeys } from "@/lib/inspection-image-keys";
 import { getStorage } from "@/lib/storage";
 import { normalizeStorageKey } from "@/lib/storage-key";
 import { format } from "date-fns";
@@ -74,6 +75,9 @@ export async function GET(
       attachments: {
         orderBy: { createdAt: "asc" },
         select: { name: true, fileKey: true },
+      },
+      inspectionFindings: {
+        select: { imageKeys: true },
       },
     },
   });
@@ -183,29 +187,47 @@ export async function GET(
   }
 
   // IK-HMS § 5 nr. 7: bildene dokumenterer det som er avdekket.
-  if (incident.attachments.length > 0) {
+  const imageSources: { name: string; fileKey: string }[] = [
+    ...incident.attachments.map((attachment) => ({
+      name: attachment.name,
+      fileKey: attachment.fileKey,
+    })),
+    ...incident.inspectionFindings.flatMap((finding) =>
+      parseStoredInspectionImageKeys(finding.imageKeys).map((fileKey, index) => ({
+        name: `Bilde fra vernerunde ${index + 1}`,
+        fileKey,
+      })),
+    ),
+  ];
+  if (imageSources.length > 0) {
     const storage = getStorage();
-    const images: { name: string; dataUrl: string; width: number; height: number }[] = [];
+    const images: PdfImageItem[] = [];
     const unreadable: string[] = [];
-    for (const attachment of incident.attachments) {
-      const bytes = await storage.get(normalizeStorageKey(attachment.fileKey));
+    const seen = new Set<string>();
+    for (const source of imageSources) {
+      const key = normalizeStorageKey(source.fileKey);
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      const bytes = await storage.get(key);
       const image = bytes ? await toPdfJpeg(bytes) : null;
       if (image) {
-        images.push({ name: attachment.name, ...image });
+        images.push({ name: source.name, ...image });
       } else {
-        unreadable.push(attachment.name);
+        unreadable.push(source.name);
       }
     }
-    sections.push({
-      title: "Vedlegg",
-      legalRef: "IK-HMS § 5 nr. 7",
-      content: [
-        ...images.map((item) => ({ type: "images" as const, items: [item] })),
-        ...(unreadable.length > 0
-          ? [{ type: "paragraph" as const, text: `Kunne ikke vises i PDF:\n${unreadable.join("\n")}` }]
-          : []),
-      ],
-    });
+    if (images.length > 0 || unreadable.length > 0) {
+      sections.push({
+        title: "Vedlegg",
+        legalRef: "IK-HMS § 5 nr. 7",
+        content: [
+          ...images.map((item) => ({ type: "images" as const, items: [item] })),
+          ...(unreadable.length > 0
+            ? [{ type: "paragraph" as const, text: `Kunne ikke vises i PDF:\n${unreadable.join("\n")}` }]
+            : []),
+        ],
+      });
+    }
   }
 
   // Varsler for meldepliktige typer

@@ -59,6 +59,19 @@ export async function toPdfJpeg(bytes: Buffer): Promise<Omit<PdfImageItem, "name
   }
 }
 
+/** Word-malen viser ikke data-URL-bilder. Da må HTML- eller jsPDF-sporet brukes. */
+export function reportNeedsEmbeddedImages(
+  sections: Array<{ content: Array<{ type: string; items?: Array<{ dataUrl: string }> }> }>,
+): boolean {
+  return sections.some((section) =>
+    section.content.some(
+      (content) =>
+        content.type === "images" &&
+        (content.items ?? []).some((item) => item.dataUrl.startsWith("data:image/")),
+    ),
+  );
+}
+
 export function buildPdfImageHtml(items: PdfImageItem[]): string {
   return items
     .map((item) => {

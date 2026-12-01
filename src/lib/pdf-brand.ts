@@ -11,7 +11,7 @@ import fs from "fs";
 import path from "path";
 import { generatePdfFromTemplate, htmlToPdf } from "@/lib/adobe-pdf";
 import { getStorage } from "@/lib/storage";
-import { buildPdfImageHtml } from "@/lib/pdf-images";
+import { buildPdfImageHtml, reportNeedsEmbeddedImages } from "@/lib/pdf-images";
 import { buildReportMergeData, HMS_NOVA_REPORT_TEMPLATE } from "@/lib/report-merge-data";
 import { fitLogoToSlot, HMS_LOGO_SLOT, TENANT_LOGO_SLOT } from "@/lib/report-logo";
 
@@ -250,6 +250,11 @@ const CSS = `
     color: #1e293b;
     line-height: 1.6;
     white-space: pre-wrap;
+  }
+  .pdf-images,
+  .pdf-image {
+    break-inside: avoid;
+    page-break-inside: avoid;
   }
   .pdf-image {
     display: block;
@@ -589,11 +594,20 @@ export async function buildReportHtml(config: PdfReportConfig): Promise<string> 
 
 /**
  * Generer en branded PDF.
- * 1. Adobe Document Generation (Word-mal)
- * 2. Adobe HTML-til-PDF
- * 3. jsPDF
+ * Uten bilder: Adobe Word-mal, deretter HTML, deretter jsPDF.
+ * Med bilder: jsPDF, som tegner JPEG-bytes på siden. Adobe-malene tar bare
+ * bilder fra en offentlig https-adresse, og avviksbildene er private
+ * (IK-HMS § 5 nr. 7).
  */
 export async function generateBrandedPdf(config: PdfReportConfig): Promise<Buffer> {
+  if (reportNeedsEmbeddedImages(config.sections)) {
+    try {
+      return await generateFallbackPdf(config);
+    } catch {
+      const html = await buildReportHtml(config);
+      return await htmlToPdf(html);
+    }
+  }
   try {
     const mergeData = await toReportMergeData(config);
     return await generatePdfFromTemplate(HMS_NOVA_REPORT_TEMPLATE, mergeData);

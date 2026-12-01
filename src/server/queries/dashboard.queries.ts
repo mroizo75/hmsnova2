@@ -8,6 +8,11 @@ import { getSetupGuideProgress } from "@/server/actions/onboarding.actions";
 import { distributableDocumentsWhere } from "@/lib/document-module-scope";
 import { isDocumentAttention } from "@/lib/document-attention";
 import { incidentListWhere } from "@/server/lib/incident-access";
+import {
+  isCriticalFollowUpRisk,
+  isOpenFollowUpIncident,
+  isOverdueMeasure,
+} from "@/lib/follow-up-filters";
 
 export async function fetchDashboardData() {
   const session = await getServerSession(authOptions);
@@ -129,10 +134,9 @@ export async function fetchDashboardData() {
   const sevenDaysFromNow = new Date();
   sevenDaysFromNow.setDate(sevenDaysFromNow.getDate() + 7);
 
-  const criticalRisks = risks.filter((r) => r.score && r.score >= 15);
-  const myOverdueTasks = measures.filter(
-    (m) => m.status !== "DONE" && m.responsibleId === user.id && new Date(m.dueAt) < now
-  );
+  const criticalRisks = risks.filter((r) => isCriticalFollowUpRisk(r));
+  const overdueMeasures = measures.filter((m) => isOverdueMeasure(m, now));
+  const myOverdueTasks = overdueMeasures.filter((m) => m.responsibleId === user.id);
   const myUpcomingTasks = measures.filter(
     (m) =>
       m.status !== "DONE" &&
@@ -140,7 +144,7 @@ export async function fetchDashboardData() {
       new Date(m.dueAt) >= now &&
       new Date(m.dueAt) <= sevenDaysFromNow
   );
-  const openIncidents = incidents.filter((i) => i.status === "OPEN" || i.status === "INVESTIGATING");
+  const openIncidents = incidents.filter((i) => isOpenFollowUpIncident(i));
   const upcomingAudits = audits.filter(
     (a) =>
       a.status !== "COMPLETED" &&
@@ -228,15 +232,15 @@ export async function fetchDashboardData() {
     {
       id: "overdue-actions",
       title: "Forfalte tiltak",
-      count: myOverdueTasks.length,
-      href: "/dashboard/actions",
+      count: overdueMeasures.length,
+      href: "/dashboard/actions?status=overdue",
       level: "critical" as const,
     },
     {
       id: "critical-risks",
       title: "Kritiske risikoer",
       count: criticalRisks.length,
-      href: "/dashboard/risks",
+      href: "/dashboard/risks?level=critical",
       level: "critical" as const,
     },
     {
@@ -257,7 +261,7 @@ export async function fetchDashboardData() {
       id: "open-incidents",
       title: "Åpne avvik",
       count: openIncidents.length,
-      href: "/dashboard/incidents",
+      href: "/dashboard/incidents?status=open",
       level: "warning" as const,
     },
     {

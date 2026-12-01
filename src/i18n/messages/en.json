@@ -2937,6 +2937,11 @@
       }
     },
     "allIncidents": "All deviations",
+    "followUp": {
+      "open": "Showing open deviations that need follow-up: open or under investigation.",
+      "showAll": "Show all deviations",
+      "listTitle": "Open deviations"
+    },
     "iso": {
       "title": "📋 ISO 9001 - 10.2 Nonconformity and corrective action",
       "organizationShould": "The organization shall:",
@@ -3344,6 +3349,12 @@
       "details": "Details"
     },
     "openFindings": "{count} open findings",
+    "filters": {
+      "all": "All",
+      "planned": "Planned",
+      "inProgress": "In progress",
+      "completed": "Completed"
+    },
     "stats": {
       "total": "Total",
       "planned": "Planned",
@@ -3353,7 +3364,8 @@
     "list": {
       "title": "All inspections",
       "description": "Overview of completed and planned inspections",
-      "empty": "No inspections registered yet"
+      "empty": "No inspections registered yet",
+      "emptyFiltered": "No inspections with this status."
     },
     "table": {
       "title": "Title",
@@ -3492,6 +3504,12 @@
     },
     "list": {
       "title": "All actions"
+    },
+    "followUp": {
+      "overdue": "Showing overdue actions that are not completed. The due date has passed.",
+      "showAll": "Show all actions",
+      "listTitle": "Overdue actions",
+      "empty": "No overdue actions."
     },
     "iso": {
       "title": "📋 ISO 9001 Requirements for actions",
@@ -4111,6 +4129,13 @@
     "registry": {
       "title": "Risk register (all risk points)",
       "description": "Shows all risk points across assessments, with status and follow-up of measures."
+    },
+    "followUp": {
+      "critical": "Showing critical risks with a score of 15 or higher.",
+      "showAll": "Show all risks",
+      "registryTitle": "Critical risks",
+      "registryDescription": "Risk points that need follow-up.",
+      "empty": "No critical risks."
     }
   },
   "dashboardRiskDetailPage": {

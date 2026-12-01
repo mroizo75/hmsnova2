@@ -20,6 +20,11 @@ import {
 import { Plus } from "lucide-react";
 import { fetchInspections } from "@/server/queries/inspection.queries";
 import { matchesIndustryScope } from "@/lib/industry-scope";
+import {
+  matchesInspectionStatus,
+  type InspectionStatusFilter,
+} from "@/lib/follow-up-filters";
+import { cn } from "@/lib/utils";
 
 type InspectionsData = Awaited<ReturnType<typeof fetchInspections>>;
 
@@ -31,6 +36,7 @@ interface InspectionsContentProps {
   currentUserId: string;
   tenantIndustry: string | null;
   canCreateInspections: boolean;
+  statusFilter?: InspectionStatusFilter;
 }
 
 export function InspectionsContent({
@@ -41,6 +47,7 @@ export function InspectionsContent({
   currentUserId,
   tenantIndustry,
   canCreateInspections,
+  statusFilter,
 }: InspectionsContentProps) {
   const t = useTranslations("dashboardInspectionsPage");
   const dateLocale = locale === "en" ? enUS : nb;
@@ -56,6 +63,18 @@ export function InspectionsContent({
     if (showAll || !inspection.templateId) return true;
     return matchesIndustryScope(inspection.template?.industryScope, tenantIndustry);
   });
+  const visibleInspections = inspections.filter((inspection: { status: string }) =>
+    matchesInspectionStatus(inspection, statusFilter),
+  );
+
+  const statusHref = (status?: InspectionStatusFilter) => {
+    const params = new URLSearchParams();
+    if (showAll) params.set("view", "all");
+    if (showMine) params.set("mine", "1");
+    if (status) params.set("status", status);
+    const query = params.toString();
+    return query ? `/dashboard/inspections?${query}` : "/dashboard/inspections";
+  };
 
   const getStatusBadge = (status: string) => {
     const variants: Record<string, { label: string; variant: "default" | "secondary" | "outline" }> = {
@@ -82,8 +101,7 @@ export function InspectionsContent({
     <>
       {/* Mobile Quick Access */}
       <div className="lg:hidden grid grid-cols-1 gap-3">
-        {inspections
-          .filter((i: any) => i.status === "IN_PROGRESS" || i.status === "PLANNED")
+        {(statusFilter ? visibleInspections : inspections.filter((i: any) => i.status === "IN_PROGRESS" || i.status === "PLANNED"))
           .slice(0, 3)
           .map((inspection: any) => {
             const statusInfo = getStatusBadge(inspection.status);
@@ -118,13 +136,35 @@ export function InspectionsContent({
       </div>
 
       {/* Statistics */}
+      <div className="flex flex-wrap gap-2">
+        {([
+          { key: undefined, label: t("filters.all") },
+          { key: "planned" as const, label: t("filters.planned") },
+          { key: "in_progress" as const, label: t("filters.inProgress") },
+          { key: "completed" as const, label: t("filters.completed") },
+        ]).map((filter) => (
+          <Button
+            key={filter.label}
+            asChild
+            variant={statusFilter === filter.key ? "default" : "outline"}
+            size="sm"
+            className={cn(statusFilter === filter.key ? "" : "bg-transparent")}
+          >
+            <Link href={statusHref(filter.key)}>{filter.label}</Link>
+          </Button>
+        ))}
+      </div>
+
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <Link href={statusHref()} className={cn("rounded-xl", !statusFilter && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="pb-3">
             <CardDescription>{t("stats.total")}</CardDescription>
             <CardTitle className="text-3xl">{inspections.length}</CardTitle>
           </CardHeader>
         </Card>
+        </Link>
+        <Link href={statusHref("planned")} className={cn("rounded-xl", statusFilter === "planned" && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="pb-3">
             <CardDescription>{t("stats.planned")}</CardDescription>
@@ -133,6 +173,8 @@ export function InspectionsContent({
             </CardTitle>
           </CardHeader>
         </Card>
+        </Link>
+        <Link href={statusHref("in_progress")} className={cn("rounded-xl", statusFilter === "in_progress" && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="pb-3">
             <CardDescription>{t("stats.inProgress")}</CardDescription>
@@ -141,6 +183,7 @@ export function InspectionsContent({
             </CardTitle>
           </CardHeader>
         </Card>
+        </Link>
         <Card>
           <CardHeader className="pb-3">
             <CardDescription>{t("stats.openFindings")}</CardDescription>
@@ -154,7 +197,15 @@ export function InspectionsContent({
       {/* Inspections Table */}
       <Card>
         <CardHeader>
-          <CardTitle>{t("list.title")}</CardTitle>
+          <CardTitle>
+            {statusFilter === "planned"
+              ? t("filters.planned")
+              : statusFilter === "in_progress"
+                ? t("filters.inProgress")
+                : statusFilter === "completed"
+                  ? t("filters.completed")
+                  : t("list.title")}
+          </CardTitle>
           <CardDescription>{t("list.description")}</CardDescription>
         </CardHeader>
         <CardContent>
@@ -171,6 +222,8 @@ export function InspectionsContent({
                 </Link>
               )}
             </div>
+          ) : visibleInspections.length === 0 ? (
+            <p className="py-12 text-center text-muted-foreground">{t("list.emptyFiltered")}</p>
           ) : (
             <div className="overflow-x-auto">
               <Table>
@@ -186,7 +239,7 @@ export function InspectionsContent({
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  {inspections.map((inspection: any) => {
+                  {visibleInspections.map((inspection: any) => {
                     const statusInfo = getStatusBadge(inspection.status);
                     return (
                       <TableRow key={inspection.id}>

@@ -6,6 +6,8 @@ import { AlertCircle, Clock, CheckCircle, ShieldAlert, FileWarning } from "lucid
 import { useTranslations } from "next-intl";
 import { fetchIncidents } from "@/server/queries/incident.queries";
 import { useServerQuery } from "@/hooks/use-server-query";
+import { isOpenFollowUpIncident } from "@/lib/follow-up-filters";
+import { FollowUpFilterNotice } from "@/features/dashboard/components/follow-up-filter-notice";
 
 type IncidentData = Awaited<ReturnType<typeof fetchIncidents>>;
 
@@ -13,11 +15,12 @@ interface IncidentsContentProps {
   initialData: IncidentData;
   kilde?: string;
   assignmentId?: string;
+  openOnly?: boolean;
 }
 
 const RUH_TYPES = new Set(["ULYKKE", "NESTEN", "FARLIG_SITUASJON", "YRKESSYKDOM"]);
 
-export function IncidentsContent({ initialData, kilde, assignmentId }: IncidentsContentProps) {
+export function IncidentsContent({ initialData, kilde, assignmentId, openOnly = false }: IncidentsContentProps) {
   const t = useTranslations("dashboardIncidentsPage");
 
   const { data: incidents } = useServerQuery({
@@ -35,6 +38,12 @@ export function IncidentsContent({ initialData, kilde, assignmentId }: Incidents
     actionTaken: incidents.filter((i: any) => i.status === "ACTION_TAKEN").length,
     closed: incidents.filter((i: any) => i.status === "CLOSED").length,
   };
+  const visibleIncidents = openOnly ? incidents.filter((incident) => isOpenFollowUpIncident(incident)) : incidents;
+  const clearParams = new URLSearchParams();
+  if (kilde) clearParams.set("kilde", kilde);
+  if (assignmentId) clearParams.set("oppdrag", assignmentId);
+  const clearQuery = clearParams.toString();
+  const clearHref = clearQuery ? `/dashboard/incidents?${clearQuery}` : "/dashboard/incidents";
 
   return (
     <>
@@ -95,12 +104,16 @@ export function IncidentsContent({ initialData, kilde, assignmentId }: Incidents
         </Card>
       </div>
 
+      {openOnly ? (
+        <FollowUpFilterNotice message={t("followUp.open")} clearHref={clearHref} clearLabel={t("followUp.showAll")} />
+      ) : null}
+
       <Card>
         <CardHeader>
-          <CardTitle>{t("allIncidents")}</CardTitle>
+          <CardTitle>{openOnly ? t("followUp.listTitle") : t("allIncidents")}</CardTitle>
         </CardHeader>
         <CardContent>
-          <IncidentTabs incidents={incidents} />
+          <IncidentTabs incidents={visibleIncidents} />
         </CardContent>
       </Card>
     </>
