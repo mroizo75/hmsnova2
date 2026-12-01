@@ -27,12 +27,11 @@ export default function HMSLoverReglerPage() {
               Gratis oversikt
             </Badge>
             <h1 className="text-5xl md:text-6xl font-bold mb-6">
-              Gratis oversikt over<br />
-              <span className="text-primary">HMS-lover og regler</span>
+              HMS-lover og regler
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
-              En lettfattelig oversikt over de viktigste HMS-lovene og forskriftene. 
-              Forstå dine plikter som arbeidsgiver og unngå brudd på lovverket.
+              Arbeidsmiljøloven og internkontrollforskriften er kjernen. Her er lovene og
+              forskriftene arbeidsgiver må ha oversikt over, med lenke til det som står i HMS-systemet.
             </p>
           </div>
 

@@ -350,9 +350,9 @@ export default function DigitalHmsTavlePage() {
               ))}
             </div>
             <h1 className="text-3xl sm:text-4xl md:text-6xl font-bold leading-tight mb-5 sm:mb-6 drop-shadow-lg">
-              Digital HMS Tavle
+              HMS-tavle
               <br />
-              <span className="text-blue-300">for alle bransjer</span>
+              <span className="text-blue-300">digital, for bygg og hotell</span>
             </h1>
             <p className="text-base sm:text-lg md:text-xl text-blue-100 mb-8 leading-relaxed drop-shadow">
               Én løsning for bygg og anlegg, hotell og reiseliv, sykehus, skoler, lager, industri og butikkjeder.

@@ -21,19 +21,19 @@ import { TrustBadges } from "@/components/trust-badges";
 import { getCanonicalUrl, getOpenGraphDefaults, getTwitterDefaults } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
-  title: "HMS-system til 300 kr/mnd | Ubegrenset brukere",
+  title: "HMS-system for norske bedrifter",
   description:
-    "Et HMS-system samler lovpålagt HMS-arbeid. HMS Nova koster 300 kr/mnd + mva for ubegrenset antall brukere. Avvik, risikovurdering, vernerunde, stoffkartotek og digital signatur er inkludert.",
+    "Et HMS-system samler risikovurdering, avvik, vernerunde og dokumentasjon etter arbeidsmiljøloven § 3-1 og internkontrollforskriften § 5. HMS Nova koster 300 kr/mnd eks. mva, ubegrenset antall brukere.",
   keywords: "hms system, hms-system, hms system pris, hms programvare, digitalt hms, hms løsning",
   alternates: { canonical: getCanonicalUrl("/hms-system") },
   openGraph: getOpenGraphDefaults(
-    "HMS-system til 300 kr/mnd, ubegrenset antall brukere",
-    "HMS Nova koster 300 kr/mnd eks. mva uansett antall ansatte. Avvik, risikovurdering, vernerunde og digital signatur er inkludert.",
+    "HMS-system for norske bedrifter",
+    "HMS-system etter arbeidsmiljøloven § 3-1 og internkontrollforskriften § 5. 300 kr/mnd eks. mva, ubegrenset antall brukere.",
     "/hms-system"
   ),
   twitter: getTwitterDefaults(
-    "HMS-system til 300 kr/mnd, ubegrenset antall brukere",
-    "HMS Nova koster 300 kr/mnd eks. mva uansett antall ansatte."
+    "HMS-system for norske bedrifter",
+    "HMS-system etter arbeidsmiljøloven § 3-1 og internkontrollforskriften § 5. 300 kr/mnd eks. mva."
   ),
 };
 
@@ -200,17 +200,17 @@ export default function HMSSystemPage() {
           300 kr/mnd + mva
         </Badge>
         <h1 className="text-4xl md:text-5xl font-bold mb-6">
-          HMS-system til 300 kr per måned
+          HMS-system for norske bedrifter
         </h1>
         <p className="text-xl text-muted-foreground max-w-3xl mx-auto mb-8">
-          Et HMS-system samler det lovpålagte HMS-arbeidet: risikovurdering, avvik,
-          vernerunde og dokumentasjon. HMS Nova koster 300 kr/mnd + mva for ubegrenset
-          antall brukere. Avvik, risikovurdering, vernerunde, stoffkartotek, varsling
-          og digital signatur er inkludert. For virksomheter med få ansatte, se{" "}
-          <Link href="/hms-system-for-sma-bedrifter" className="underline">
-            HMS-system for små bedrifter
-          </Link>
-          .
+          Et HMS-system er verktøyet arbeidsgiver bruker for systematisk helse-, miljø- og
+          sikkerhetsarbeid, jf. arbeidsmiljøloven § 3-1 og internkontrollforskriften § 5.
+          HMS Nova samler risikovurdering, avvik, vernerunde, stoffkartotek og dokumentasjon.
+          Prisen er 300 kr/mnd eks. mva, med ubegrenset antall brukere. Se også{" "}
+          <Link href="/hms-system/avvikshandtering" className="underline">avvikssystem</Link>,{" "}
+          <Link href="/hms-system/iso-9001" className="underline">ISO 9001</Link>,{" "}
+          <Link href="/bransjer/bygg-og-anlegg" className="underline">bygg og anlegg</Link> og{" "}
+          <Link href="/hms-system-for-sma-bedrifter" className="underline">små bedrifter</Link>.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-4 justify-center">

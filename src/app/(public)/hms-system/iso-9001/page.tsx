@@ -5,11 +5,23 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Award, CheckCircle2, FileText, TrendingUp, ArrowRight, ArrowLeft } from "lucide-react";
 import { FAQSection } from "@/components/faq-section";
+import { getCanonicalUrl, getOpenGraphDefaults, getTwitterDefaults } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
-  title: "ISO 9001 Sertifisering - Innebygd støtte",
-  description: "ISO 9001:2015-støtte innebygd i HMS Nova. Alle krav dekket, klar for revisjon med digital dokumentasjon og risikovurdering. Registrer bedrift.",
-  keywords: "iso 9001, iso 9001 sertifisering, kvalitetsstyring, iso 9001 system, iso compliance",
+  title: "ISO 9001-støtte i HMS-systemet",
+  description:
+    "HMS Nova støtter ISO 9001:2015 med avvik, risiko og dokumentstyring. Sertifikatet utstedes av et sertifiseringsorgan, ikke av HMS Nova. 300 kr/mnd eks. mva.",
+  keywords: "iso 9001, iso 9001 hms, kvalitetsstyring, iso 9001 system",
+  alternates: { canonical: getCanonicalUrl("/hms-system/iso-9001") },
+  openGraph: getOpenGraphDefaults(
+    "ISO 9001-støtte i HMS-systemet",
+    "Støtte for ISO 9001:2015 i HMS Nova. Sertifisering gjøres av et sertifiseringsorgan.",
+    "/hms-system/iso-9001"
+  ),
+  twitter: getTwitterDefaults(
+    "ISO 9001-støtte i HMS-systemet",
+    "Støtte for ISO 9001:2015 i HMS Nova. Sertifisering gjøres av et sertifiseringsorgan."
+  ),
 };
 
 const faqs = [
@@ -31,12 +43,9 @@ const faqs = [
   },
   {
     question: "Hvor lang tid tar det å bli ISO 9001-sertifisert?",
-    answer: `Med HMS Nova kan prosessen gå raskt fordi systemet allerede oppfyller ISO-kravene:
-    • 1-2 måneder: Sett opp prosesser og dokumentasjon
-    • 1 måned: Internrevisjon og forberedelser
-    • Revisjon: 1-2 dager med ekstern revisor
-    Totalt 3-4 måneder fra start til sertifikat (med HMS Nova). 
-    Uten digitalt system tar det ofte 6-12 måneder.`,
+    answer: `Tiden avhenger av hvor mye som allerede er dokumentert, og av sertifiseringsorganet.
+    HMS Nova har avvik, risiko og dokumentstyring klart, så dere slipper å bygge det fra blanke ark.
+    Organet setter revisjonsdato og pris. HMS Nova oppgir ikke hvor lang tid sertifiseringen tar.`,
   },
   {
     question: "Hva koster ISO 9001-sertifisering?",
@@ -65,14 +74,14 @@ export default function ISO9001Page() {
       <section className="container mx-auto px-4 py-12">
         <div className="max-w-4xl mx-auto">
           <Badge className="mb-4" variant="secondary">
-            ISO 9001:2015 Sertifisering
+            ISO 9001:2015
           </Badge>
           <h1 className="text-5xl font-bold mb-6">
-            ISO 9001 - Innebygd i HMS Nova
+            ISO 9001-støtte i HMS-systemet
           </h1>
           <p className="text-xl text-muted-foreground mb-8">
-            HMS Nova er bygget for ISO 9001 compliance. Alle krav dekket ut av boksen. 
-            Klar for revisjon fra dag én. Bli sertifisert på 3-4 måneder.
+            HMS Nova samler avvik, risiko og dokumenter som ISO 9001:2015 ber om i kapittel 6.1, 7.5 og 10.2.
+            Selve sertifikatet utstedes av et sertifiseringsorgan. HMS Nova er verktøyet, ikke revisoren.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4">

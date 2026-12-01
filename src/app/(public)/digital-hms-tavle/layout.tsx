@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/lib/seo-config";
 import { PLAN_PRICES } from "@/features/hms-tavle/lib/tavle-plan-limits";
 
-const title = "Digital HMS Tavle – for bygg, hotell, reiseliv og alle bransjer";
+const title = "HMS-tavle for bygg, hotell og bedrift";
 const description =
-  "Digital HMS-tavle med QR-tilgang, elektronisk oversiktsliste, avvik og gjesteservice med serviceløfte. Gjesten skanner QR på rommet, melder fra på eget språk og følger saken på privat lenke. Bygget på dokumentasjonskravene i Byggherreforskriften, internkontrollforskriften § 5 og GDPR. Ingen HMS Nova-abonnement nødvendig.";
+  "Digital HMS-tavle med QR, mannskapsliste og avvik for bygg og hotell. Bygget på dokumentasjonskravene i byggherreforskriften og internkontrollforskriften § 5.";
 const url = `${SITE_CONFIG.url}/digital-hms-tavle`;
 
 export const metadata: Metadata = {

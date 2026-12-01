@@ -1,36 +1,28 @@
 import type { Metadata } from "next";
+import { getCanonicalUrl, getOpenGraphDefaults, getTwitterDefaults } from "@/lib/seo-config";
 
+const title = "HMS-lover og regler";
+const description =
+  "Oversikt over arbeidsmiljøloven, internkontrollforskriften og de HMS-kravene arbeidsgiver må kjenne. HMS Nova følger disse kravene i systemet.";
 
 export const metadata: Metadata = {
-  title: "Gratis oversikt over HMS-lover og regler",
-  description:
-    "Last ned oversikt over de viktigste HMS-lovene og forskriftene. Forstå Arbeidsmiljøloven, HMS-forskriften og nye regler. Inkluderer verneombud-plikten, BHT-krav og psykososialt arbeidsmiljø. HMS Nova følger lovgivningen – 14 dagers angrefrist, deretter 12 måneders binding.",
+  title,
+  description,
   keywords: [
-    "HMS-lover Norge",
+    "hms lover",
+    "hms lover og regler",
     "arbeidsmiljøloven",
-    "HMS-forskriften",
-    "verneombud 2024",
-    "BHT-plikt 5 ansatte",
-    "psykososialt arbeidsmiljø lov",
-    "HMS lovkrav",
-    "arbeidsmiljø forskrift",
-    "HMS regelveark",
+    "internkontrollforskriften",
+    "hms lovkrav",
   ],
-  openGraph: {
-    title: "Gratis oversikt over HMS-lover og regler | HMS Nova",
-    description:
-      "Komplett oversikt over HMS-lover og forskrifter. HMS Nova følger lovgivningen – 14 dagers angrefrist, deretter 12 måneders binding.",
-    url: "https://hmsnova.com/hms-lover-regler",
-    siteName: "HMS Nova",
-    locale: "nb_NO",
-    type: "website",
-  },
+  openGraph: getOpenGraphDefaults(title, description, "/hms-lover-regler"),
+  twitter: getTwitterDefaults(title, description),
   robots: {
     index: true,
     follow: true,
   },
   alternates: {
-    canonical: "https://hmsnova.com/hms-lover-regler",
+    canonical: getCanonicalUrl("/hms-lover-regler"),
   },
 };
 

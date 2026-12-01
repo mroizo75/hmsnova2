@@ -8,9 +8,10 @@ import { FAQSection } from "@/components/faq-section";
 import { getCanonicalUrl } from "@/lib/seo-config";
 
 export const metadata: Metadata = {
-  title: "Avvikshåndtering og avvikssystem",
-  description: "Avvikssystem for å registrere, følge opp og lukke avvik. Melding fra mobil, tiltak med frist og sporbar historikk. Inkludert i HMS Nova.",
-  keywords: "avvikshåndtering, avvik system, avviksmelding, avviksbehandling, hms avvik",
+  title: "Avvikssystem og avvikshåndtering",
+  description:
+    "Avvikssystem for å melde, følge opp og lukke avvik etter internkontrollforskriften § 5. Tiltak med frist og sporbar historikk. Inkludert i HMS Nova.",
+  keywords: "avvikshåndtering, avvikssystem, avvik system, avviksmelding, avviksbehandling, hms avvik",
   alternates: { canonical: getCanonicalUrl("/hms-system/avvikshandtering") },
 };
 
@@ -69,11 +70,12 @@ export default function AvvikshandteringPage() {
             Essensielt
           </Badge>
           <h1 className="text-5xl font-bold mb-6">
-            Avvikshåndtering - Fra melding til lukking
+            Avvikssystem for melding, tiltak og lukking
           </h1>
           <p className="text-xl text-muted-foreground mb-8">
-            Registrer avvik fra mobil på 30 sekunder. Automatisk oppfølging av tiltak. 
-            Full historikk og statistikk. Lær av nestenulykker før det blir ulykker.
+            Avvikshåndtering er å fange opp det som ikke gikk som planlagt, sette tiltak og
+            lukke saken. Internkontrollforskriften § 5 krever at avvik følges opp.
+            I HMS Nova melder de ansatte fra mobil eller PC, og lederen får frist og historikk.
           </p>
 
           <div className="flex flex-col sm:flex-row gap-4">
