@@ -325,7 +325,7 @@ export const PUBLIC_FEATURE_GROUPS: PublicFeatureGroup[] = [
       },
       {
         name: "Digital HMS-tavle",
-        description: "Tavle på byggeplass, i resepsjon eller på pausearealet. Innsjekk og rapportering for underentreprenører.",
+        description: "Tavle på byggeplass og i produksjon. HMS-plan, innsjekk og rapportering for underentreprenører.",
         href: "/digital-hms-tavle",
         moduleHref: "/dashboard/hms-tavle",
       },

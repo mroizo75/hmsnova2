@@ -105,8 +105,7 @@ function AiRiskMeasureSuggestionsDialog({
   const [existingTitles, setExistingTitles] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [responsibleId, setResponsibleId] = useState(users.some((user) => user.id === ownerId) ? ownerId : "");
-  const [dueAt, setDueAt] = useState(dueDateFromDays(30));
-  const [dueTouched, setDueTouched] = useState(false);
+  const [dueAt] = useState(dueDateFromDays(0));
   const [currentLikelihood, setCurrentLikelihood] = useState(1);
   const [currentConsequence, setCurrentConsequence] = useState(1);
   const [residualLikelihood, setResidualLikelihood] = useState(1);
@@ -130,6 +129,7 @@ function AiRiskMeasureSuggestionsDialog({
         ...measure,
         id: crypto.randomUUID(),
         sourceTitle: measure.title,
+        followUpFrequency: "ANNUAL",
       }));
       const titles = result.data.existingTitles;
       setDrafts(rows);
@@ -137,13 +137,6 @@ function AiRiskMeasureSuggestionsDialog({
       setSelectedIds(
         new Set(rows.filter((row) => !isDuplicateMeasureTitle(row.title, titles)).map((row) => row.id)),
       );
-      if (!dueTouched) {
-        const days = rows
-          .filter((row) => !isDuplicateMeasureTitle(row.title, titles))
-          .map((row) => row.suggestedDueDays);
-        const suggested = days.length > 0 ? Math.max(...days) : 30;
-        setDueAt(dueDateFromDays(suggested));
-      }
       setCurrentLikelihood(result.data.currentLikelihood);
       setCurrentConsequence(result.data.currentConsequence);
       setResidualLikelihood(result.data.residual.likelihood);
@@ -184,7 +177,7 @@ function AiRiskMeasureSuggestionsDialog({
         title: row.title.trim(),
         description: row.description.trim(),
         category: row.category,
-        followUpFrequency: row.followUpFrequency,
+        followUpFrequency: "ANNUAL" as const,
         originalTitle: row.sourceTitle,
       }));
 
@@ -328,24 +321,7 @@ function AiRiskMeasureSuggestionsDialog({
                           </div>
                           <div className="space-y-1">
                             <Label>{t("frequency")}</Label>
-                            <Select
-                              value={row.followUpFrequency}
-                              disabled={approving}
-                              onValueChange={(value: ControlFrequencyValue) =>
-                                updateDraft(row.id, { followUpFrequency: value })
-                              }
-                            >
-                              <SelectTrigger>
-                                <SelectValue />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {CONTROL_FREQUENCIES.map((frequency) => (
-                                  <SelectItem key={frequency} value={frequency}>
-                                    {t(`frequencies.${frequency}`)}
-                                  </SelectItem>
-                                ))}
-                              </SelectContent>
-                            </Select>
+                            <p className="text-sm">{t("frequencies.ANNUAL")}</p>
                           </div>
                         </div>
                         {row.rationale ? (
@@ -353,9 +329,6 @@ function AiRiskMeasureSuggestionsDialog({
                             {t("rationale")}: {row.rationale}
                           </p>
                         ) : null}
-                        <p className="text-xs text-muted-foreground">
-                          {t("suggestedDue", { days: row.suggestedDueDays })}
-                        </p>
                       </div>
                     </div>
                   </div>
@@ -440,17 +413,8 @@ function AiRiskMeasureSuggestionsDialog({
               </div>
               <div className="space-y-1">
                 <Label htmlFor="ai-measure-due">{t("dueAt")}</Label>
-                <Input
-                  id="ai-measure-due"
-                  type="date"
-                  value={dueAt}
-                  min={dueDateFromDays(0)}
-                  disabled={approving}
-                  onChange={(event) => {
-                    setDueTouched(true);
-                    setDueAt(event.target.value);
-                  }}
-                />
+                <Input id="ai-measure-due" type="date" value={dueAt} disabled />
+                <p className="text-xs text-muted-foreground">{t("fixedSchedule")}</p>
               </div>
             </div>
 

@@ -525,7 +525,7 @@ async function notifySjaSubmitted(input: {
   const roles = getNotifyRolesForModule(
     parseModuleVisibilityConfig(input.moduleVisibilityConfig),
     "sja",
-    ["ADMIN", "HMS", "LEDER"],
+    ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"],
   );
   if (roles.length === 0) return;
 

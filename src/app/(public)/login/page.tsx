@@ -5,12 +5,8 @@ import { signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import Image from "next/image";
-import { ArrowLeft } from "lucide-react";
 
 const AUTH_ERROR_MESSAGES: Record<string, string> = {
   AccessDenied:
@@ -96,108 +92,75 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="flex min-h-dvh items-center justify-center bg-secondary p-4">
-      <div className="w-full max-w-md space-y-4">
-        <Link
-          href="/"
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+    <div className="mx-auto w-full max-w-md px-4 py-16 lg:py-24">
+      <h1 className="text-[40px] font-extrabold leading-none">Logg inn</h1>
+      <p className="mt-3 leading-relaxed text-[#46534D]">Med e-post og passord for bedriften din.</p>
+      <form onSubmit={handleSubmit} className="mt-8 space-y-4 rounded-3xl bg-white p-6 md:p-8">
+        <div className="space-y-2">
+          <Label htmlFor="email">{t("auth.email")}</Label>
+          <Input
+            id="email"
+            type="email"
+            placeholder="din@epost.no"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            required
+            disabled={loading}
+            className="h-12 rounded-xl border-[#D5D4CC] bg-transparent text-base"
+          />
+        </div>
+        <div className="space-y-2">
+          <Label htmlFor="password">{t("auth.password")}</Label>
+          <Input
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            disabled={loading}
+            className="h-12 rounded-xl border-[#D5D4CC] bg-transparent text-base"
+          />
+        </div>
+        {verified && (
+          <p className="rounded-2xl bg-[#E7F6EF] p-3 text-sm text-[#0B6E4F]">
+            Kontoen din er aktivert. Du kan logge inn.
+          </p>
+        )}
+        {error && <p className="text-sm text-[#9B2C2C]">{error}</p>}
+        <button
+          type="submit"
+          className="inline-flex h-12 w-full items-center rounded-full bg-[#0B6E4F] font-semibold text-white disabled:opacity-60"
+          style={{ justifyContent: "center" }}
+          disabled={loading}
         >
-          <ArrowLeft className="h-4 w-4" />
-          Tilbake til forsiden
+          {loading ? t("common.loading") : t("auth.login")}
+        </button>
+
+        {process.env.NEXT_PUBLIC_ENABLE_SSO === "true" && (
+          <>
+            <p className="text-sm text-[#46534D]">eller</p>
+            <button
+              type="button"
+              className="inline-flex h-12 w-full items-center gap-2 rounded-full border border-[#D5D4CC] bg-transparent font-semibold text-[#0F1C17] disabled:opacity-60"
+              style={{ justifyContent: "center" }}
+              disabled={loading}
+              onClick={() => signIn("azure-ad", { callbackUrl: "/dashboard" })}
+            >
+              <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 23" aria-hidden="true">
+                <path fill="#f35325" d="M1 1h10v10H1z" />
+                <path fill="#81bc06" d="M12 1h10v10H12z" />
+                <path fill="#05a6f0" d="M1 12h10v10H1z" />
+                <path fill="#ffba08" d="M12 12h10v10H12z" />
+              </svg>
+              Logg inn med Microsoft
+            </button>
+          </>
+        )}
+
+        <Link href="/forgot-password" className="inline-block text-sm font-semibold text-[#0B6E4F]">
+          Glemt passord?
         </Link>
-      <Card>
-        <CardHeader className="space-y-1">
-          <Image src="/logo-nova.png" alt="HMS Nova" width={150} height={150} className="mx-auto" />
-          <CardDescription className="text-center text-xl md:text-lg">
-            Logg inn med din e-post og passord
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">{t("auth.email")}</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="din@epost.no"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">{t("auth.password")}</Label>
-              <Input
-                id="password"
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-                disabled={loading}
-              />
-            </div>
-            {verified && (
-              <div className="rounded-lg bg-green-100 p-3 text-sm text-green-800">
-                ✓ Kontoen din er aktivert! Du kan nå logge inn.
-              </div>
-            )}
-            {error && (
-              <p className="text-sm text-destructive">{error}</p>
-            )}
-            <Button type="submit" className="w-full" disabled={loading}>
-              {loading ? t("common.loading") : t("auth.login")}
-            </Button>
-
-            {/* SSO Options */}
-            {process.env.NEXT_PUBLIC_ENABLE_SSO === "true" && (
-              <>
-                <div className="relative my-4">
-                  <div className="absolute inset-0 flex items-center">
-                    <span className="w-full border-t" />
-                  </div>
-                  <div className="relative flex justify-center text-xs uppercase">
-                    <span className="bg-background px-2 text-muted-foreground">
-                      Eller
-                    </span>
-                  </div>
-                </div>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full"
-                  disabled={loading}
-                  onClick={() => signIn("azure-ad", { callbackUrl: "/dashboard" })}
-                >
-                  <svg
-                    className="mr-2 h-4 w-4"
-                    xmlns="http://www.w3.org/2000/svg"
-                    viewBox="0 0 23 23"
-                  >
-                    <path fill="#f3f3f3" d="M0 0h23v23H0z" />
-                    <path fill="#f35325" d="M1 1h10v10H1z" />
-                    <path fill="#81bc06" d="M12 1h10v10H12z" />
-                    <path fill="#05a6f0" d="M1 12h10v10H1z" />
-                    <path fill="#ffba08" d="M12 12h10v10H12z" />
-                  </svg>
-                  Logg inn med Microsoft
-                </Button>
-              </>
-            )}
-
-            <div className="text-center mt-4">
-              <Link
-                href="/forgot-password"
-                className="text-sm text-muted-foreground hover:text-foreground hover:underline"
-              >
-                Glemt passord?
-              </Link>
-            </div>
-          </form>
-        </CardContent>
-      </Card>
-      </div>
+      </form>
     </div>
   );
 }

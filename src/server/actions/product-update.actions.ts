@@ -159,7 +159,7 @@ export async function publishProductUpdate(id: string) {
     let notified = 0;
 
     for (const tenant of tenants) {
-      const result = await notifyUsersByRoles(tenant.id, [Role.ADMIN, Role.HMS, Role.LEDER], {
+      const result = await notifyUsersByRoles(tenant.id, [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR, Role.LEDER], {
         type: "PRODUCT_NEWS",
         title,
         message,

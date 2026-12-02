@@ -14,6 +14,11 @@ import {
   normalizeResidualRisk,
 } from "@/lib/risk-measure-ai";
 import { requirePermission } from "@/lib/server-authorization";
+import {
+  AI_RISK_MEASURE_STATUS,
+  RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  riskAssessmentMeasureDueAt,
+} from "@/features/measures/schemas/measure.schema";
 
 function formatActionError(error: unknown, fallback: string): string {
   if (error instanceof ZodError) {
@@ -34,23 +39,6 @@ function clip(value: string | null | undefined, max: number): string {
 function industryLabel(industry: string | null): string {
   if (industry && isSupportedIndustry(industry)) return getIndustryLabel(industry);
   return industry?.trim() || "Annet";
-}
-
-function parseDueDate(value: string): Date {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
-  if (!match) {
-    throw new Error("Ugyldig frist");
-  }
-  const date = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]));
-  if (Number.isNaN(date.getTime())) {
-    throw new Error("Ugyldig frist");
-  }
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-  if (date < today) {
-    throw new Error("Frist kan ikke være i fortiden");
-  }
-  return date;
 }
 
 const approveSchema = z.object({
@@ -166,14 +154,15 @@ export async function previewAiRiskMeasures(riskId: string) {
 }
 
 /**
- * Lagrer tiltakene brukeren har godkjent. Ansvarlig og frist er påkrevd
- * (ISO 9001:2015 kap. 10.2) og settes av personen, ikke av AI.
+ * Lagrer tiltakene brukeren har godkjent. Ansvarlig velges av personen
+ * (ISO 9001:2015 kap. 10.2). Dato, status og frekvens settes fast:
+ * dagens dato, pågår, årlig oppfølging (IK-HMS § 5 nr. 6).
  */
 export async function approveAiRiskMeasures(input: z.input<typeof approveSchema>) {
   try {
     const { userId, tenantId } = await requirePermission("canCreateActions");
     const validated = approveSchema.parse(input);
-    const dueAt = parseDueDate(validated.dueAt);
+    const dueAt = riskAssessmentMeasureDueAt();
 
     const [risk, responsible] = await Promise.all([
       prisma.risk.findFirst({
@@ -204,9 +193,9 @@ export async function approveAiRiskMeasures(input: z.input<typeof approveSchema>
             description: measure.description,
             dueAt,
             responsibleId: responsible.id,
-            status: "IN_PROGRESS",
+            status: AI_RISK_MEASURE_STATUS,
             category: measure.category,
-            followUpFrequency: measure.followUpFrequency,
+            followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
           },
         });
         rows.push(row);

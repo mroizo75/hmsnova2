@@ -1,4 +1,4 @@
-const KONSERN_ELIGIBLE_HMS_ROLES = new Set(["ADMIN", "HMS"]);
+const KONSERN_ELIGIBLE_HMS_ROLES = new Set(["ADMIN", "HMS", "HMS_KOORDINATOR"]);
 
 export function canEnterKonsernFromHms(
   tenantRole: string | null | undefined

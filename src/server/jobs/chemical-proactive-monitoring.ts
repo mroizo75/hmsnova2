@@ -91,7 +91,7 @@ async function sendCriticalReclassificationAlert(reclass: any) {
   const hmsUsers = await prisma.userTenant.findMany({
     where: {
       tenantId: chemical.tenantId,
-      role: { in: ["ADMIN", "HMS"] },
+      role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR"] },
     },
     include: { user: true },
   });
@@ -185,7 +185,7 @@ export async function checkAgingSDS() {
       const hmsUsers = await prisma.userTenant.findMany({
         where: {
           tenantId: tenant.id,
-          role: { in: ["ADMIN", "HMS"] },
+          role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR"] },
         },
         include: { user: true },
       });
@@ -292,7 +292,7 @@ export async function sendSupplierUpdateRequests() {
       const hmsUsers = await prisma.userTenant.findMany({
         where: {
           tenantId: chemical.tenantId,
-          role: { in: ["ADMIN", "HMS"] },
+          role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR"] },
         },
         include: { user: true },
       });

@@ -40,7 +40,7 @@ export default async function TimeRegistrationPage({ searchParams }: TimeRegistr
       redirect("/ansatt");
     }
   }
-  const isAdmin = ["ADMIN", "HMS", "LEDER"].includes(role);
+  const isAdmin = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role);
   const { projectId, tab, date, mode } = await searchParams;
 
   const initialData = await fetchTimeRegistrationData();

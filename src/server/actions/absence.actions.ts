@@ -15,6 +15,7 @@ import { prisma } from "@/lib/db";
 import { getAuthContext } from "@/lib/server-authorization";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
 import { createNotification } from "@/server/actions/notification.actions";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 import {
   CreateAbsenceSchema,
   UpdateAbsenceSchema,
@@ -277,7 +278,7 @@ export async function approveAbsence(input: ApproveAbsenceInput) {
     });
     const { shouldSyncAbsenceToPayroll } = await import("@/lib/time/absence-payroll");
     if (
-      tenant?.accountingProvider === "TRIPLETEX" &&
+      isAccountingEnabled(tenant?.accountingProvider) &&
       shouldSyncAbsenceToPayroll(absence.type, tenant.absencePayrollTypes)
     ) {
       await prisma.absence.update({

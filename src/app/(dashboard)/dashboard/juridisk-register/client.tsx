@@ -134,7 +134,7 @@ export function JuridiskRegisterClient({
   const [showCustomDialog, setShowCustomDialog] = useState(false);
   const router = useRouter();
 
-  const canManage = ["ADMIN", "HMS", "LEDER"].includes(userRole);
+  const canManage = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(userRole);
 
   if (showWizard || !regulatoryStatus.hasProfile) {
     return (

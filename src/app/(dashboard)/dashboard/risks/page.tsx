@@ -96,14 +96,16 @@ export default async function RisksPage({
         </Button>
       </div>
 
-      {hasIndustryTemplate && (
-        <IndustryRiskTemplateCard
-          industryLabel={industryLabel}
-          isEmpty={initialAssessments.length === 0 && initialRisks.length === 0}
-        />
+      {showAiSuggestions ? (
+        <AiRiskSuggestionsCard />
+      ) : (
+        hasIndustryTemplate && (
+          <IndustryRiskTemplateCard
+            industryLabel={industryLabel}
+            isEmpty={initialAssessments.length === 0 && initialRisks.length === 0}
+          />
+        )
       )}
-
-      {showAiSuggestions && <AiRiskSuggestionsCard />}
 
       {canUseAiSuggestions && (
         <RiskAssessmentImportCard

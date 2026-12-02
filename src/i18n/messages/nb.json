@@ -2897,7 +2897,7 @@
       "taxPercent": "Ca. trekk til estimat (%)",
       "taxPercentHelp": "Ikke skattekort eller tabelltrekk. Tom = ikke trekk i estimatet.",
       "saveEstimate": "Lagre estimat",
-      "payrollInTripletex": "Timepris, kjøresats og lønn styres i Tripletex. Arbeidstid over brukes bare til å dele dagen i ordinær tid og overtid. Excel-listen etter godkjenning viser timer, ikke kroner.",
+      "payrollInTripletex": "Timepris, kjøresats og lønn styres i regnskapssystemet. Arbeidstid over brukes bare til å dele dagen i ordinær tid og overtid. Excel-listen etter godkjenning viser timer, ikke kroner.",
       "invalidLunch": "Lunsj må være 0–480 minutter",
       "invalidClock": "Slutt må være etter start",
       "invalidOt50": "Overtid 50 % må være 0–12 timer",
@@ -2937,6 +2937,15 @@
       }
     },
     "allIncidents": "Alle avvik",
+    "filters": {
+      "all": "Alle",
+      "followUp": "Oppfølging",
+      "open": "Åpen",
+      "investigating": "Under behandling",
+      "action": "Tiltak iverksatt",
+      "closed": "Lukket",
+      "empty": "Ingen avvik med dette filteret."
+    },
     "followUp": {
       "open": "Viser åpne avvik som krever oppfølging: status åpen eller under utredning.",
       "showAll": "Vis alle avvik",
@@ -3683,6 +3692,10 @@
         "description": "Gjenbrukbare maler"
       }
     },
+    "filters": {
+      "all": "Alle",
+      "empty": "Ingen SJA med dette filteret."
+    },
     "analyses": {
       "title": "Alle SJA-analyser",
       "emptyTitle": "Ingen SJA-analyser",
@@ -4151,7 +4164,7 @@
       "ai": {
         "button": "Foreslå tiltak",
         "dialogTitle": "Forslag til tiltak",
-        "dialogDescription": "Utkast for «{risk}». Prioritert etter tiltakshierarkiet (ISO 45001 kap. 8.1.2). Du godkjenner og setter ansvarlig og frist — arbeidsgiver bestemmer tiltakene (AML § 3-1).",
+        "dialogDescription": "Utkast for «{risk}». Prioritert etter tiltakshierarkiet (ISO 45001 kap. 8.1.2). Du godkjenner og setter ansvarlig. Dato, status pågår og årlig oppfølging settes automatisk (AML § 3-1, IK-HMS § 5 nr. 6).",
         "loading": "Lager forslag...",
         "legalNote": "Ingenting lagres før du godkjenner. Du kan endre tiltakene og restrisikoen først.",
         "title": "Tittel",
@@ -4164,6 +4177,7 @@
         "responsible": "Ansvarlig person",
         "selectResponsible": "Velg ansvarlig",
         "dueAt": "Frist",
+        "fixedSchedule": "Fristen er dagens dato. Status settes til pågår, og oppfølging er årlig.",
         "retry": "Hent nye forslag",
         "approve": "Godkjenn valgte tiltak",
         "approving": "Lagrer...",
@@ -5264,6 +5278,7 @@
     "roles": {
       "ADMIN": "Admin",
       "HMS": "HMS-leder",
+      "HMS_KOORDINATOR": "HMS-koordinator",
       "LEDER": "Leder",
       "HR": "HR",
       "VERNEOMBUD": "Verneombud",
@@ -5352,6 +5367,7 @@
     "roles": {
       "ADMIN": "Admin",
       "HMS": "HMS-leder",
+      "HMS_KOORDINATOR": "HMS-koordinator",
       "LEDER": "Leder",
       "HR": "HR",
       "VERNEOMBUD": "Verneombud",

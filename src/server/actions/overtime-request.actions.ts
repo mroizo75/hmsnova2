@@ -254,7 +254,7 @@ async function notifyApprovers(input: {
   if (membership?.managerId) recipients.add(membership.managerId);
 
   const staff = await prisma.userTenant.findMany({
-    where: { tenantId: input.tenantId, role: { in: ["ADMIN", "HMS", "LEDER", "HR"] } },
+    where: { tenantId: input.tenantId, role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER", "HR"] } },
     select: { userId: true },
   });
   for (const row of staff) recipients.add(row.userId);

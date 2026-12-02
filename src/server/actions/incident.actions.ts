@@ -518,7 +518,7 @@ export async function createIncident(input: any) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
         await dispatchNewIncidentNotifications({
           tenantId,
           reporterId: user.id,
@@ -699,7 +699,7 @@ export async function updateIncident(input: any) {
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
         if (statusChanged) {
-          const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]);
+          const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
           await notifyUsersByRoles(tenantId, notifyRoles, {
             type: "INCIDENT_UPDATED",
             title: "Avvik oppdatert",
@@ -829,7 +829,7 @@ export async function investigateIncident(input: any) {
         });
 
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "INCIDENT_UPDATED",
           title: "Årsaksanalyse fullført",
@@ -979,7 +979,7 @@ export async function closeIncident(input: any) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "INCIDENT_CLOSED",
           title: "Avvik lukket",
@@ -1186,7 +1186,7 @@ export async function createUploadedIncident(formData: FormData) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "NEW_INCIDENT",
           title: "Nytt avvik registrert",

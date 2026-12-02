@@ -18,6 +18,7 @@ import { IncidentRegistrationForm } from "@/features/incidents/components/incide
 import { incidentProjectLabel } from "@/lib/incident-project-reference";
 import { IncidentPDFExport } from "@/components/incidents/incident-pdf-export";
 import { NavMeldingDialog } from "@/features/incidents/components/nav-melding-dialog";
+import { SourceRiskAssessmentCard } from "@/features/risks/components/source-risk-assessment-card";
 import {
   getIncidentTypeColor,
   getSeverityInfo,
@@ -251,6 +252,15 @@ export function IncidentDetailContent({
           </div>
         </div>
       </div>
+
+      {incident.type === "MILJO" ? (
+        <SourceRiskAssessmentCard
+          sourceType="INCIDENT"
+          sourceId={incident.id}
+          heading="Risikovurdering av miljøavviket"
+          description="Miljøavviket kan tas inn i årets risikovurdering, slik at årsaken følges videre, jf. ISO 14001 kap. 10.2."
+        />
+      ) : null}
 
       {incident.checklistAnswers?.[0] && (
         <Link

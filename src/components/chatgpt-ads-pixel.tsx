@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import Script from "next/script";
+
 const OPENAI_ADS_PIXEL_ID = "Ma7SyeFCFrbqHoatUtbLUn";
 
 declare global {
@@ -23,7 +24,7 @@ function marketingAllowed(): boolean {
 }
 
 function measurePage(pathname: string) {
-  if (!window.oaiq || !marketingAllowed()) return;
+  if (!window.oaiq) return;
   const id = pathname === "/" ? "home" : pathname.replace(/^\//, "").replaceAll("/", "-");
   window.oaiq("measure", "page_viewed", {
     type: "contents",
@@ -33,9 +34,18 @@ function measurePage(pathname: string) {
 
 export function ChatGptAdsPixel() {
   const pathname = usePathname();
+  const [enabled, setEnabled] = useState(false);
   const debug = process.env.NODE_ENV !== "production";
 
   useEffect(() => {
+    const sync = () => setEnabled(marketingAllowed());
+    sync();
+    window.addEventListener("cookie-consent-changed", sync);
+    return () => window.removeEventListener("cookie-consent-changed", sync);
+  }, []);
+
+  useEffect(() => {
+    if (!enabled) return;
     let tries = 0;
     const timer = window.setInterval(() => {
       tries += 1;
@@ -43,26 +53,18 @@ export function ChatGptAdsPixel() {
         if (tries > 20) window.clearInterval(timer);
         return;
       }
-      window.oaiq("consent", marketingAllowed());
+      window.oaiq("consent", true);
       measurePage(pathname);
       window.clearInterval(timer);
     }, 100);
     return () => window.clearInterval(timer);
-  }, [pathname]);
+  }, [enabled, pathname]);
 
-  useEffect(() => {
-    const onConsent = () => {
-      const allowed = marketingAllowed();
-      window.oaiq?.("consent", allowed);
-      if (allowed) measurePage(window.location.pathname);
-    };
-    window.addEventListener("cookie-consent-changed", onConsent);
-    return () => window.removeEventListener("cookie-consent-changed", onConsent);
-  }, []);
+  if (!enabled) return null;
 
   return (
     <Script id="openai-ads-pixel" strategy="afterInteractive">
-      {`!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("consent",false);oaiq("init",{pixelId:"${OPENAI_ADS_PIXEL_ID}",debug:${debug}});`}
+      {`!function(w,d,s,u){if(w.oaiq)return;var q=function(){q.q.push(arguments)};q.q=[];w.oaiq=q;var j=d.createElement(s);j.async=1;j.src=u;var f=d.getElementsByTagName(s)[0];f.parentNode.insertBefore(j,f)}(window,document,"script","https://bzrcdn.openai.com/sdk/oaiq.min.js");oaiq("consent",true);oaiq("init",{pixelId:"${OPENAI_ADS_PIXEL_ID}",debug:${debug}});`}
     </Script>
   );
 }

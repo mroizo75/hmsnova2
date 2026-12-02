@@ -1110,6 +1110,51 @@ const newIndustryTemplates: RoutineTemplateLibraryEntry[] = [
       ],
     }),
   },
+  {
+    title: "Steinstøv og kvarts (respirabelt krystallinsk silika)",
+    description:
+      "Rutine når arbeidet lager steinstøv. Kartlegging, tiltak, måling, eksponeringsregister og helseundersøkelse.",
+    category: "KJEMIKALIER",
+    legalReference:
+      "FuA §§ 3-1, 3-2, 3-4, 3-8, 3-11 og 31-1. Ved bergarbeid også §§ 27-1, 27-2, 27-28, 27-29 og 31-5",
+    industryScope: ["construction", "bergverk"],
+    reviewIntervalMonths: 12,
+    content: createContent({
+      formaal:
+        "Holde innånding av steinstøv, særlig respirabelt krystallinsk silika (kvarts), så lav som mulig.",
+      omfang:
+        "Boring, saging, pigging, meisling, rivning, knusing, sandblåsing, oppsamling av strøsand, steinlegging, tunnel og bergarbeid der det dannes steinstøv.",
+      ansvar: [
+        "Arbeidsgiver: kartlegge, risikovurdere, måle når det kreves, føre register og sørge for helseundersøkelse.",
+        "Leder på stedet: vann, avsug og at bare nødvendig personell er i støvsonen.",
+        "Arbeidstaker: bruke vernetiltakene og stanse arbeidet ved støvsky uten tiltak.",
+      ],
+      gjennomforing: [
+        "Kartlegg om støvet kan inneholde kvarts, og om det kan være respirabelt (FuA § 3-1).",
+        "Risikovurder arbeidet. Ved bergarbeid: forundersøkelse om kvarts i berget (§ 27-1) og skriftlig HMS-plan (§ 27-2).",
+        "Hold eksponeringen så lav som mulig (§ 3-8 og § 3-11): vann eller avsug ved kilden, færrest mulig eksponerte og kortest mulig tid. Rydd med støvsuger eller våt metode. Åndedrettsvern når støvet ikke kan holdes nede på annen måte.",
+        "Grenseverdien for respirabelt krystallinsk silika er 0,05 mg/m³. Mål når nivået ikke er dokumentert som fullt forsvarlig, og når arbeidet endres slik at eksponeringen kan øke (§ 3-2).",
+        "Før dem som er eller kan bli eksponert for respirabelt krystallinsk silika i eksponeringsregisteret (§ 31-1). Ved bergarbeid også register etter § 31-5. Registeret oppbevares i minst 60 år etter at eksponeringen er avsluttet, og skal ikke inneholde helseopplysninger.",
+        "Helseundersøkelse når eksponeringen kan gi helseskade (§ 3-20). Ved bergarbeid: før start og deretter minst hvert femte år (§ 27-28). Røntgen av lungene før start når støvet kan gi støvlungesykdom (§ 27-29), med mindre slik undersøkelse er gjort de siste fem årene.",
+        "Gi opplæring om stoffet, grenseverdien, risikovurderingen og vernetiltakene (§ 3-4).",
+      ],
+      dokumentasjon: [
+        "Risikovurdering av arbeidet som lager steinstøv.",
+        "Måleresultater der måling er gjennomført, sett opp mot 0,05 mg/m³.",
+        "Eksponeringsregister med art, grad og varighet. Helseopplysninger ligger hos legen, ikke i registeret.",
+        "Dokumentasjon på at helseundersøkelse er tilbudt og gjennomført, uten diagnose i HMS-systemet.",
+      ],
+      avvikOppfolging: [
+        "Stans arbeid med synlig støvsky uten vann, avsug eller åndedrettsvern.",
+        "Måling over grenseverdien utløser nye tiltak og oppdatering av risikovurderingen for dette arbeidet.",
+      ],
+      revisjon: "Revideres årlig, ved ny arbeidsmetode og når en måling eller et nytt risikobilde endrer eksponeringen.",
+      kilder: [
+        "https://lovdata.no/dokument/SF/forskrift/2011-12-06-1357/kap3",
+        "https://www.arbeidstilsynet.no/risikofylt-arbeid/kjemikalier/kvarts/",
+      ],
+    }),
+  },
 
   // ── OLJE OG GASS (deler med offshore) ────────────────────────────────────
   {

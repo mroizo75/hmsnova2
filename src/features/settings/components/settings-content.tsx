@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -11,11 +12,13 @@ import { TotpSetup } from "@/features/whistleblowing/components/totp-setup";
 import { SubscriptionInfo } from "@/features/settings/components/subscription-info";
 import { AzureAdIntegration } from "@/features/settings/components/azure-ad-integration";
 import { TripletexIntegration } from "@/features/settings/components/tripletex-integration";
+import { FikenConnectCard } from "@/features/settings/components/fiken-integration";
 import { CompanyTimePayrollSettings } from "@/features/settings/components/company-time-payroll-settings";
 import { NotificationSettings } from "@/features/settings/components/notification-settings";
 import { SimpleMenuSettings } from "@/features/settings/components/simple-menu-settings";
 import { ModuleVisibilitySettings } from "@/features/settings/components/module-visibility-settings";
 import { RuhModuleSettings } from "@/features/settings/components/ruh-module-settings";
+import { isHmsOperationalRole } from "@/lib/rbac";
 import { SjaApprovalSettings } from "@/features/settings/components/sja-approval-settings";
 import { MocModuleSettings } from "@/features/settings/components/moc-module-settings";
 import { AiSettings } from "@/features/settings/components/ai-settings";
@@ -25,6 +28,7 @@ import { isMocHighlightedIndustry } from "@/lib/moc-industry";
 import { parseModuleVisibilityConfig } from "@/lib/module-visibility";
 import { aliasDashboardMenuHrefs } from "@/lib/legal-link-repair";
 import { Building2, User, CreditCard, Cloud, Bell, PanelLeft, Lock, BarChart3, Monitor, Sparkles, Receipt } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
 import { getAccountingSettings } from "@/server/actions/accounting.actions";
 import { IntelligenceConsentToggle } from "@/features/intelligence/components/consent-toggle";
 import { SetupGuideToggle } from "@/features/settings/components/setup-guide-toggle";
@@ -40,6 +44,7 @@ interface SettingsContentProps {
   adminConsentUrl: string | null;
   consentResult: MicrosoftConsentResult | null;
   defaultTab?: string;
+  fikenNotice?: string | null;
 }
 
 export function SettingsContent({
@@ -47,6 +52,7 @@ export function SettingsContent({
   adminConsentUrl,
   consentResult,
   defaultTab,
+  fikenNotice,
 }: SettingsContentProps) {
   const t = useTranslations("dashboardSettingsPage");
 
@@ -59,7 +65,7 @@ export function SettingsContent({
   if (!data) return null;
 
   const { user, tenant, userTenant, isAdmin, intelligenceConsent, tavleSubscription, tavleCount, tenantId } = data;
-  const canRequestHmsService = isAdmin || userTenant.role === "HMS";
+  const canRequestHmsService = isAdmin || isHmsOperationalRole(userTenant.role);
 
   return (
     <Tabs defaultValue={consentResult ? "sso" : defaultTab || "company"} className="space-y-6">
@@ -206,7 +212,7 @@ export function SettingsContent({
           isAdmin={isAdmin}
           config={{
             timeRegistrationEnabled: Boolean(tenant.timeRegistrationEnabled),
-            payrollInTripletex: tenant.accountingProvider === "TRIPLETEX",
+            payrollInTripletex: tenant.accountingProvider === "TRIPLETEX" || tenant.accountingProvider === "FIKEN",
             employeesCanCreateProjects: tenant.employeesCanCreateProjects !== false,
             weeklyHoursNorm: tenant.weeklyHoursNorm ?? 37.5,
             lunchBreakMinutes: tenant.lunchBreakMinutes ?? 30,
@@ -221,7 +227,7 @@ export function SettingsContent({
             approximateTaxPercent: tenant.approximateTaxPercent ?? null,
           }}
         />
-        <TripletexSettingsPane isAdmin={isAdmin} />
+        <TripletexSettingsPane isAdmin={isAdmin} fikenNotice={fikenNotice} />
       </TabsContent>
 
       <TabsContent value="subscription">
@@ -246,27 +252,39 @@ export function SettingsContent({
   );
 }
 
-function TripletexSettingsPane({ isAdmin }: { isAdmin: boolean }) {
+function TripletexSettingsPane({ isAdmin, fikenNotice }: { isAdmin: boolean; fikenNotice?: string | null }) {
+  const { toast } = useToast();
   const { data } = useQuery({
     queryKey: ["accounting-settings"],
     queryFn: () => getAccountingSettings(),
   });
 
+  useEffect(() => {
+    if (!fikenNotice) return;
+    if (fikenNotice === "ok") {
+      toast({ title: "Koblet til Fiken" });
+      return;
+    }
+    toast({ title: "Kunne ikke koble til Fiken", description: fikenNotice, variant: "destructive" });
+  }, [fikenNotice, toast]);
+
   if (!data) {
-    return <p className="text-sm text-muted-foreground">Laster Tripletex…</p>;
+    return <p className="text-sm text-muted-foreground">Laster regnskap…</p>;
   }
   if (!data.success || !data.data) {
-    return <p className="text-sm text-muted-foreground">Kunne ikke laste Tripletex-innstillinger.</p>;
+    return <p className="text-sm text-muted-foreground">Kunne ikke laste regnskapsinnstillinger.</p>;
   }
 
   const s = data.data;
-  return (
+  const fiken = s.accountingProvider === "FIKEN";
+  const integration = (
     <TripletexIntegration
       isAdmin={isAdmin}
+      systemName={fiken ? "Fiken" : "Tripletex"}
       connected={Boolean(s.connected)}
       consumerConfigured={Boolean(s.consumerConfigured)}
       applicationName={s.applicationName}
-      companyId={s.tripletexCompanyId}
+      companyId={fiken ? s.fikenCompanySlug : s.tripletexCompanyId}
       lastPullAt={s.accountingLastPullAt}
       mapping={{
         activityNormalId: s.tripletexActivityNormalId,
@@ -292,5 +310,16 @@ function TripletexSettingsPane({ isAdmin }: { isAdmin: boolean }) {
       projects={s.projects}
       timeRegistrationVisibleToEmployees={s.timeRegistrationVisibleToEmployees !== false}
     />
+  );
+
+  if (fiken || s.accountingProvider === "TRIPLETEX") {
+    return integration;
+  }
+
+  return (
+    <div className="space-y-6">
+      {integration}
+      <FikenConnectCard isAdmin={isAdmin} configured={Boolean(s.fikenConfigured)} />
+    </div>
   );
 }

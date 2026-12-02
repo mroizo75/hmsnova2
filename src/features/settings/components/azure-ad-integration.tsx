@@ -267,6 +267,7 @@ export function AzureAdIntegration({
                   <SelectItem value="LEDER">Leder</SelectItem>
                   <SelectItem value="HR">HR</SelectItem>
                   <SelectItem value="HMS">HMS-ansvarlig</SelectItem>
+                  <SelectItem value="HMS_KOORDINATOR">HMS-koordinator</SelectItem>
                   <SelectItem value="VERNEOMBUD">Verneombud</SelectItem>
                   <SelectItem value="BHT">Bedriftshelsetjeneste</SelectItem>
                   <SelectItem value="REVISOR">Revisor</SelectItem>

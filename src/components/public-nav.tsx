@@ -9,6 +9,7 @@ import { RegisterDialog } from "@/components/register-dialog";
 const LINKS = [
   { href: "/funksjoner", label: "Funksjoner" },
   { href: "/bransjer", label: "Bransjer" },
+  { href: "/digital-hms-tavle", label: "HMS-tavle" },
   { href: "/priser", label: "Priser" },
   { href: "/integrasjoner", label: "Integrasjoner" },
   { href: "/blogg", label: "Blogg" },

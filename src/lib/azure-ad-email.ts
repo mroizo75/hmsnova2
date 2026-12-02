@@ -14,6 +14,7 @@ export const AZURE_AD_JIT_ROLES: Role[] = [
   "LEDER",
   "HR",
   "HMS",
+  "HMS_KOORDINATOR",
   "VERNEOMBUD",
   "BHT",
   "REVISOR",

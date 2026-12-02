@@ -20,7 +20,7 @@ const APP_URL =
   process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://hmsnova.no";
 
 /** Roller som håndterer gjestmeldinger i dashboard */
-const GUEST_HANDLER_ROLES = ["ADMIN", "HMS", "LEDER"] as const;
+const GUEST_HANDLER_ROLES = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] as const;
 
 const PRIORITY_LABELS: Record<GuestPriority, string> = {
   KRITISK: "Kritisk",

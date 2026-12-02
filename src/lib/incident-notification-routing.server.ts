@@ -120,7 +120,7 @@ async function safetyCopiesWhoCanOpen(input: {
       areaDepartmentIds: safetyRepresentativeAreaIds(departments, userId),
       incidentDepartmentId: input.incidentDepartmentId,
       reporterDepartmentId: reporter?.departmentId ?? null,
-      hasFullCopyRole: roles.includes("ADMIN") || roles.includes("HMS"),
+      hasFullCopyRole: roles.includes("ADMIN") || roles.includes("HMS") || roles.includes("HMS_KOORDINATOR"),
     });
   });
 }
@@ -234,7 +234,7 @@ export async function notifyCreatedIncident(input: {
   const fallbackRoles = getNotifyRolesForModule(
     parseModuleVisibilityConfig(tenant?.moduleVisibilityConfig),
     "incidents",
-    ["ADMIN", "HMS"],
+    ["ADMIN", "HMS", "HMS_KOORDINATOR"],
   );
 
   return dispatchNewIncidentNotifications({

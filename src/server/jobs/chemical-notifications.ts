@@ -53,7 +53,7 @@ export async function checkOutdatedSDS() {
         where: {
           tenantId: tenant.id,
           role: {
-            in: ["ADMIN", "HMS"],
+            in: ["ADMIN", "HMS", "HMS_KOORDINATOR"],
           },
         },
         include: {
@@ -160,7 +160,7 @@ export async function checkCMRAndSubstitution() {
         where: {
           tenantId: tenant.id,
           role: {
-            in: ["ADMIN", "HMS"],
+            in: ["ADMIN", "HMS", "HMS_KOORDINATOR"],
           },
         },
         include: {

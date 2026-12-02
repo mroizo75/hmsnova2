@@ -118,6 +118,8 @@ export type AccountingEmployeeDto = {
 export type CreateAccountingProjectInput = {
   name: string;
   startDate: string;
+  /** Fiken krever prosjektnummer. Tripletex tildeler nummer selv. */
+  number?: string | null;
   customerExternalId?: string | null;
   parentExternalId?: string | null;
   contactExternalId?: string | null;

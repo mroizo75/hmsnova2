@@ -55,7 +55,7 @@ export interface IncidentRoutingResult {
   source: IncidentRecipientSource;
 }
 
-const DEFAULT_COPY_ROLES = ["ADMIN", "HMS"] as const;
+const DEFAULT_COPY_ROLES = ["ADMIN", "HMS", "HMS_KOORDINATOR"] as const;
 
 /** Maks antall ledd vi følger oppover før vi antar en syklus i lederkjeden. */
 const MAX_MANAGER_CHAIN_DEPTH = 20;

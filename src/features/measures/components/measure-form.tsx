@@ -25,6 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createMeasure } from "@/server/actions/measure.actions";
 import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
+import { NO_MEASURE_FOLLOW_UP } from "@/features/measures/schemas/measure.schema";
 import type { ControlFrequency, MeasureCategory } from "@prisma/client";
 
 const categoryOptions: Array<{ value: MeasureCategory; label: string }> = [
@@ -34,12 +35,19 @@ const categoryOptions: Array<{ value: MeasureCategory; label: string }> = [
   { value: "MITIGATION", label: "Risikoreduserende" },
 ];
 
-const frequencyOptions: Array<{ value: ControlFrequency; label: string }> = [
+function localDateInputValue(date = new Date()): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+const frequencyOptions: Array<{ value: ControlFrequency | typeof NO_MEASURE_FOLLOW_UP; label: string }> = [
   { value: "WEEKLY", label: "Ukentlig" },
   { value: "MONTHLY", label: "Månedlig" },
   { value: "QUARTERLY", label: "Kvartalsvis" },
   { value: "ANNUAL", label: "Årlig" },
   { value: "BIENNIAL", label: "Annet hvert år" },
+  { value: NO_MEASURE_FOLLOW_UP, label: "Ingen videre oppfølging" },
 ];
 
 interface MeasureFormProps {
@@ -67,6 +75,9 @@ export function MeasureForm({
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [followUpFrequency, setFollowUpFrequency] = useState<string>("ANNUAL");
+  const [dueAt, setDueAt] = useState("");
+  const noFurtherFollowUp = !riskId && followUpFrequency === NO_MEASURE_FOLLOW_UP;
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -84,7 +95,7 @@ export function MeasureForm({
       description: formData.get("description") as string,
       dueAt: formData.get("dueAt") as string,
       responsibleId: formData.get("responsibleId") as string,
-      status: "PENDING",
+      status: riskId ? "IN_PROGRESS" : "PENDING",
       category: formData.get("category") as string,
       followUpFrequency: formData.get("followUpFrequency") as string,
       costEstimate: formData.get("costEstimate") as string,
@@ -97,7 +108,9 @@ export function MeasureForm({
       if (result.success) {
         toast({
           title: "✅ Tiltak opprettet",
-          description: "Tiltaket er lagt til og ansvarlig person vil bli varslet",
+          description: noFurtherFollowUp
+            ? "Tiltaket er registrert som fullført, uten videre oppfølging"
+            : "Tiltaket er lagt til og ansvarlig person vil bli varslet",
           className: "bg-green-50 border-green-200",
         });
         setOpen(false);
@@ -156,11 +169,19 @@ export function MeasureForm({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Beskrivelse</Label>
+            <Label htmlFor="description">
+              {noFurtherFollowUp ? "Hva er gjort *" : "Beskrivelse"}
+            </Label>
             <Textarea
               id="description"
               name="description"
-              placeholder="Beskriv hva som skal gjøres, hvordan, og eventuelle ressurser som trengs"
+              placeholder={
+                noFurtherFollowUp
+                  ? "F.eks. Skaden er meldt til forsikringsselskapet"
+                  : "Beskriv hva som skal gjøres, hvordan, og eventuelle ressurser som trengs"
+              }
+              required={noFurtherFollowUp}
+              minLength={noFurtherFollowUp ? 10 : undefined}
               disabled={loading}
               rows={3}
             />
@@ -184,18 +205,35 @@ export function MeasureForm({
             </div>
             <div className="space-y-2">
               <Label htmlFor="followUpFrequency">Oppfølging *</Label>
-              <Select name="followUpFrequency" defaultValue="ANNUAL" disabled={loading}>
+              <Select
+                name="followUpFrequency"
+                value={riskId ? "ANNUAL" : followUpFrequency}
+                onValueChange={(value) => {
+                  setFollowUpFrequency(value);
+                  if (value === NO_MEASURE_FOLLOW_UP && !dueAt) {
+                    setDueAt(localDateInputValue());
+                  }
+                }}
+                disabled={loading || Boolean(riskId)}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Velg frekvens" />
                 </SelectTrigger>
                 <SelectContent>
-                  {frequencyOptions.map((option) => (
+                  {frequencyOptions
+                    .filter((option) => !riskId || option.value !== NO_MEASURE_FOLLOW_UP)
+                    .map((option) => (
                     <SelectItem key={option.value} value={option.value}>
                       {option.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {noFurtherFollowUp ? (
+                <p className="text-xs text-muted-foreground">
+                  Tiltaket lagres som fullført. Det kommer ikke i forfalt oppfølging. Brukes når saken allerede er håndtert, for eksempel meldt til forsikring. ISO 9001 kap. 10.2.
+                </p>
+              ) : null}
             </div>
           </div>
 
@@ -242,15 +280,23 @@ export function MeasureForm({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="dueAt">Frist *</Label>
+              <Label htmlFor="dueAt">{noFurtherFollowUp ? "Dato for håndtering *" : "Frist *"}</Label>
               <Input
                 id="dueAt"
                 name="dueAt"
                 type="date"
                 required
+                readOnly={Boolean(riskId)}
                 disabled={loading}
-                min={new Date().toISOString().split("T")[0]}
+                value={riskId ? localDateInputValue() : dueAt}
+                onChange={(event) => setDueAt(event.target.value)}
+                min={noFurtherFollowUp || riskId ? undefined : localDateInputValue()}
               />
+              {riskId ? (
+                <p className="text-xs text-muted-foreground">
+                  Tiltak i risikovurderingen får dagens dato, status pågår og årlig oppfølging.
+                </p>
+              ) : null}
             </div>
           </div>
 

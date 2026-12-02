@@ -14,6 +14,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { detectIsocyanates } from "@/lib/sds-parser";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 async function getSessionContext() {
   const session = await getServerSession(authOptions);
@@ -67,7 +68,7 @@ export async function scanStoffkartotekForIsocyanates(): Promise<IsocyanateScanR
     const { tenantId, role } = await getSessionContext();
 
     // Kun HMS/ADMIN kan kjøre skanning
-    if (role !== "ADMIN" && role !== "HMS") {
+    if (role !== "ADMIN" && !isHmsOperationalRole(role)) {
       throw new Error("Kun HMS-ansvarlige og administratorer kan kjøre isocyanat-skanning");
     }
 

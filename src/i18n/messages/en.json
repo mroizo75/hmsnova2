@@ -2897,7 +2897,7 @@
       "taxPercent": "Approx. deduction for estimate (%)",
       "taxPercentHelp": "Not a tax card or table withholding. Empty = no deduction in the estimate.",
       "saveEstimate": "Save estimate",
-      "payrollInTripletex": "Hourly rates, mileage rates and pay are managed in Tripletex. Working time above only splits the day into ordinary time and overtime. The Excel list after approval shows hours, not amounts.",
+      "payrollInTripletex": "Hourly rates, mileage rates and pay are managed in the accounting system. Working time above only splits the day into ordinary time and overtime. The Excel list after approval shows hours, not amounts.",
       "invalidLunch": "Lunch must be 0–480 minutes",
       "invalidClock": "End must be after start",
       "invalidOt50": "50% overtime must be 0–12 hours",
@@ -2937,6 +2937,15 @@
       }
     },
     "allIncidents": "All deviations",
+    "filters": {
+      "all": "All",
+      "followUp": "Follow-up",
+      "open": "Open",
+      "investigating": "Under review",
+      "action": "Action taken",
+      "closed": "Closed",
+      "empty": "No deviations match this filter."
+    },
     "followUp": {
       "open": "Showing open deviations that need follow-up: open or under investigation.",
       "showAll": "Show all deviations",
@@ -3683,6 +3692,10 @@
         "description": "Reusable templates"
       }
     },
+    "filters": {
+      "all": "All",
+      "empty": "No SJA analyses match this filter."
+    },
     "analyses": {
       "title": "All SJA analyses",
       "emptyTitle": "No SJA analyses",
@@ -4151,7 +4164,7 @@
       "ai": {
         "button": "Suggest measures",
         "dialogTitle": "Suggested measures",
-        "dialogDescription": "Drafts for “{risk}”, ordered by the hierarchy of controls (ISO 45001 clause 8.1.2). You approve them and set the owner and deadline — the employer decides the measures (Working Environment Act § 3-1).",
+        "dialogDescription": "Drafts for “{risk}”, ordered by the hierarchy of controls (ISO 45001 clause 8.1.2). You approve them and choose who is responsible. Date, in-progress status and annual follow-up are set automatically (Working Environment Act § 3-1).",
         "loading": "Preparing suggestions...",
         "legalNote": "Nothing is saved until you approve. You can edit the measures and the residual risk first.",
         "title": "Title",
@@ -4164,6 +4177,7 @@
         "responsible": "Responsible person",
         "selectResponsible": "Choose responsible person",
         "dueAt": "Deadline",
+        "fixedSchedule": "The deadline is today. Status is set to in progress, and follow-up is annual.",
         "retry": "Get new suggestions",
         "approve": "Approve selected measures",
         "approving": "Saving...",
@@ -5520,6 +5534,7 @@
     "roles": {
       "ADMIN": "Admin",
       "HMS": "HSE manager",
+      "HMS_KOORDINATOR": "HSE coordinator",
       "LEDER": "Leader",
       "HR": "HR",
       "VERNEOMBUD": "Safety representative",
@@ -5620,6 +5635,7 @@
     "roles": {
       "ADMIN": "Admin",
       "HMS": "HSE manager",
+      "HMS_KOORDINATOR": "HSE coordinator",
       "LEDER": "Leader",
       "HR": "HR",
       "VERNEOMBUD": "Safety representative",
@@ -5708,6 +5724,7 @@
     "roles": {
       "ADMIN": "Admin",
       "HMS": "HSE manager",
+      "HMS_KOORDINATOR": "HSE coordinator",
       "LEDER": "Leader",
       "HR": "HR",
       "VERNEOMBUD": "Safety representative",

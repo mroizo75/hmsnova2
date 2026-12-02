@@ -107,7 +107,7 @@ function projectLabel(project: { name: string; code: string | null } | null): st
 
 const ROLE_OPTIONS = [
   "ADMIN",
-  "HMS",
+  "HMS", "HMS_KOORDINATOR",
   "LEDER",
   "VERNEOMBUD",
   "ANSATT",

@@ -16,6 +16,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { updateMeasure } from "@/server/actions/measure.actions";
 import { useToast } from "@/hooks/use-toast";
+import { NO_MEASURE_FOLLOW_UP } from "@/features/measures/schemas/measure.schema";
 import type { ActionEffectiveness, ActionStatus, ControlFrequency, MeasureCategory } from "@prisma/client";
 import type { Measure } from "@prisma/client";
 
@@ -26,12 +27,13 @@ const categoryOptions: Array<{ value: MeasureCategory; label: string }> = [
   { value: "MITIGATION", label: "Risikoreduserende" },
 ];
 
-const frequencyOptions: Array<{ value: ControlFrequency; label: string }> = [
+const frequencyOptions: Array<{ value: ControlFrequency | typeof NO_MEASURE_FOLLOW_UP; label: string }> = [
   { value: "WEEKLY", label: "Ukentlig" },
   { value: "MONTHLY", label: "Månedlig" },
   { value: "QUARTERLY", label: "Kvartalsvis" },
   { value: "ANNUAL", label: "Årlig" },
   { value: "BIENNIAL", label: "Annet hvert år" },
+  { value: NO_MEASURE_FOLLOW_UP, label: "Ingen videre oppfølging" },
 ];
 
 const statusOptions: Array<{ value: ActionStatus; label: string }> = [
@@ -71,8 +73,8 @@ export function MeasureEditForm({ measure, users }: MeasureEditFormProps) {
   const [responsibleId, setResponsibleId] = useState(measure.responsibleId);
   const [status, setStatus] = useState<ActionStatus>(measure.status);
   const [category, setCategory] = useState<MeasureCategory>(measure.category);
-  const [followUpFrequency, setFollowUpFrequency] = useState<ControlFrequency>(
-    measure.followUpFrequency || "ANNUAL"
+  const [followUpFrequency, setFollowUpFrequency] = useState<ControlFrequency | typeof NO_MEASURE_FOLLOW_UP>(
+    measure.riskId ? "ANNUAL" : measure.followUpFrequency ?? NO_MEASURE_FOLLOW_UP
   );
   const [costEstimate, setCostEstimate] = useState(
     measure.costEstimate?.toString() ?? ""
@@ -254,20 +256,30 @@ export function MeasureEditForm({ measure, users }: MeasureEditFormProps) {
               <Label htmlFor="followUpFrequency">Oppfølgingsfrekvens</Label>
               <Select
                 value={followUpFrequency}
-                onValueChange={(v: ControlFrequency) => setFollowUpFrequency(v)}
-                disabled={loading}
+                onValueChange={(v: ControlFrequency | typeof NO_MEASURE_FOLLOW_UP) => {
+                  setFollowUpFrequency(v);
+                  if (v === NO_MEASURE_FOLLOW_UP) setStatus("DONE");
+                }}
+                disabled={loading || Boolean(measure.riskId)}
               >
                 <SelectTrigger>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {frequencyOptions.map((opt) => (
+                  {frequencyOptions
+                    .filter((opt) => !measure.riskId || opt.value !== NO_MEASURE_FOLLOW_UP)
+                    .map((opt) => (
                     <SelectItem key={opt.value} value={opt.value}>
                       {opt.label}
                     </SelectItem>
                   ))}
                 </SelectContent>
               </Select>
+              {followUpFrequency === NO_MEASURE_FOLLOW_UP ? (
+                <p className="text-xs text-muted-foreground">
+                  Tiltaket skal ikke kontrolleres på nytt. Beskriv hva som er gjort, for eksempel at skaden er meldt til forsikring.
+                </p>
+              ) : null}
             </div>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">

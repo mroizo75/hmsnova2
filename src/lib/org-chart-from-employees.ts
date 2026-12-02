@@ -41,6 +41,7 @@ export type OrgChartDraftNode = {
 
 const STAFF_ORDER: Role[] = [
   "HMS",
+  "HMS_KOORDINATOR",
   "VERNEOMBUD",
   "HR",
   "VARSLINGSANSVARLIG",
@@ -65,6 +66,7 @@ function titleFor(
   else if (person.position?.trim() && person.role !== "ANSATT") parts.push(person.position.trim());
 
   if (hasRole(person, "HMS")) parts.push("HMS-ansvarlig");
+  if (hasRole(person, "HMS_KOORDINATOR")) parts.push("HMS-koordinator");
   if (person.isChiefSafetyRep) parts.push("Hovedverneombud");
   else if (hasRole(person, "VERNEOMBUD")) parts.push("Verneombud");
   if (!isDagligLeder && hasRole(person, "HR")) parts.push("HR");

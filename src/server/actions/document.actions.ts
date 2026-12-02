@@ -94,7 +94,7 @@ async function notifyPendingApproval(
     : await prisma.userTenant.findMany({
         where: {
           tenantId: document.tenantId,
-          ...roleMatchFilter(["ADMIN", "HMS"]),
+          ...roleMatchFilter(["ADMIN", "HMS", "HMS_KOORDINATOR"]),
         },
         select: { userId: true },
       });

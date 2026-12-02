@@ -155,6 +155,7 @@ export function NotificationSettings({ user, userTenant, tenant, isAdmin }: Noti
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="HMS">HMS-ansvarlig</SelectItem>
+                    <SelectItem value="HMS_KOORDINATOR">HMS-koordinator</SelectItem>
                     <SelectItem value="ADMIN">Administrator</SelectItem>
                     <SelectItem value="LEDER">Leder / prosjektleder</SelectItem>
                   </SelectContent>

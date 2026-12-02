@@ -100,7 +100,7 @@ export async function createCustomRequirement(
 ) {
   const { user, tenantId, role } = await getActionContext();
 
-  if (!["ADMIN", "HMS", "LEDER"].includes(role)) {
+  if (!["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role)) {
     throw new Error("Kun admin/HMS-ansvarlig kan opprette egne krav");
   }
 
@@ -137,7 +137,7 @@ export async function removeOverride(requirementId: string) {
 export async function removeCustomRequirement(overrideId: string) {
   const { tenantId, role } = await getActionContext();
 
-  if (!["ADMIN", "HMS", "LEDER"].includes(role)) {
+  if (!["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role)) {
     throw new Error("Kun admin/HMS-ansvarlig kan slette egne krav");
   }
 

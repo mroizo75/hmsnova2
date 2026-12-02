@@ -27,9 +27,43 @@ const CORE = [
   { name: "Risikovurdering", href: "/hms-system/risikovurdering" },
   { name: "HMS-håndbok", href: "/hms-handbok" },
   { name: "Vernerunde", href: "/hms-system/vernerunde" },
-  { name: "SJA", href: "/hms-system/sja" },
-  { name: "Stoffkartotek", href: "/hms-system/stoffkartotek" },
 ];
+
+const GENERIC_WORDS = new Set([
+  "arbeid",
+  "arbeidet",
+  "ansvarlig",
+  "ansatt",
+  "ansatte",
+  "etter",
+  "dette",
+  "systemet",
+  "frist",
+  "bedriften",
+  "skriver",
+  "ligger",
+  "viser",
+  "før",
+  "godkjenning",
+]);
+
+function topicWords(value: string): string[] {
+  return value
+    .toLowerCase()
+    .split(/[^a-z0-9æøå]+/)
+    .filter((word) => word.length >= 5 && !GENERIC_WORDS.has(word));
+}
+
+function overlaps(value: string, texts: string[]): boolean {
+  const haystack = texts.join(" ").toLowerCase();
+  return topicWords(value).some((word) => haystack.includes(word));
+}
+
+function namedIn(name: string, texts: string[]): boolean {
+  const haystack = texts.join(" ").toLowerCase();
+  const token = name.toLowerCase().split("/")[0].replace(/\(.*\)/, "").trim();
+  return token.length >= 3 && haystack.includes(token);
+}
 
 export async function generateStaticParams() {
   return getAllBransjeSlugs().map((slug) => ({ slug }));
@@ -68,9 +102,22 @@ export default async function BransjeSlugPage({ params }: PageProps) {
     (step) => BRANSJE_PUBLIC_DATA[(index + step) % BRANSJE_PUBLIC_DATA.length],
   );
 
+  const said = [
+    bransje.heroTitle,
+    ...bransje.legalRefs.flatMap((ref) => [ref.law, ref.description]),
+    ...bransje.scenarios.flatMap((scenario) => [scenario.title, scenario.description]),
+  ];
+  const usps = bransje.usps.filter((point) => !overlaps(point, said));
+  const saidWithUsps = [...said, ...usps];
   const extraModules = bransje.extraModulePaths
     .map((path) => MODULE_DESCRIPTIONS[path])
-    .filter((mod) => mod !== undefined);
+    .filter((mod) => mod !== undefined)
+    .filter(
+      (mod) =>
+        !namedIn(mod.shortName, saidWithUsps) &&
+        !namedIn(mod.name, saidWithUsps) &&
+        !overlaps(mod.name, saidWithUsps),
+    );
 
   const path = `/bransjer/${slug}`;
   const title = `HMS-system for ${bransje.label}`;
@@ -115,8 +162,9 @@ export default async function BransjeSlugPage({ params }: PageProps) {
         <h1 className="mt-4 max-w-3xl text-[40px] font-extrabold leading-[1.05] lg:text-[56px]">
           {title}. <span className="text-[#0B6E4F]">{bransje.heroTitle}</span>
         </h1>
-        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#46534D]">{bransje.heroDescription}</p>
-        <p className="mt-4 max-w-2xl leading-relaxed text-[#46534D]">{bransje.description}. Prisen er den samme uansett bransje.</p>
+        <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[#46534D]">
+          {bransje.description}. Prisen er 300 kr/mnd eks. mva, uansett bransje.
+        </p>
         <div className="mt-8 flex flex-col gap-3 sm:flex-row">
           <RegisterDialog>
             <button type="button" className="h-12 rounded-full bg-[#0B6E4F] px-6 font-semibold text-white">
@@ -157,24 +205,28 @@ export default async function BransjeSlugPage({ params }: PageProps) {
         </ol>
       </section>
 
-      <section className="container mx-auto px-4 py-8">
-        <h2 className="max-w-xl text-[32px] font-extrabold leading-tight">Det som følger med denne bransjen</h2>
-        <ul className="mt-8 grid gap-4 md:grid-cols-2">
-          {bransje.usps.map((point) => (
-            <li key={point} className="rounded-3xl bg-white p-6 leading-relaxed">{point}</li>
-          ))}
-        </ul>
-        {extraModules.length > 0 && (
-          <div className="mt-4 grid gap-4 md:grid-cols-2">
-            {extraModules.map((mod) => (
-              <article key={mod.path} className="rounded-3xl border border-[#E2E1DA] p-6">
-                <h3 className="text-lg font-bold">{mod.name}</h3>
-                <p className="mt-2 leading-relaxed text-[#46534D]">{mod.description}</p>
-              </article>
-            ))}
-          </div>
-        )}
-      </section>
+      {(usps.length > 0 || extraModules.length > 0) && (
+        <section className="container mx-auto px-4 py-8">
+          <h2 className="max-w-xl text-[32px] font-extrabold leading-tight">Det som følger med denne bransjen</h2>
+          {usps.length > 0 && (
+            <ul className="mt-8 grid gap-4 md:grid-cols-2">
+              {usps.map((point) => (
+                <li key={point} className="rounded-3xl bg-white p-6 leading-relaxed">{point}</li>
+              ))}
+            </ul>
+          )}
+          {extraModules.length > 0 && (
+            <div className={`grid gap-4 md:grid-cols-2 ${usps.length > 0 ? "mt-4" : "mt-8"}`}>
+              {extraModules.map((mod) => (
+                <article key={mod.path} className="rounded-3xl bg-white p-6">
+                  <h3 className="text-lg font-bold">{mod.name}</h3>
+                  <p className="mt-2 leading-relaxed text-[#46534D]">{mod.description}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
 
       <section className="container mx-auto px-4 py-12">
         <h2 className="max-w-xl text-[32px] font-extrabold leading-tight">Samme kjerne i alle bransjer</h2>

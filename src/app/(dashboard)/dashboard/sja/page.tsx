@@ -13,14 +13,16 @@ import { getAuthContext } from "@/lib/server-authorization";
 import { prisma } from "@/lib/db";
 import { fetchSjaList } from "@/server/queries/sja.queries";
 import { SjaListContent } from "@/features/sja/components/sja-list-content";
+import { parseSjaListStatusFilter } from "@/features/sja/lib/sja-submission";
 
 export default async function SjaDashboardPage({
   searchParams,
 }: {
-  searchParams: Promise<{ oppdrag?: string }>;
+  searchParams: Promise<{ oppdrag?: string; status?: string }>;
 }) {
   const t = await getTranslations("dashboardSjaPage");
-  const { oppdrag } = await searchParams;
+  const { oppdrag, status } = await searchParams;
+  const statusFilter = parseSjaListStatusFilter(status);
 
   const auth = await getAuthContext();
   const { permissions } = auth;
@@ -98,6 +100,7 @@ export default async function SjaDashboardPage({
         initialData={initialData}
         canManageTemplates={permissions.canApproveSja}
         assignmentId={oppdrag}
+        statusFilter={statusFilter}
       />
     </div>
   );

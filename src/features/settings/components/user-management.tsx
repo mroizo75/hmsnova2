@@ -501,6 +501,8 @@ export function UserManagement({
         return <Badge className="bg-pink-100 text-pink-800 border-pink-200">👥 HR</Badge>;
       case "HMS":
         return <Badge className="bg-orange-100 text-orange-800 border-orange-200">🦺 HMS-ansvarlig</Badge>;
+      case "HMS_KOORDINATOR":
+        return <Badge className="bg-orange-100 text-orange-800 border-orange-200">🦺 HMS-koordinator</Badge>;
       case "VARSLINGSANSVARLIG":
         return <Badge className="bg-amber-100 text-amber-800 border-amber-200">🔔 Varslingsansvarlig</Badge>;
       case "VERNEOMBUD":
@@ -663,7 +665,7 @@ export function UserManagement({
                             <SelectContent>
                               {(invitableRoles?.length
                                 ? invitableRoles
-                                : ["ANSATT", "LEDER", "HR", "HMS", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
+                                : ["ANSATT", "LEDER", "HR", "HMS", "HMS_KOORDINATOR", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
                               ).map((role) => (
                                 <SelectItem key={role} value={role}>
                                   {getRoleDisplayName(role as Parameters<typeof getRoleDisplayName>[0])}
@@ -1027,7 +1029,7 @@ export function UserManagement({
                               <SelectContent>
                                 {(invitableRoles?.length
                                   ? invitableRoles
-                                  : ["ANSATT", "LEDER", "HR", "HMS", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
+                                  : ["ANSATT", "LEDER", "HR", "HMS", "HMS_KOORDINATOR", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
                                 ).map((role) => (
                                   <SelectItem key={role} value={role}>
                                     {getRoleDisplayName(role as Parameters<typeof getRoleDisplayName>[0])}

@@ -6,6 +6,9 @@ const display = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["700", "800"],
   variable: "--font-display",
+  display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 export default function PublicLayout({

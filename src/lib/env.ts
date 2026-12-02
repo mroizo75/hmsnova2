@@ -58,9 +58,13 @@ interface EnvConfig {
   // SMS — salg
   RING_MEG_SALES_PHONE?: string;
 
-  // Fiken (optional — HMS Nova SaaS-faktura)
+  // Fiken SaaS-faktura (HMS Nova sitt eget foretak) og kundens timeføring (OAuth)
   FIKEN_API_KEY?: string;
   FIKEN_WEBHOOK_SECRET?: string;
+  FIKEN_API_URL?: string;
+  FIKEN_CLIENT_ID?: string;
+  FIKEN_CLIENT_SECRET?: string;
+  FIKEN_REDIRECT_URI?: string;
 
   // Tripletex (optional — tenant kundefaktura / feltjobber)
   TRIPLETEX_CONSUMER_TOKEN?: string;
@@ -175,8 +179,9 @@ export function validateEnv(): void {
       process.env.TRIPLETEX_TOKEN?.trim() ||
       process.env.TRIPELTEX_TOKEN?.trim()
   );
-  if (hasTripletexConsumer && (!process.env.FIELD_ENCRYPTION_KEY || process.env.FIELD_ENCRYPTION_KEY.length !== 64)) {
-    warnings.push("FIELD_ENCRYPTION_KEY (64 hex) må være satt for å lagre Tripletex-token kryptert per virksomhet");
+  const hasFikenOAuth = Boolean(process.env.FIKEN_CLIENT_ID?.trim() && process.env.FIKEN_CLIENT_SECRET?.trim());
+  if ((hasTripletexConsumer || hasFikenOAuth) && (!process.env.FIELD_ENCRYPTION_KEY || process.env.FIELD_ENCRYPTION_KEY.length !== 64)) {
+    warnings.push("FIELD_ENCRYPTION_KEY (64 hex) må være satt for å lagre regnskapstoken kryptert per virksomhet");
   }
 
   if (!process.env.PUSHER_APP_ID || !process.env.PUSHER_SECRET || !process.env.NEXT_PUBLIC_PUSHER_KEY) {

@@ -64,7 +64,7 @@ export function TimeRegistrationContent({
     queryFn: () => getWeekEntries(format(weekStart, "yyyy-MM-dd")),
   });
 
-  const canSeeTeam = ["ADMIN", "HMS", "LEDER"].includes(role);
+  const canSeeTeam = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role);
 
   const { data: teamData, refetch: refetchTeam } = useQuery({
     queryKey: ["time-registration-team", format(weekStart, "yyyy-MM-dd")],

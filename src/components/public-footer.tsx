@@ -89,9 +89,11 @@ export function PublicFooter() {
             <h2 className="text-sm font-semibold">Kontakt</h2>
             <ul className="mt-4 space-y-2 text-sm text-white/70">
               <li>
-                <a href={`mailto:${SITE_CONFIG.contactEmail}`} className="hover:text-white">
-                  {SITE_CONFIG.contactEmail}
-                </a>
+                <span
+                  dangerouslySetInnerHTML={{
+                    __html: `<!--email_off--><a class="hover:text-white" href="mailto:${SITE_CONFIG.contactEmail}">${SITE_CONFIG.contactEmail}</a><!--/email_off-->`,
+                  }}
+                />
               </li>
               <li>
                 <a href="tel:+4741874010" className="hover:text-white">

@@ -5,7 +5,9 @@ Ikke bruk Adobe Acrobat Sign-skjemafeltmaler — de er for signatur, ikke rappor
 
 ## Produksjonsmal
 
-Alle branded HMS-rapporter (avvik, RUH, tilsyn, psykososial rapport AML § 4-3, årsplan, inspeksjon, m.m.) bruker **`HMS_Nova_Mal.docx`**.
+Alle branded HMS-rapporter (avvik, RUH, tilsyn, psykososial rapport AML § 4-3, årsplan, inspeksjon, m.m.) bruker basemalen i `src/lib/pdf/base-layout.ts` (Chromium). **`HMS_Nova_Mal.docx`** er reserven når Chromium ikke kjører.
+
+Bunnteksten i Word-malen skal ligge i bunnmargen uten tomt avsnitt over tabellen. Innholdsmargen nederst er 14 mm, og avstanden fra arkkanten til bunnteksten er 4 mm. Et tomt avsnitt skyver linjen opp i teksten.
 
 | Fil | Rolle |
 |---|---|

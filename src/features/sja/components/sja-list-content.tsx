@@ -21,6 +21,11 @@ import {
 import { SjaTemplateActions } from "@/components/sja/sja-template-actions";
 import { useLocale, useTranslations } from "next-intl";
 import { fetchSjaList } from "@/server/queries/sja.queries";
+import {
+  matchesSjaListStatus,
+  type SjaListStatusFilter,
+} from "@/features/sja/lib/sja-submission";
+import { cn } from "@/lib/utils";
 
 type SjaListData = Awaited<ReturnType<typeof fetchSjaList>>;
 
@@ -28,9 +33,15 @@ interface SjaListContentProps {
   initialData: SjaListData;
   canManageTemplates: boolean;
   assignmentId?: string;
+  statusFilter?: SjaListStatusFilter;
 }
 
-export function SjaListContent({ initialData, canManageTemplates, assignmentId }: SjaListContentProps) {
+export function SjaListContent({
+  initialData,
+  canManageTemplates,
+  assignmentId,
+  statusFilter,
+}: SjaListContentProps) {
   const t = useTranslations("dashboardSjaPage");
   const locale = useLocale();
 
@@ -61,6 +72,24 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
     return labels[status] ?? status;
   };
 
+  const visibleAnalyses = analyses.filter((analysis: { status: string }) =>
+    matchesSjaListStatus(analysis, statusFilter),
+  );
+  const listHref = (status?: SjaListStatusFilter) => {
+    const params = new URLSearchParams();
+    if (assignmentId) params.set("oppdrag", assignmentId);
+    if (status) params.set("status", status);
+    const query = params.toString();
+    return query ? `/dashboard/sja?${query}` : "/dashboard/sja";
+  };
+  const statusButtons: Array<{ key?: SjaListStatusFilter; label: string }> = [
+    { label: t("filters.all") },
+    { key: "draft", label: t("status.DRAFT") },
+    { key: "active", label: t("status.ACTIVE") },
+    { key: "completed", label: t("status.COMPLETED") },
+    { key: "cancelled", label: t("status.CANCELLED") },
+  ];
+
   const conclusionLabel = (conclusion: string | null): string => {
     if (!conclusion) return "–";
     const labels: Record<string, string> = {
@@ -74,7 +103,22 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
 
   return (
     <>
+      <div className="flex flex-wrap gap-2">
+        {statusButtons.map((filter) => (
+          <Button
+            key={filter.label}
+            asChild
+            variant={statusFilter === filter.key ? "default" : "outline"}
+            size="sm"
+            className={cn(statusFilter === filter.key ? "" : "bg-transparent")}
+          >
+            <Link href={listHref(filter.key)}>{filter.label}</Link>
+          </Button>
+        ))}
+      </div>
+
       <div className="grid gap-4 grid-cols-2 lg:grid-cols-5">
+        <Link href={listHref()} className={cn("rounded-xl", !statusFilter && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t("stats.total.title")}</CardTitle>
@@ -85,7 +129,9 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
             <p className="text-xs text-muted-foreground">{t("stats.total.description")}</p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href={listHref("draft")} className={cn("rounded-xl", statusFilter === "draft" && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t("stats.draft.title")}</CardTitle>
@@ -96,7 +142,9 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
             <p className="text-xs text-muted-foreground">{t("stats.draft.description")}</p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href={listHref("active")} className={cn("rounded-xl", statusFilter === "active" && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t("stats.active.title")}</CardTitle>
@@ -107,7 +155,9 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
             <p className="text-xs text-muted-foreground">{t("stats.active.description")}</p>
           </CardContent>
         </Card>
+        </Link>
 
+        <Link href={listHref("completed")} className={cn("rounded-xl", statusFilter === "completed" && "ring-2 ring-primary")}>
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium">{t("stats.completed.title")}</CardTitle>
@@ -118,6 +168,7 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
             <p className="text-xs text-muted-foreground">{t("stats.completed.description")}</p>
           </CardContent>
         </Card>
+        </Link>
 
         <Card>
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -144,6 +195,8 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
                 {t("analyses.emptyDescription")}
               </p>
             </div>
+          ) : visibleAnalyses.length === 0 ? (
+            <p className="py-8 text-center text-muted-foreground">{t("filters.empty")}</p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full">
@@ -160,7 +213,7 @@ export function SjaListContent({ initialData, canManageTemplates, assignmentId }
                   </tr>
                 </thead>
                 <tbody>
-                  {analyses.map((sja: any) => {
+                  {visibleAnalyses.map((sja: any) => {
                     const maxRisk = sja.hazards.length > 0
                       ? Math.max(...sja.hazards.map((h: any) => h.riskLevel))
                       : 0;

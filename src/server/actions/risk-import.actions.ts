@@ -4,6 +4,11 @@ import ExcelJS from "exceljs";
 import { revalidatePath } from "next/cache";
 import { Prisma, RiskCategory } from "@prisma/client";
 import { AuditLog } from "@/lib/audit-log";
+import {
+  AI_RISK_MEASURE_STATUS,
+  RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  riskAssessmentMeasureDueAt,
+} from "@/features/measures/schemas/measure.schema";
 import { generateAIResponse } from "@/lib/ai";
 import { convertDocumentToPDF, extractTextFromPDF } from "@/lib/adobe-pdf";
 import { prisma } from "@/lib/db";
@@ -223,8 +228,7 @@ export async function confirmRiskAssessmentImport(
   }
 
   const now = new Date();
-  const dueAt = new Date(now);
-  dueAt.setDate(dueAt.getDate() + 30);
+  const dueAt = riskAssessmentMeasureDueAt(now);
 
   try {
   const assessment = await prisma.$transaction(async (tx) => {
@@ -280,6 +284,8 @@ export async function confirmRiskAssessmentImport(
               description: measure.description,
               dueAt,
               responsibleId: validated.ownerId,
+              status: AI_RISK_MEASURE_STATUS,
+              followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
             };
           }),
         });

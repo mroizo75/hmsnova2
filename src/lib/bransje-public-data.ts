@@ -242,7 +242,6 @@ export const BRANSJE_PUBLIC_DATA: BransjePublicData[] = [
       { title: "Nestenulykke", description: "Hendelsen meldes fra plassen. Saken står åpen til tiltaket er gjort, og rutinen oppdateres hvis det trengs." },
     ],
     faqs: [
-      { question: "Hva får en byggbedrift med?", answer: "Sikker jobb-analyse, SHA-plan, stoffkartotek, eksponeringsregister, utstyrskontroll, avvik, risiko, vernerunde, opplæring og HMS-håndbok. Veiviseren legger inn standardtekst for bygg og anlegg." },
       { question: "Erstatter systemet SHA-koordinator?", answer: "Nei. Koordinator er fortsatt en person. Systemet holder SHA-planen, risikovurderingene og avvikene samlet, slik at de kan vises frem." },
       { question: "Hva koster det?", answer: "300 kr/mnd eks. mva for hele bedriften, ubegrenset antall brukere. 14 dagers angrefrist, deretter 12 måneders binding og 3 måneders oppsigelse." },
     ],

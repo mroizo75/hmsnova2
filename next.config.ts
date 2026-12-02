@@ -1,5 +1,8 @@
+import path from "path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
+
+const modernPolyfill = path.join(process.cwd(), "src/lib/modern-polyfill.js");
 
 const withNextIntl = createNextIntlPlugin("./src/i18n/request.ts");
 
@@ -24,6 +27,8 @@ const nextConfig: NextConfig = {
     "file-type",
     "jspdf",
     "jspdf-autotable",
+    "playwright",
+    "playwright-core",
     "log4js",
   ],
   async redirects() {
@@ -54,7 +59,24 @@ const nextConfig: NextConfig = {
   outputFileTracingIncludes: {
     "/*": ["./node_modules/jsdom/**/*"],
   },
+  turbopack: {
+    resolveAlias: {
+      "next/dist/build/polyfills/polyfill-module": "./src/lib/modern-polyfill.js",
+      "next/dist/build/polyfills/polyfill-module.js": "./src/lib/modern-polyfill.js",
+    },
+  },
+  webpack: (config, { isServer }) => {
+    if (!isServer) {
+      config.resolve.alias = {
+        ...config.resolve.alias,
+        "next/dist/build/polyfills/polyfill-module": modernPolyfill,
+        "next/dist/build/polyfills/polyfill-module.js": modernPolyfill,
+      };
+    }
+    return config;
+  },
   experimental: {
+    inlineCss: true,
     staleTimes: {
       dynamic: 0,
       static: 180,

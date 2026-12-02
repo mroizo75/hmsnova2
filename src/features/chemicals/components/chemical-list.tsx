@@ -31,7 +31,7 @@ import { IsocyanateBadge } from "@/components/isocyanate-warning";
 import { ExposureRegisterBadge } from "@/components/exposure-register-warning";
 
 interface ChemicalListProps {
-  chemicals: Chemical[];
+  chemicals: Array<Chemical & { riskLinkCount?: number }>;
   initialIsocyanateFilter?: "only" | "exclude" | undefined;
   initialQuickFilter?: "missingSds" | "needsReview" | "overdue" | undefined;
 }
@@ -456,6 +456,9 @@ export function ChemicalList({
                     <div className="flex flex-col gap-1 min-w-0">
                       <span className="truncate" title={chemical.productName}>{chemical.productName}</span>
                       <div className="flex flex-wrap gap-1">
+                        {(chemical.riskLinkCount ?? 0) > 0 ? (
+                          <Badge variant="outline">Risikovurdert</Badge>
+                        ) : null}
                         {chemical.containsIsocyanates && <IsocyanateBadge />}
                         <ExposureRegisterBadge
                           hazardStatements={chemical.hazardStatements}

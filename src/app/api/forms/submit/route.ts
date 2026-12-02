@@ -414,7 +414,7 @@ export async function POST(request: NextRequest) {
 
     // Send varsling til lederroller hvis skjemaet sendes inn (ikke kladd)
     if (status === "SUBMITTED" && form.requiresApproval) {
-      await notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "LEDER"], {
+      await notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"], {
         type: "FORM_SUBMITTED",
         title: "Nytt skjema sendt inn",
         message: `${form.title} - venter på godkjenning`,

@@ -24,6 +24,11 @@ import { mapAiSeverityToValues, mapAiCategoryToRiskCategory, normalizeAiMeasures
 import { brregClient } from "@/lib/brreg";
 import { getSubIndustryFromNace } from "@/lib/nace-mapping";
 import { AuditLog } from "@/lib/audit-log";
+import {
+  AI_RISK_MEASURE_STATUS,
+  RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  riskAssessmentMeasureDueAt,
+} from "@/features/measures/schemas/measure.schema";
 
 // Valideringsskjemaer
 const updateTenantSchema = z.object({
@@ -338,7 +343,7 @@ export async function generateAiRiskSuggestionsForTenant(tenantId: string) {
     const ownerCandidate = await prisma.userTenant.findFirst({
       where: {
         tenantId,
-        role: { in: ["ADMIN", "HMS", "LEDER"] },
+        role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] },
       },
       orderBy: { createdAt: "asc" },
       select: { userId: true },
@@ -451,8 +456,7 @@ export async function generateAiRiskSuggestionsForTenant(tenantId: string) {
         });
 
         if (suggestedMeasures.length > 0) {
-          const dueAt = new Date();
-          dueAt.setDate(dueAt.getDate() + 30);
+          const dueAt = riskAssessmentMeasureDueAt();
           await tx.measure.createMany({
             data: suggestedMeasures.map((measureTitle) => ({
               tenantId,
@@ -462,8 +466,8 @@ export async function generateAiRiskSuggestionsForTenant(tenantId: string) {
               dueAt,
               responsibleId: ownerCandidate.userId,
               category: "MITIGATION",
-              followUpFrequency: "ANNUAL",
-              status: "IN_PROGRESS",
+              followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
+              status: AI_RISK_MEASURE_STATUS,
             })),
           });
         }
@@ -640,7 +644,7 @@ export async function applyAiRiskSuggestionsForTenant(input: {
     const ownerCandidate = await prisma.userTenant.findFirst({
       where: {
         tenantId: validated.tenantId,
-        role: { in: ["ADMIN", "HMS", "LEDER"] },
+        role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] },
       },
       orderBy: { createdAt: "asc" },
       select: { userId: true },
@@ -719,8 +723,7 @@ export async function applyAiRiskSuggestionsForTenant(input: {
         });
 
         if (suggestedMeasures.length > 0) {
-          const dueAt = new Date();
-          dueAt.setDate(dueAt.getDate() + 30);
+          const dueAt = riskAssessmentMeasureDueAt();
           await tx.measure.createMany({
             data: suggestedMeasures.map((measureTitle) => ({
               tenantId: validated.tenantId,
@@ -730,8 +733,8 @@ export async function applyAiRiskSuggestionsForTenant(input: {
               dueAt,
               responsibleId: ownerCandidate.userId,
               category: "MITIGATION",
-              followUpFrequency: "ANNUAL",
-              status: "IN_PROGRESS",
+              followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
+              status: AI_RISK_MEASURE_STATUS,
             })),
           });
         }

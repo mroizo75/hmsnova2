@@ -201,6 +201,7 @@ export function AdminUserForm({ tenants, user }: AdminUserFormProps) {
               <SelectContent>
                 <SelectItem value="ADMIN">Admin</SelectItem>
                 <SelectItem value="HMS">HMS-ansvarlig</SelectItem>
+                <SelectItem value="HMS_KOORDINATOR">HMS-koordinator</SelectItem>
                 <SelectItem value="VARSLINGSANSVARLIG">Varslingsansvarlig</SelectItem>
                 <SelectItem value="LEDER">Leder</SelectItem>
                 <SelectItem value="HR">HR</SelectItem>

@@ -301,7 +301,7 @@ async function checkAndCompleteBoardingIfDone(boardingId: string, tenantId: stri
 
     // Varsle HMS om ferdig boarding
     const hmsUsers = await prisma.userTenant.findMany({
-      where: { tenantId, role: { in: ["ADMIN", "HMS"] } },
+      where: { tenantId, role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR"] } },
       select: { userId: true },
     });
 

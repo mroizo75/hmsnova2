@@ -5,7 +5,7 @@ import { prisma } from "@/lib/db";
 import { getRequiredTenantContext } from "@/lib/tenant-context";
 import { readChemicalIdentity } from "@/lib/chemical-product-identity";
 
-const managerRoles = new Set(["ADMIN", "LEDER", "HMS"]);
+const managerRoles = new Set(["ADMIN", "LEDER", "HMS", "HMS_KOORDINATOR"]);
 const allowedStatuses = new Set<ChemicalStatus>(["ACTIVE", "PHASED_OUT", "ARCHIVED"]);
 const parseStatus = (value: string | null): ChemicalStatus | null => {
   if (!value) {

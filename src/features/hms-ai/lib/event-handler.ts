@@ -190,7 +190,7 @@ async function generateSuggestionsForNewPatterns(
       },
     })
 
-    notifyUsersByRoles(tenantId, ["ADMIN", "HMS"], {
+    notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
       type: "IMPROVEMENT_SUGGESTION",
       title: suggestion.title,
       message: `HMS-motoren har oppdaget et mønster: ${pattern.description}`,
@@ -230,7 +230,7 @@ async function recalculateScore(tenantId: string): Promise<void> {
     if (previousScore) {
       const diff = score.overallScore - previousScore.overallScore
       if (diff <= -10) {
-        notifyUsersByRoles(tenantId, ["ADMIN", "HMS"], {
+        notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
           type: "HMS_SCORE_DROP",
           title: "HMS-scoren har falt",
           message: `HMS-scoren har falt fra ${previousScore.overallScore} til ${score.overallScore}`,
@@ -240,7 +240,7 @@ async function recalculateScore(tenantId: string): Promise<void> {
         previousScore.overallScore < 80 &&
         score.overallScore >= 80
       ) {
-        notifyUsersByRoles(tenantId, ["ADMIN", "HMS"], {
+        notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
           type: "HMS_SCORE_MILESTONE",
           title: "HMS-scoren har passert 80!",
           message: `Gratulerer! HMS-scoren er nå ${score.overallScore}/100`,

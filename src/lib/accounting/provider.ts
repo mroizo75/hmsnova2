@@ -64,3 +64,11 @@ export class AccountingProviderNotImplementedError extends Error {
     this.name = "AccountingProviderNotImplementedError";
   }
 }
+
+/** Leverandøren har ikke denne funksjonen. Kalleren kan fortsette uten den. */
+export class AccountingCapabilityError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "AccountingCapabilityError";
+  }
+}

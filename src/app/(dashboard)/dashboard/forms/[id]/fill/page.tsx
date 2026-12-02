@@ -121,7 +121,7 @@ export default async function FillFormPage({
   }
 
   // Privilegerte roller (skjemaeier, admin, HMS) kan alltid fylle ut uansett tilgangskontroll
-  const privilegedRoles = ["ADMIN", "HMS", "LEDER"];
+  const privilegedRoles = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"];
   const isPrivileged =
     form.createdBy === session.user.id ||
     (session.user.role != null && privilegedRoles.includes(session.user.role));

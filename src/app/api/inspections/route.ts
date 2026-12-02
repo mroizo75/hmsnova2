@@ -75,7 +75,7 @@ export async function GET(request: NextRequest) {
       select: { role: true },
     });
 
-    const managerRoles: Role[] = [Role.ADMIN, Role.HMS, Role.LEDER, Role.VERNEOMBUD];
+    const managerRoles: Role[] = [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR, Role.LEDER, Role.VERNEOMBUD];
     const canManage = Boolean(membership && managerRoles.includes(membership.role));
 
     const inspections = await prisma.inspection.findMany({

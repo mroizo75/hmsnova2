@@ -5,6 +5,12 @@ import { prisma } from "@/lib/db";
 import { AuditLog } from "@/lib/audit-log";
 import { CreateRiskSchema } from "@/lib/validations/schemas";
 import { ZodError } from "zod";
+import {
+  AI_RISK_MEASURE_STATUS,
+  RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  riskAssessmentMeasureDueAt,
+} from "@/features/measures/schemas/measure.schema";
+import { ensureCurrentRiskAssessment } from "@/server/actions/risk-source.actions";
 
 export async function POST(request: NextRequest) {
   try {
@@ -64,10 +70,15 @@ export async function POST(request: NextRequest) {
       trainingRequired,
     } = validatedData;
 
+    const assessment = chemicalId
+      ? await ensureCurrentRiskAssessment(tenantId, user.id)
+      : null;
+
     // Opprett risiko
     const risk = await prisma.risk.create({
       data: {
         tenantId,
+        riskAssessmentId: assessment?.id,
         title,
         context,
         category,
@@ -76,6 +87,7 @@ export async function POST(request: NextRequest) {
         score,
         ownerId: user.id,
         status: "OPEN",
+        assessmentDate: chemicalId ? new Date() : undefined,
       },
     });
 
@@ -94,15 +106,15 @@ export async function POST(request: NextRequest) {
 
     // Legg til foreslåtte tiltak som measures
     if (suggestedControls && Array.isArray(suggestedControls)) {
-      const dueDate = new Date();
-      dueDate.setDate(dueDate.getDate() + 30); // 30 dager frem
+      const dueDate = riskAssessmentMeasureDueAt();
 
       for (const control of suggestedControls) {
         await prisma.measure.create({
           data: {
             title: control,
             description: `Sikkerhetstiltak for risiko: ${title}`,
-            status: "PENDING",
+            status: AI_RISK_MEASURE_STATUS,
+            followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
             dueAt: dueDate,
             tenant: {
               connect: { id: tenantId },

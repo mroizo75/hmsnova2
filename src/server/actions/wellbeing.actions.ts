@@ -314,7 +314,7 @@ async function createWellbeingRisk(
   const hmsUser = await prisma.userTenant.findFirst({
     where: {
       tenantId,
-      role: { in: ["HMS", "BHT", "ADMIN"] }
+      role: { in: ["HMS", "HMS_KOORDINATOR", "BHT", "ADMIN"] }
     },
     select: { userId: true }
   });

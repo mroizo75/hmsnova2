@@ -7,6 +7,7 @@ import { EnvironmentMeasurementForm } from "@/features/environment/components/en
 import { EnvironmentMeasurementList } from "@/features/environment/components/environment-measurement-list";
 import { EnvironmentAspectForm } from "@/features/environment/components/environment-aspect-form";
 import { fetchEnvironmentDetail } from "@/server/queries/environment.queries";
+import { SourceRiskAssessmentCard } from "@/features/risks/components/source-risk-assessment-card";
 import {
   ENVIRONMENT_CONTEXT_LABELS,
   ENVIRONMENT_LIFECYCLE_LABELS,
@@ -63,6 +64,13 @@ export function EnvironmentDetailContent({ initialData, tenantId }: EnvironmentD
         </Badge>
         <Badge variant="outline">{statusLabels[aspect.status] ?? aspect.status}</Badge>
       </div>
+
+      <SourceRiskAssessmentCard
+        sourceType="ASPECT"
+        sourceId={aspect.id}
+        heading="Risikovurdering"
+        description="Miljøaspektet kan tas inn i risikovurderingen, jf. ISO 14001 kap. 6.1.2. Sannsynlighet og konsekvens hentes fra aspektet."
+      />
 
       <Card>
         <CardHeader>

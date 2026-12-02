@@ -406,6 +406,8 @@ export async function GET() {
     generatedBy: session.user.name ?? session.user.email ?? "Ukjent",
     generatedAt: now,
     legalReference: "IK-HMS § 5, AML kap. 3",
+    documentId: currentVersion ? `HB-${currentVersion.version}` : null,
+    footerText,
     sections,
   });
 

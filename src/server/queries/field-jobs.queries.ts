@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getAuthContext } from "@/lib/server-authorization";
 import { format } from "date-fns";
 import { weekDateRange } from "@/lib/time/week-range";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 
 export async function fetchFieldJobs() {
   const ctx = await getAuthContext();
@@ -21,7 +22,7 @@ export async function fetchFieldJobs() {
     where: { id: ctx.tenantId },
     select: { accountingProvider: true, defaultKmRate: true },
   });
-  const accountingEnabled = tenant?.accountingProvider === "TRIPLETEX";
+  const accountingEnabled = isAccountingEnabled(tenant?.accountingProvider);
   const week = weekDateRange(format(new Date(), "yyyy-MM-dd"));
 
   const [jobs, weekEntries, assignments, ownHours] = await Promise.all([

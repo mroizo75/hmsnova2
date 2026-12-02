@@ -21,6 +21,7 @@ import {
   getWeek,
 } from "date-fns";
 import { nb } from "date-fns/locale";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 async function enqueueTimeSync(tenantId: string, entryId: string) {
   const entry = await prisma.timeEntry.findFirst({
@@ -295,7 +296,7 @@ export async function updateProject(
   try {
     const { user, tenantId } = await getSessionContext();
     const role = user.tenants.find((t) => t.tenantId === tenantId)?.role;
-    if (role !== "ADMIN" && role !== "HMS" && role !== "LEDER") {
+    if (role !== "ADMIN" && !isHmsOperationalRole(role) && role !== "LEDER") {
       return { success: false, error: "Ingen tilgang til å redigere prosjekt" };
     }
 
@@ -322,7 +323,7 @@ export async function deleteProject(id: string) {
   try {
     const { user, tenantId } = await getSessionContext();
     const role = user.tenants.find((t) => t.tenantId === tenantId)?.role;
-    if (role !== "ADMIN" && role !== "HMS") {
+    if (role !== "ADMIN" && !isHmsOperationalRole(role)) {
       return { success: false, error: "Kun admin/HMS kan slette prosjekter" };
     }
 
@@ -640,7 +641,7 @@ export async function updateTimeEntry(
     const { user, tenantId, role } = await getSessionContext();
     const hiddenFromEmployee = await denyEmployeeTimeRegistration({ tenantId, role });
     if (hiddenFromEmployee) return { success: false, error: hiddenFromEmployee };
-    const isAdmin = ["ADMIN", "HMS", "LEDER"].includes(role || "");
+    const isAdmin = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role || "");
 
     const existing = await prisma.timeEntry.findUnique({
       where: { id, tenantId },
@@ -688,7 +689,7 @@ export async function deleteTimeEntry(id: string) {
     });
     if (!existing) return { success: false, error: "Registrering ikke funnet" };
 
-    if (existing.userId !== user.id && !["ADMIN", "HMS", "LEDER"].includes(role || "")) {
+    if (existing.userId !== user.id && !["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role || "")) {
       return { success: false, error: "Du kan kun slette egne registreringer" };
     }
 
@@ -777,7 +778,7 @@ export async function createMileageEntry(input: {
     revalidatePath("/ansatt/timeregistrering");
     triggerRealtimeEvent(tenantId, "time-registration-updated");
 
-    if (tenant.accountingProvider === "TRIPLETEX") {
+    if (isAccountingEnabled(tenant.accountingProvider)) {
       const mapping = await ensureDefaultKmProducts(tenantId);
       const productId = mapping.taxable ?? tenant.tripletexProductKmId;
       const line = await prisma.projectUsageLine.create({
@@ -821,7 +822,7 @@ export async function updateMileageEntry(
     const { user, tenantId, role } = await getSessionContext();
     const hiddenFromEmployee = await denyEmployeeTimeRegistration({ tenantId, role });
     if (hiddenFromEmployee) return { success: false, error: hiddenFromEmployee };
-    const isAdmin = ["ADMIN", "HMS", "LEDER"].includes(role || "");
+    const isAdmin = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role || "");
 
     const existing = await prisma.mileageEntry.findUnique({
       where: { id, tenantId },
@@ -873,7 +874,7 @@ export async function deleteMileageEntry(id: string) {
     });
     if (!existing) return { success: false, error: "Registrering ikke funnet" };
 
-    if (existing.userId !== user.id && !["ADMIN", "HMS", "LEDER"].includes(role || "")) {
+    if (existing.userId !== user.id && !["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role || "")) {
       return { success: false, error: "Du kan kun slette egne registreringer" };
     }
 
@@ -1001,7 +1002,7 @@ export async function getTimeRegistrationOverview(
 export async function getWeekEntries(weekStartDate: string, userId?: string) {
   try {
     const { user, tenantId, role } = await getSessionContext();
-    const isAdmin = ["ADMIN", "HMS", "LEDER"].includes(role);
+    const isAdmin = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role);
     const targetUserId = userId && isAdmin ? userId : user.id;
 
     const week = weekDateRange(weekStartDate);
@@ -1223,7 +1224,7 @@ export async function upsertWeekEntry(input: {
 export async function getAllUsersWeekSummary(weekStartDate: string) {
   try {
     const { tenantId, role } = await getSessionContext();
-    if (!["ADMIN", "HMS", "LEDER"].includes(role)) {
+    if (!["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role)) {
       return { success: false, error: "Ingen tilgang" };
     }
 

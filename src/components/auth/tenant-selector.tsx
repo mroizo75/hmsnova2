@@ -27,6 +27,7 @@ function getRoleLabel(role: string): string {
   const labels: Record<string, string> = {
     ADMIN: "Administrator",
     HMS: "HMS-ansvarlig",
+    HMS_KOORDINATOR: "HMS-koordinator",
     LEDER: "Leder",
     VERNEOMBUD: "Verneombud",
     ANSATT: "Ansatt",

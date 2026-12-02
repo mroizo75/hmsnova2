@@ -4,6 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 import { enqueueAccountingJob } from "@/lib/accounting/sync";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 
 const createProjectSchema = z.object({
   name: z.string().min(2, "Navn må være minst 2 tegn"),
@@ -91,7 +92,7 @@ export async function POST(request: NextRequest) {
       where: { id: tenantId },
       select: { accountingProvider: true },
     });
-    const accountingOn = tenant?.accountingProvider === "TRIPLETEX";
+    const accountingOn = isAccountingEnabled(tenant?.accountingProvider);
 
     let clientName = validated.clientName || null;
     let externalCustomerId: string | null = null;

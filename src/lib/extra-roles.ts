@@ -2,6 +2,7 @@ import { Prisma, Role } from "@prisma/client";
 
 const ASSIGNABLE: Role[] = [
   "HMS",
+  "HMS_KOORDINATOR",
   "LEDER",
   "HR",
   "VERNEOMBUD",
@@ -58,6 +59,9 @@ export function membershipRoles(primary: Role | null | undefined, extra?: string
 /** Prisma-filter: treffer hovedrolle eller tilleggsrolle. */
 export function roleMatchFilter(roles: readonly string[]): Prisma.UserTenantWhereInput {
   const unique = [...new Set(roles.map((role) => role.trim()).filter(Boolean))] as Role[];
+  if (unique.includes("HMS") && !unique.includes("HMS_KOORDINATOR")) {
+    unique.push("HMS_KOORDINATOR");
+  }
   return {
     OR: [
       { role: { in: unique } },

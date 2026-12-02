@@ -37,3 +37,59 @@ export function matchesInspectionStatus(
   if (filter === "in_progress") return inspection.status === "IN_PROGRESS";
   return inspection.status === "COMPLETED";
 }
+
+/** Samme statusfilter som vernerunde-oversikten, for avvikslisten. */
+export type IncidentStatusFilter = "open" | "registered" | "investigating" | "action" | "closed";
+
+export type IncidentCategoryFilter = "avvik" | "ruh";
+
+const RUH_INCIDENT_TYPES = new Set([
+  "ULYKKE",
+  "NESTEN",
+  "FARLIG_SITUASJON",
+  "YRKESSYKDOM",
+  "SKADE",
+]);
+
+export function parseIncidentStatusFilter(
+  value: string | undefined,
+): IncidentStatusFilter | undefined {
+  if (
+    value === "open" ||
+    value === "registered" ||
+    value === "investigating" ||
+    value === "action" ||
+    value === "closed"
+  ) {
+    return value;
+  }
+  return undefined;
+}
+
+export function parseIncidentCategoryFilter(
+  value: string | undefined,
+): IncidentCategoryFilter | undefined {
+  if (value === "avvik" || value === "ruh") return value;
+  return undefined;
+}
+
+export function matchesIncidentStatus(
+  incident: { status: string },
+  filter: IncidentStatusFilter | undefined,
+): boolean {
+  if (!filter) return true;
+  if (filter === "open") return isOpenFollowUpIncident(incident);
+  if (filter === "registered") return incident.status === "OPEN";
+  if (filter === "investigating") return incident.status === "INVESTIGATING";
+  if (filter === "action") return incident.status === "ACTION_TAKEN";
+  return incident.status === "CLOSED";
+}
+
+export function matchesIncidentCategory(
+  incident: { type: string },
+  filter: IncidentCategoryFilter | undefined,
+): boolean {
+  if (!filter) return true;
+  const isRuh = RUH_INCIDENT_TYPES.has(incident.type);
+  return filter === "ruh" ? isRuh : !isRuh;
+}

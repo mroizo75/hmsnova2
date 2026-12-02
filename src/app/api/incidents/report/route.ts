@@ -333,7 +333,7 @@ export async function POST(request: NextRequest) {
           reporterId: userId,
           projectId: validatedProjectId,
           departmentId: validatedDepartmentId,
-          fallbackRoles: getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS"]),
+          fallbackRoles: getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]),
           incidentId: incident.id,
           title,
           typeLabel: type,

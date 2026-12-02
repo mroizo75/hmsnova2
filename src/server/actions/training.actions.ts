@@ -15,6 +15,7 @@ import { runHealthcareTrainingExpiryAlerts } from "@/lib/healthcare-training-ale
 import { canViewEmployee, listVisibleEmployeeIds } from "@/server/lib/leader-employees";
 import { pickCurrentTrainings } from "@/features/training/lib/current-training";
 import { createdByForEmployerEntry } from "@/features/training/lib/training-approval";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 function formatActionError(error: unknown, fallback: string): string {
   if (error instanceof ZodError) {
@@ -515,7 +516,7 @@ export async function sendHealthcareTrainingExpiryAlerts() {
     const userTenant = user.tenants.find((ut) => ut.tenantId === tenantId);
     const isAllowedRole =
       userTenant?.role === "ADMIN" ||
-      userTenant?.role === "HMS" ||
+      isHmsOperationalRole(userTenant?.role) ||
       userTenant?.role === "LEDER";
 
     if (!isAllowedRole) {

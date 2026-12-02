@@ -1,8 +1,8 @@
 /**
  * Sentralt PDF-brandings-bibliotek for HMS Nova.
  *
- * Bygger rapport-data for Adobe Document Generation (Word-mal) med HTML-til-PDF
- * og jsPDF som fallback.
+ * Basemalen rendres i Chromium: bunntekst i sidemargen, innhold i HTML.
+ * Adobe Word-mal og jsPDF brukes bare når Chromium ikke er tilgjengelig.
  *
  * Alle rapportgeneratorer i systemet bør bruke dette biblioteket.
  */
@@ -12,6 +12,7 @@ import path from "path";
 import { generatePdfFromTemplate, htmlToPdf } from "@/lib/adobe-pdf";
 import { getStorage } from "@/lib/storage";
 import { buildPdfImageHtml, reportNeedsEmbeddedImages } from "@/lib/pdf-images";
+import { buildFooterTemplate, PDF_BASE_TEMPLATE_VERSION, type PdfFooterInput } from "@/lib/pdf/base-layout";
 import { buildReportMergeData, HMS_NOVA_REPORT_TEMPLATE } from "@/lib/report-merge-data";
 import { fitLogoToSlot, HMS_LOGO_SLOT, TENANT_LOGO_SLOT } from "@/lib/report-logo";
 
@@ -106,6 +107,10 @@ export type PdfReportConfig = {
   generatedBy?: string;
   generatedAt?: Date;
   legalReference?: string;
+  /** Stabil dokument-ID, f.eks. AV-2026-001. Vises i bunnteksten. */
+  documentId?: string | null;
+  /** Erstatter standardnoten i bunnteksten. Fra firma- eller håndbokinnstillinger. */
+  footerText?: string | null;
   sections: PdfSection[];
   coverPage?: boolean;
   pageSize?: "A4" | "letter";
@@ -386,21 +391,21 @@ const CSS = `
     page-break-inside: avoid;
   }
 
-  /* Footer ligger i bunnmargen, ikke oppå siste tekstlinje. */
+  /* Bare Adobe-fallback. Chromium tegner bunnteksten i sidemargen. */
   .report-footer {
     position: fixed;
-    bottom: 6mm;
+    bottom: 0;
     left: 0;
     right: 0;
     border-top: 1px solid #e2e8f0;
-    background-color: #f8fafc;
+    background-color: #ffffff;
   }
   .report-footer-table {
     width: 100%;
     border-collapse: collapse;
   }
   .report-footer-table td {
-    padding: 8px 30px;
+    padding: 3px 30px;
     font-size: 9px;
     color: #94a3b8;
     vertical-align: middle;
@@ -411,11 +416,6 @@ const CSS = `
   .report-body { padding-bottom: 0; }
 
   .page-break { page-break-after: always; }
-
-  @page {
-    size: A4;
-    margin: 12mm 14mm 22mm 14mm;
-  }
 `;
 
 // ── HTML-builders ──────────────────────────────────────────────────────────────
@@ -512,7 +512,18 @@ function buildSections(sections: PdfSection[]): string {
  * Bygg komplett HTML-streng for en rapport med full HMS Nova-branding.
  * Kan brukes direkte med Adobe htmlToPdf() eller returneres for videre prosessering.
  */
-export async function buildReportHtml(config: PdfReportConfig): Promise<string> {
+function pageCss(footer: "margin" | "inline"): string {
+  if (footer === "margin") {
+    return "@page { size: A4; margin: 0; }";
+  }
+  return "@page { size: A4; margin: 12mm 14mm 12mm 14mm; }";
+}
+
+export async function buildReportHtml(
+  config: PdfReportConfig,
+  options: { footer?: "margin" | "inline" } = {}
+): Promise<string> {
+  const footer = options.footer ?? "inline";
   const logo = getLogoBase64();
   const now = config.generatedAt ?? new Date();
   const dateStr = now.toLocaleDateString("nb-NO", {
@@ -537,7 +548,8 @@ export async function buildReportHtml(config: PdfReportConfig): Promise<string> 
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>${escHtml(config.title)}</title>
-  <style>${CSS}</style>
+  <meta name="hms-template" content="base-${PDF_BASE_TEMPLATE_VERSION}">
+  <style>${CSS}${pageCss(footer)}</style>
 </head>
 <body>
   <div class="page">
@@ -577,15 +589,18 @@ export async function buildReportHtml(config: PdfReportConfig): Promise<string> 
       ${buildSections(config.sections)}
     </div>
 
-    <!-- Footer (fixed på hver side) -->
-    <div class="report-footer">
+    ${
+      footer === "inline"
+        ? `<div class="report-footer">
       <table class="report-footer-table" cellpadding="0" cellspacing="0">
         <tr>
           <td><span class="footer-brand">HMS Nova</span> · hmsnova.no</td>
           <td class="footer-right">${escHtml(config.tenant.name)} · Generert ${dateStr}</td>
         </tr>
       </table>
-    </div>
+    </div>`
+        : ""
+    }
 
   </div>
 </body>
@@ -593,27 +608,39 @@ export async function buildReportHtml(config: PdfReportConfig): Promise<string> 
 }
 
 /**
- * Generer en branded PDF.
- * Uten bilder: Adobe Word-mal, deretter HTML, deretter jsPDF.
- * Med bilder: jsPDF, som tegner JPEG-bytes på siden. Adobe-malene tar bare
- * bilder fra en offentlig https-adresse, og avviksbildene er private
- * (IK-HMS § 5 nr. 7).
+ * Generer en branded PDF fra basemalen.
+ * Chromium tegner bunnteksten i bunnmargen. Uten bilder er Word-malen neste.
+ * Med private bilder (IK-HMS § 5 nr. 7) hoppes Word over, fordi malen bare
+ * tar bilder fra en offentlig https-adresse. Deretter Adobe HTML og jsPDF.
  */
+function footerInput(config: PdfReportConfig): PdfFooterInput {
+  return {
+    companyName: config.tenant.name,
+    documentId: config.documentId,
+    footerText: config.footerText,
+  };
+}
+
+async function renderWithBaseTemplate(config: PdfReportConfig): Promise<Buffer> {
+  const html = await buildReportHtml(config, { footer: "margin" });
+  const { renderHtmlToPdf } = await import("@/lib/pdf/chromium-pdf");
+  return renderHtmlToPdf(html, buildFooterTemplate(footerInput(config)));
+}
+
 export async function generateBrandedPdf(config: PdfReportConfig): Promise<Buffer> {
-  if (reportNeedsEmbeddedImages(config.sections)) {
-    try {
-      return await generateFallbackPdf(config);
-    } catch {
-      const html = await buildReportHtml(config);
-      return await htmlToPdf(html);
-    }
-  }
   try {
-    const mergeData = await toReportMergeData(config);
-    return await generatePdfFromTemplate(HMS_NOVA_REPORT_TEMPLATE, mergeData);
+    return await renderWithBaseTemplate(config);
   } catch {
+    if (!reportNeedsEmbeddedImages(config.sections)) {
+      try {
+        const mergeData = await toReportMergeData(config);
+        return await generatePdfFromTemplate(HMS_NOVA_REPORT_TEMPLATE, mergeData);
+      } catch {
+        // Word-malen er neste når Chromium ikke kjører.
+      }
+    }
     try {
-      const html = await buildReportHtml(config);
+      const html = await buildReportHtml(config, { footer: "inline" });
       return await htmlToPdf(html);
     } catch {
       return generateFallbackPdf(config);
@@ -624,10 +651,14 @@ export async function generateBrandedPdf(config: PdfReportConfig): Promise<Buffe
 /** PDF for dokumentmal uten Word-rapportmal (HTML → PDF, deretter jsPDF). */
 export async function generateDocumentPdf(config: PdfReportConfig): Promise<Buffer> {
   try {
-    const html = await buildReportHtml(config);
-    return await htmlToPdf(html);
+    return await renderWithBaseTemplate(config);
   } catch {
-    return generateFallbackPdf(config);
+    try {
+      const html = await buildReportHtml(config, { footer: "inline" });
+      return await htmlToPdf(html);
+    } catch {
+      return generateFallbackPdf(config);
+    }
   }
 }
 
@@ -659,7 +690,7 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
     }
   }
 
-  const bottomReserve = 22;
+  const bottomReserve = 12;
   const checkPageBreak = (needed: number) => {
     if (y + needed > pdf.internal.pageSize.getHeight() - bottomReserve) {
       pdf.addPage();
@@ -862,7 +893,7 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
     pdf.text(
       `${config.tenant.name} – Generert ${config.generatedAt?.toLocaleDateString("nb-NO") ?? new Date().toLocaleDateString("nb-NO")} – Side ${i}/${pageCount}`,
       margin,
-      pdf.internal.pageSize.getHeight() - 12,
+      pdf.internal.pageSize.getHeight() - 5,
     );
     pdf.setTextColor(0);
   }

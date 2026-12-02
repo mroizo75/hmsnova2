@@ -86,7 +86,7 @@ export async function runHealthcareTrainingExpiryAlerts(options?: {
     const recipients = await prisma.userTenant.findMany({
       where: {
         tenantId: tenant.id,
-        ...roleMatchFilter(["ADMIN", "HMS"]),
+        ...roleMatchFilter(["ADMIN", "HMS", "HMS_KOORDINATOR"]),
       },
       select: { userId: true },
       distinct: ["userId"],

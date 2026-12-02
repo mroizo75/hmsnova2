@@ -10,10 +10,16 @@ export async function fetchChemicals() {
 
   const chemicals = await prisma.chemical.findMany({
     where: { tenantId },
+    include: { _count: { select: { riskLinks: true } } },
     orderBy: { createdAt: "desc" },
   });
 
-  return JSON.parse(JSON.stringify(chemicals));
+  return JSON.parse(JSON.stringify(
+    chemicals.map((chemical) => ({
+      ...chemical,
+      riskLinkCount: chemical._count.riskLinks,
+    })),
+  ));
 }
 
 export async function fetchChemicalDetail(id: string) {

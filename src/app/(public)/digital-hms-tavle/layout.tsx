@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { SITE_CONFIG } from "@/lib/seo-config";
 import { PLAN_PRICES } from "@/features/hms-tavle/lib/tavle-plan-limits";
 
-const title = "HMS-tavle for bygg, hotell og bedrift";
+const title = "HMS-tavle for byggherre og arbeidsplass";
 const description =
-  "Digital HMS-tavle med QR, mannskapsliste og avvik for bygg og hotell. Bygget på dokumentasjonskravene i byggherreforskriften og internkontrollforskriften § 5.";
+  "Digital HMS-tavle med HMS-plan, QR og mannskapsliste. For byggherre er SHA etter byggherreforskriften § 7 og § 8 grunnlaget. Også for industri, lager, verksted og eiendom.";
 const url = `${SITE_CONFIG.url}/digital-hms-tavle`;
 
 export const metadata: Metadata = {
@@ -13,14 +13,10 @@ export const metadata: Metadata = {
   keywords: [
     "digital hms tavle",
     "hms tavle byggeplass",
+    "hms plan byggeplass",
+    "sha plan",
     "elektronisk mannskapsliste",
-    "digital hms tavle hotell",
-    "hms system hotell",
-    "gjesteklager system",
-    "avvikssystem restaurant",
-    "ik-mat dokumentasjon",
-    "hms reiseliv",
-    "qr melding rom",
+    "hms tavle industri",
   ],
   alternates: { canonical: url },
   openGraph: {
@@ -59,7 +55,7 @@ const jsonLd = {
       audience: {
         "@type": "Audience",
         audienceType:
-          "Bygg og anlegg, hotell og overnatting, restaurant og servering, attraksjon, turoperatør, turisttransport, helse, skole, lager, industri og butikk",
+          "Byggherre, industri, lager, verksted og eiendom",
       },
     },
     {
@@ -75,18 +71,10 @@ const jsonLd = {
         },
         {
           "@type": "Question",
-          name: "Fungerer det for andre bransjer enn bygg og anlegg?",
+          name: "Hvem er tavlen laget for?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Ja. Tavlen brukes av hoteller, restauranter, attraksjoner, turoperatører, turisttransport, eiendomsselskaper, borettslag, sykehus, skoler, barnehager, lager og logistikk, industri, verksteder og butikkjeder. Seksjonstekster og lovkrav-referanser tilpasses valgt bransje.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Kan andre gjester se klagen min?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Nei. Klager og avvik er alltid konfidensielle. Den offentlige tavlen viser kun anonymiserte tall, aldri saksinnhold, navn eller romnummer. Gjesten får en privat sporingslenke som bare viser egen sak.",
+            text: "Byggherre på prosjekt, og faste arbeidsplasser som industri, lager, verksted og eiendom. Der har folk nytte av å se HMS-planen, beredskap og avvik uten å logge inn.",
           },
         },
         {
@@ -94,23 +82,7 @@ const jsonLd = {
           name: "Hvilke lovkrav støttes?",
           acceptedAnswer: {
             "@type": "Answer",
-            text: "Tavlen er et verktøy for å vise og dokumentere HMS-informasjon – virksomheten er selv ansvarlig for at innholdet er korrekt og oppdatert. For bygg og anlegg: SHA-planen (Byggherreforskriften § 7 og § 8), forhåndsmeldingen som skal stå synlig på plassen (§ 10), elektronisk oversiktsliste med navn, fødselsdato, arbeidsgiver og HMS-kortnummer (§ 15 bokstav e) og informasjon til arbeidstakere og verneombud (§ 19). For hotell og reiseliv: en dokumentert avviksrutine etter internkontrollforskriften § 5 og IK-mat § 5 nr. 4 og 5. Personopplysninger behandles etter GDPR artikkel 5, 6 og 9. HACCP, temperaturkontroll og allergenoversikt ligger i IK-mat-modulen i HMS Nova, ikke i tavlen.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Hva skjer hvis en gjest melder om matforgiftning?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Saken settes automatisk til kritisk prioritet, resepsjonen får varsel i dashboard, push og SMS, og svarfristen er som standard én time. Slike saker er helseopplysninger etter GDPR artikkel 9 og vises aldri på tavlen.",
-          },
-        },
-        {
-          "@type": "Question",
-          name: "Må gjesten laste ned en app?",
-          acceptedAnswer: {
-            "@type": "Answer",
-            text: "Nei. Gjesten skanner QR-koden på rommet eller bordet med mobilkameraet og melder fra i nettleseren. Ingen innlogging og ingen app.",
+            text: "Tavlen viser og dokumenterer. Den skriver ikke planen. På byggeplassen henger HMS-planen, med SHA etter byggherreforskriften § 7 og § 8 som grunnlag. Forhåndsmeldingen skal stå synlig (§ 10). Oversiktslisten føres elektronisk med navn, fødselsdato, arbeidsgiver og HMS-kortnummer (§ 15 bokstav e). Ansatte og verneombud skal ha informasjonen (§ 19). På andre arbeidsplasser er grunnlaget internkontrollforskriften § 5 og arbeidsmiljøloven § 3-1.",
           },
         },
       ],

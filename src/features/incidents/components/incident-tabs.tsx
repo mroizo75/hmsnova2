@@ -1,9 +1,11 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { IncidentList } from "./incident-list";
 import { getMainCategory } from "@/features/incidents/schemas/incident.schema";
+import type { IncidentCategoryFilter } from "@/lib/follow-up-filters";
 import type { Incident, Measure } from "@prisma/client";
 
 type IncidentWithRelations = Incident & {
@@ -13,10 +15,21 @@ type IncidentWithRelations = Incident & {
 
 interface IncidentTabsProps {
   incidents: IncidentWithRelations[];
+  category?: IncidentCategoryFilter;
 }
 
-export function IncidentTabs({ incidents }: IncidentTabsProps) {
-  const [tab, setTab] = useState<"ALL" | "AVVIK" | "RUH">("ALL");
+export function IncidentTabs({ incidents, category }: IncidentTabsProps) {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const tab = category === "avvik" ? "AVVIK" : category === "ruh" ? "RUH" : "ALL";
+
+  function setTab(next: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    if (next === "ALL") params.delete("kategori");
+    else params.set("kategori", next === "AVVIK" ? "avvik" : "ruh");
+    const query = params.toString();
+    router.push(query ? `/dashboard/incidents?${query}` : "/dashboard/incidents");
+  }
 
   const { avvikIncidents, ruhIncidents } = useMemo(() => {
     const avvik: IncidentWithRelations[] = [];
@@ -39,7 +52,7 @@ export function IncidentTabs({ incidents }: IncidentTabsProps) {
         : incidents;
 
   return (
-    <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+      <Tabs value={tab} onValueChange={setTab}>
       <TabsList>
         <TabsTrigger value="ALL">
           Alle ({incidents.length})

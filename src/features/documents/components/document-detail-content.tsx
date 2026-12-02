@@ -15,6 +15,7 @@ import { DocumentSignatureSection } from "@/features/documents/components/docume
 import { DocumentConfirmReadButton } from "@/features/documents/components/document-confirm-read-button";
 import { fetchDocumentDetail } from "@/server/queries/document.queries";
 import { approveDocument } from "@/server/actions/document.actions";
+import { SourceRiskAssessmentCard } from "@/features/risks/components/source-risk-assessment-card";
 
 type DocumentDetailData = NonNullable<Awaited<ReturnType<typeof fetchDocumentDetail>>>;
 
@@ -111,6 +112,13 @@ export function DocumentDetailContent({ initialData, locale, kindLabels }: Docum
           )}
         </Card>
       )}
+
+      <SourceRiskAssessmentCard
+        sourceType="DOCUMENT"
+        sourceId={document.id}
+        heading="Risikovurdering"
+        description="Dokumentet kan tas inn i risikovurderingen når det er relevant for kartleggingen, jf. internkontrollforskriften § 5 nr. 6."
+      />
 
       <div className="grid gap-4 md:grid-cols-3">
         <Card>

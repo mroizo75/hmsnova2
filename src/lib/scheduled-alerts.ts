@@ -463,7 +463,7 @@ async function checkExpiringTraining(tenantId: string): Promise<AlertResult> {
   }
 
   const recipients = await prisma.userTenant.findMany({
-    where: { tenantId, ...roleMatchFilter(["ADMIN", "HMS"]) },
+    where: { tenantId, ...roleMatchFilter(["ADMIN", "HMS", "HMS_KOORDINATOR"]) },
     select: { userId: true },
     distinct: ["userId"],
   });
@@ -1153,7 +1153,7 @@ async function checkAnnualPlanOpen(tenantId: string): Promise<AlertResult> {
   let notifications = 0;
   if (!recentNotification) {
     const message = `${openCount} punkt i HMS-årshjulet for ${year} er ikke avklart. Alt skal være gjennomført, markert som ikke relevant, eller markert som ikke i bruk innen 31.12.${year}.`;
-    await notifyUsersByRoles(tenantId, ["ADMIN", "HMS"], {
+    await notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
       type: "SYSTEM_ALERT",
       title: "HMS-årshjulet skal avklares innen årsslutt",
       message,
@@ -1580,7 +1580,7 @@ async function checkBoardingTasks(tenantId: string): Promise<AlertResult> {
     if (task.assigneeId) targetUserIds.push(task.assigneeId);
 
     const managers = await prisma.userTenant.findMany({
-      where: { tenantId, role: { in: ["ADMIN", "HMS", "LEDER"] } },
+      where: { tenantId, role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] } },
       select: { userId: true },
     });
     for (const m of managers) {
@@ -1688,7 +1688,7 @@ async function checkCompetenceGaps(tenantId: string): Promise<AlertResult> {
 
   if (criticalUsers.length > 0) {
     const managers = await prisma.userTenant.findMany({
-      where: { tenantId, role: { in: ["ADMIN", "HMS", "LEDER"] } },
+      where: { tenantId, role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] } },
       select: { userId: true },
     });
 
@@ -1795,7 +1795,7 @@ async function checkSupplierFollowUp(tenantId: string): Promise<AlertResult> {
         select: { id: true },
       });
       if (!recent) {
-        await notifyUsersByRoles(tenantId, ["ADMIN", "HMS"], {
+        await notifyUsersByRoles(tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
           type: "SYSTEM_ALERT",
           title: `Leverandør til oppfølging: ${supplier.name}`,
           message: `${supplier.name}: ${reasons.join(", ")}. ISO 9001 pkt. 8.4.`,

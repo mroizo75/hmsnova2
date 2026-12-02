@@ -386,7 +386,7 @@ export async function getTenantTaskSummary(): Promise<{ success: boolean; data?:
     const { tenantId, role } = context;
     
     // Kun admin/HMS kan se tenant-oversikt
-    if (!["ADMIN", "HMS", "LEDER"].includes(role)) {
+    if (!["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(role)) {
       return { success: false, error: "Ingen tilgang" };
     }
 

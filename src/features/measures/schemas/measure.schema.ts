@@ -7,13 +7,43 @@ import {
 } from "@prisma/client";
 
 /**
- * ISO 9001 Compliance:
- * - Tiltak må ha ansvarlig person (responsibleId)
- * - Tiltak må ha tidsplan (dueAt)
- * - Tiltak må dokumenteres (description)
- * - Tiltak må følges opp (status tracking)
- * - Tiltak må evalueres (completedAt)
+ * ISO 9001 kap. 10.2: behovet for tiltak skal vurderes. «Ingen videre oppfølging»
+ * er den vurderingen når saken allerede er håndtert, for eksempel meldt til forsikring.
+ * IK-HMS § 5 nr. 7: det som er gjort skal likevel dokumenteres.
+ * Tiltak i risikovurdering skal fortsatt følges opp årlig (IK-HMS § 5 nr. 6).
  */
+export const NO_MEASURE_FOLLOW_UP = "NONE" as const;
+
+const CONTROL_FREQUENCIES = ["WEEKLY", "MONTHLY", "QUARTERLY", "ANNUAL", "BIENNIAL"] as const;
+
+export function isNoFurtherMeasureFollowUp(value: unknown): boolean {
+  return value === NO_MEASURE_FOLLOW_UP || value === null;
+}
+
+/** Risiko tvinger årlig oppfølging. Ukjent verdi faller tilbake til årlig. */
+export function resolveMeasureFollowUp(
+  value: unknown,
+  linkedToRisk: boolean
+): ControlFrequency | null {
+  if (linkedToRisk) return "ANNUAL";
+  if (isNoFurtherMeasureFollowUp(value)) return null;
+  if (typeof value === "string" && (CONTROL_FREQUENCIES as readonly string[]).includes(value)) {
+    return value as ControlFrequency;
+  }
+  return "ANNUAL";
+}
+
+export function measureFollowUpLabel(frequency: ControlFrequency | null | undefined): string {
+  if (!frequency) return "Ingen videre oppfølging";
+  const labels: Record<ControlFrequency, string> = {
+    WEEKLY: "Ukentlig",
+    MONTHLY: "Månedlig",
+    QUARTERLY: "Kvartalsvis",
+    ANNUAL: "Årlig",
+    BIENNIAL: "Annet hvert år",
+  };
+  return labels[frequency];
+}
 
 export const createMeasureSchema = z.object({
   tenantId: z.string().cuid(),
@@ -31,7 +61,7 @@ export const createMeasureSchema = z.object({
   responsibleId: z.string().cuid({ message: "Ansvarlig person må velges" }),
   status: z.nativeEnum(ActionStatus).default("PENDING"),
   category: z.nativeEnum(MeasureCategory).default("CORRECTIVE"),
-  followUpFrequency: z.nativeEnum(ControlFrequency).default("ANNUAL"),
+  followUpFrequency: z.nativeEnum(ControlFrequency).nullable().default("ANNUAL"),
   costEstimate: z.number().int().min(0).optional(),
   benefitEstimate: z.number().int().min(0).optional(),
 });
@@ -47,7 +77,7 @@ export const updateMeasureSchema = z.object({
   responsibleId: z.string().cuid().optional(),
   status: z.nativeEnum(ActionStatus).optional(),
   category: z.nativeEnum(MeasureCategory).optional(),
-  followUpFrequency: z.nativeEnum(ControlFrequency).optional(),
+  followUpFrequency: z.nativeEnum(ControlFrequency).nullable().optional(),
   costEstimate: z.number().int().min(0).optional(),
   benefitEstimate: z.number().int().min(0).optional(),
   completedAt: z.date().optional(),
@@ -68,6 +98,14 @@ export type CompleteMeasureInput = z.infer<typeof completeMeasureSchema>;
 
 /** AI-tiltak i risikovurdering er iverksatt og følges, ikke «ikke startet». IK-HMS § 5 nr. 6. */
 export const AI_RISK_MEASURE_STATUS = "IN_PROGRESS" as const satisfies ActionStatus;
+
+/** Oppfølging av tiltak i en risikovurdering er årlig (IK-HMS § 5 nr. 6). */
+export const RISK_ASSESSMENT_MEASURE_FREQUENCY = "ANNUAL" as const satisfies ControlFrequency;
+
+/** Frist settes til dagens dato, midt på dagen, slik at datoen ikke skifter ved tidssone. */
+export function riskAssessmentMeasureDueAt(now = new Date()): Date {
+  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+}
 
 export function pendingMeasureIds(measures: Array<{ id: string; status: string }>): string[] {
   return measures.filter((measure) => measure.status === "PENDING").map((measure) => measure.id);

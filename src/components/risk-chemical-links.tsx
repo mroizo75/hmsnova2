@@ -85,7 +85,7 @@ export function RiskChemicalLinks({ riskId, links, canEdit = true }: RiskChemica
             <div>
               <CardTitle>Kjemikalier</CardTitle>
               <CardDescription>
-                Farlige stoffer knyttet til denne risikoen
+                Stoffer fra stoffkartoteket som inngår i vurderingen (forskrift om utførelse av arbeid § 3-1)
               </CardDescription>
             </div>
           </div>

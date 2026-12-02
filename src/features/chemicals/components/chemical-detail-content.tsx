@@ -10,6 +10,7 @@ import Image from "next/image";
 import { normalizePpeFile } from "@/lib/pictograms";
 import { IsocyanateWarning } from "@/components/isocyanate-warning";
 import { ChemicalRiskSuggestions } from "@/components/chemical-risk-suggestions";
+import { SourceRiskAssessmentCard } from "@/features/risks/components/source-risk-assessment-card";
 import { ExposureRegisterWarning } from "@/components/exposure-register-warning";
 import { fetchChemicalDetail } from "@/server/queries/chemical.queries";
 
@@ -99,6 +100,13 @@ export function ChemicalDetailContent({ initialData }: ChemicalDetailContentProp
         hazardStatements={chemical.hazardStatements}
         isCMR={chemical.isCMR}
         existingEntryCount={exposureCount}
+      />
+
+      <SourceRiskAssessmentCard
+        sourceType="CHEMICAL"
+        sourceId={chemical.id}
+        heading="Risikovurdering"
+        description="Stoffet skal kartlegges og risikovurderes, jf. forskrift om utførelse av arbeid § 3-1. Punktet legges i årets risikovurdering."
       />
 
       <ChemicalRiskSuggestions

@@ -17,6 +17,7 @@ import {
   displayGoalStatus,
 } from "@/features/goals/schemas/goal.schema";
 import { fetchGoalDetail } from "@/server/queries/goal.queries";
+import { SourceRiskAssessmentCard } from "@/features/risks/components/source-risk-assessment-card";
 
 type GoalDetailData = NonNullable<Awaited<ReturnType<typeof fetchGoalDetail>>>;
 
@@ -66,6 +67,15 @@ export function GoalDetailContent({ initialData, currentUserId }: GoalDetailCont
           </Button>
         </Link>
       </div>
+
+      {goal.category === "ENVIRONMENT" ? (
+        <SourceRiskAssessmentCard
+          sourceType="GOAL"
+          sourceId={goal.id}
+          heading="Risikovurdering av miljømålet"
+          description="Miljømålet kan vurderes som et punkt i årets risikovurdering, jf. ISO 14001 kap. 6.2."
+        />
+      ) : null}
 
       <div className="grid gap-6 md:grid-cols-2">
         <GoalProgressCard goal={goal} />

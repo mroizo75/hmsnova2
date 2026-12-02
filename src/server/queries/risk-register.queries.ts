@@ -90,6 +90,28 @@ export async function fetchRiskDetail(id: string) {
           moc: { select: { id: true, number: true, title: true, status: true } },
         },
       },
+      chemicalLinks: {
+        include: {
+          chemical: {
+            select: {
+              id: true,
+              productName: true,
+              supplier: true,
+              casNumber: true,
+              hazardClass: true,
+              isCMR: true,
+              isSVHC: true,
+              containsIsocyanates: true,
+            },
+          },
+        },
+        orderBy: { createdAt: "desc" },
+      },
+      environmentalAspect: { select: { id: true, title: true } },
+      linkedIncidents: {
+        where: { type: "MILJO" },
+        select: { id: true, title: true, avviksnummer: true },
+      },
     },
   });
 

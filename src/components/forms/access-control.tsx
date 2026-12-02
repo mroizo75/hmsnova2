@@ -20,6 +20,7 @@ interface AccessControlProps {
 const ROLES = [
   { value: "ADMIN", label: "Administrator" },
   { value: "HMS", label: "HMS-ansvarlig" },
+  { value: "HMS_KOORDINATOR", label: "HMS-koordinator" },
   { value: "LEDER", label: "Leder" },
   { value: "VERNEOMBUD", label: "Verneombud" },
   { value: "ANSATT", label: "Ansatt" },

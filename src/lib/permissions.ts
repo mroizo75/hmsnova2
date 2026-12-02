@@ -205,7 +205,7 @@ export interface RolePermissions {
 /**
  * Definer tilganger for hver rolle
  */
-export const rolePermissions: Record<Role, RolePermissions> = {
+const rolePermissionMatrix = {
   // ADMIN - Full tilgang til alt
   ADMIN: {
     canAccessDashboard: true,
@@ -1389,6 +1389,11 @@ export const rolePermissions: Record<Role, RolePermissions> = {
   },
 };
 
+export const rolePermissions: Record<Role, RolePermissions> = {
+  ...rolePermissionMatrix,
+  HMS_KOORDINATOR: rolePermissionMatrix.HMS,
+};
+
 export function mergeRolePermissions(roles: readonly Role[]): RolePermissions {
   const unique = [...new Set(roles)];
   const base = rolePermissions[unique[0]];
@@ -1534,6 +1539,7 @@ export function getRoleDisplayName(role: Role): string {
   const roleNames: Record<Role, string> = {
     ADMIN: "Administrator",
     HMS: "HMS-ansvarlig",
+    HMS_KOORDINATOR: "HMS-koordinator",
     LEDER: "Leder",
     HR: "HR",
     VERNEOMBUD: "Verneombud",
@@ -1552,6 +1558,8 @@ export function getRoleDescription(role: Role): string {
   const descriptions: Record<Role, string> = {
     ADMIN: "Full tilgang til alle funksjoner i bedriften",
     HMS: "Administrerer HMS-systemet og har full tilgang til HMS-relaterte funksjoner",
+    HMS_KOORDINATOR:
+      "Koordinerer det systematiske HMS-arbeidet (internkontrollforskriften § 5, AML § 3-1). Samme tilgang som HMS-ansvarlig.",
     LEDER: "Kan administrere sin avdeling og håndtere HMS-oppgaver",
     HR: "Administrerer personal, avdelinger og ansettelsesforhold. Ingen tilgang til HMS-kjerne (GDPR art. 5)",
     VERNEOMBUD: "Kan rapportere avvik, risikovurderinger og delta i HMS-arbeid",
@@ -1566,12 +1574,12 @@ export function getRoleDescription(role: Role): string {
 
 export function getInvitableRoles(actorRole: Role): Role[] {
   if (actorRole === "ADMIN") {
-    return ["ANSATT", "LEDER", "HMS", "HR", "VERNEOMBUD", "BHT", "REVISOR", "VARSLINGSANSVARLIG", "ADMIN"];
+    return ["ANSATT", "LEDER", "HMS", "HMS_KOORDINATOR", "HR", "VERNEOMBUD", "BHT", "REVISOR", "VARSLINGSANSVARLIG", "ADMIN"];
   }
   if (actorRole === "HR") {
     return ["ANSATT", "LEDER", "VERNEOMBUD"];
   }
-  if (actorRole === "HMS") {
+  if (actorRole === "HMS" || actorRole === "HMS_KOORDINATOR") {
     return ["ANSATT", "LEDER", "VERNEOMBUD"];
   }
   return [];

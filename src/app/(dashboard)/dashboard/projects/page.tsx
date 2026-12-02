@@ -9,6 +9,7 @@ import { getTranslations } from "next-intl/server";
 import { fetchProjects } from "@/server/queries/project.queries";
 import { ProjectsListContent } from "@/features/projects/components/projects-list-content";
 import { getPermissions } from "@/lib/permissions";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 
 export default async function ProjectsPage() {
   const t = await getTranslations("dashboardProjectsPage");
@@ -57,7 +58,7 @@ export default async function ProjectsPage() {
 
       <ProjectsListContent
         initialData={initialData}
-        accountingEnabled={tenant?.accountingProvider === "TRIPLETEX"}
+        accountingEnabled={isAccountingEnabled(tenant?.accountingProvider)}
         canInvoice={perms.canInvoiceProject}
       />
     </div>

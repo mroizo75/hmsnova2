@@ -13,6 +13,7 @@ import { hashWebhookSecret } from "@/lib/accounting/security";
 import { assertTripletexCompanyAvailable } from "@/lib/accounting/webhook-auth";
 import { getAuthContext, requirePermission } from "@/lib/server-authorization";
 import { getAccountingProvider, getTripletexAdapterForToken, isAccountingEnabled } from "@/lib/accounting/factory";
+import { isFikenOAuthConfigured } from "@/lib/accounting/fiken/env";
 import { enqueueAccountingJob, ensureDefaultKmProducts, ensureDefaultTimesheetActivities, pullAccountingMaster, refreshAccountingCatalogIfStale } from "@/lib/accounting/sync";
 import { activityIdForTimeType } from "@/lib/accounting/timesheet";
 import { filterProductsByAndQuery } from "@/lib/time/product-search";
@@ -72,6 +73,7 @@ export async function getAccountingSettings() {
     select: {
       accountingProvider: true,
       tripletexCompanyId: true,
+      fikenCompanySlug: true,
       tripletexActivityNormalId: true,
       tripletexActivityOt50Id: true,
       tripletexActivityOt100Id: true,
@@ -143,6 +145,7 @@ export async function getAccountingSettings() {
       projects,
       consumerConfigured: isTripletexConsumerConfigured(),
       applicationName: getTripletexApplicationName(),
+      fikenConfigured: isFikenOAuthConfigured(),
     },
   };
 }
@@ -180,6 +183,8 @@ export async function connectTripletex(employeeToken: string) {
         accountingProvider: "TRIPLETEX",
         tripletexEmployeeToken: encrypted,
         tripletexCompanyId: who.companyId,
+        fikenRefreshToken: null,
+        fikenCompanySlug: null,
         accountingWebhookSecret: webhookSecret,
         timeRegistrationEnabled: true,
       },
@@ -256,6 +261,8 @@ export async function disconnectTripletex() {
         accountingProvider: "NONE",
         tripletexEmployeeToken: null,
         tripletexCompanyId: null,
+        fikenRefreshToken: null,
+        fikenCompanySlug: null,
         accountingWebhookSecret: null,
       },
     });
@@ -350,7 +357,7 @@ export async function activateTripletexEmployees() {
     const ctx = await requirePermission("canUpdateSettings");
     const provider = await getAccountingProvider(ctx.tenantId);
     if (!provider) {
-      return { success: false as const, error: "Tripletex er ikke koblet til" };
+      return { success: false as const, error: "Regnskapssystemet er ikke koblet til" };
     }
 
     const [txEmployees, members, actor] = await Promise.all([

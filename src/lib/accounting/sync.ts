@@ -2,6 +2,7 @@ import { prisma } from "@/lib/db";
 import type { OutboxAction } from "./outbox";
 import { ACCOUNTING_OUTBOX_MAX_ATTEMPTS, shouldMarkSyncError } from "./outbox";
 import { getAccountingProvider, isAccountingEnabled } from "./factory";
+import { AccountingCapabilityError } from "./provider";
 import type { AccountingProvider } from "./provider";
 import { activityIdForTimeType, pickDefaultTimesheetActivities } from "./timesheet";
 import { canEnqueueTimesheetSync } from "@/lib/time/approval";
@@ -632,6 +633,7 @@ async function dispatchJob(
     const created = await provider.createProject({
       name: project.name,
       startDate,
+      number: project.code,
       customerExternalId: String(data.customerExternalId ?? project.externalCustomerId ?? "") || null,
       parentExternalId,
       contactExternalId: project.contactExternalId,
@@ -693,10 +695,10 @@ async function dispatchJob(
     });
     if (!entry) return;
     if (!entry.project.externalProjectId) {
-      throw new Error("Prosjektet er ikke synket til Tripletex ennå");
+      throw new Error("Prosjektet er ikke synket til regnskapssystemet ennå");
     }
     if (!canEnqueueTimesheetSync(entry.approvalStatus)) {
-      throw new Error("Timer må godkjennes før Tripletex-synk");
+      throw new Error("Timer må godkjennes før de sendes til regnskap");
     }
     const membership = entry.user.tenants.find((t) => t.tenantId === tenantId);
     const employeeExternalId = await resolveAndPersistEmployeeId({
@@ -708,7 +710,7 @@ async function dispatchJob(
       provider,
     });
     if (!employeeExternalId) {
-      throw new Error("Ansatt er ikke koblet til Tripletex-bruker");
+      throw new Error("Ansatt er ikke koblet til regnskapsbruker");
     }
     const mapping = await ensureDefaultTimesheetActivities(tenantId, provider);
     const salary = await ensureDefaultSalaryTypes(tenantId);
@@ -753,7 +755,7 @@ async function dispatchJob(
       include: { project: true },
     });
     if (!line?.project.externalProjectId || !line.project.externalCustomerId) {
-      throw new Error("Prosjekt mangler Tripletex-kunde eller prosjekt-ID for varelinje");
+      throw new Error("Prosjekt mangler kunde eller prosjekt-ID for varelinje");
     }
     let productExternalId = line.productExternalId;
     let productName = line.productName;
@@ -802,42 +804,46 @@ async function dispatchJob(
     });
     let travelExternalId = line.travelExternalId;
     if (line.kind === "KM" && line.isPrivateCar && !travelExternalId) {
-      if (!line.fromAddress || !line.toAddress) {
-        throw new Error("Kjøring med privat servicebil krever fra- og til-adresse");
-      }
-      const user = await prisma.user.findUnique({
-        where: { id: line.userId },
-        include: { tenants: true },
-      });
-      const membership = user?.tenants.find((row) => row.tenantId === tenantId);
-      const employeeExternalId = await resolveAndPersistEmployeeId({
-        tenantId,
-        membershipId: membership?.id,
-        mappedId: membership?.externalEmployeeId,
-        email: user?.email,
-        employeeNumber: membership?.employeeNumber,
-        provider,
-      });
-      if (!employeeExternalId) throw new Error("Ansatt er ikke koblet til Tripletex-bruker");
-      const tenantRate = await prisma.tenant.findUnique({
-        where: { id: tenantId },
-        select: { tripletexMileageRateTypeId: true },
-      });
-      const travel = await provider.createMileageAllowance({
-        employeeExternalId,
-        projectExternalId: line.project.externalProjectId,
-        date: orderDate,
-        km: line.quantity,
-        fromAddress: line.fromAddress,
-        toAddress: line.toAddress,
-        rateTypeExternalId: tenantRate?.tripletexMileageRateTypeId,
-      });
-      travelExternalId = travel.externalId;
-      if (!tenantRate?.tripletexMileageRateTypeId) {
-        await prisma.tenant.update({
-          where: { id: tenantId },
-          data: { tripletexMileageRateTypeId: travel.rateTypeExternalId },
+      try {
+        if (!line.fromAddress || !line.toAddress) {
+          throw new Error("Kjøring med privat servicebil krever fra- og til-adresse");
+        }
+        const user = await prisma.user.findUnique({
+          where: { id: line.userId },
+          include: { tenants: true },
         });
+        const membership = user?.tenants.find((row) => row.tenantId === tenantId);
+        const employeeExternalId = await resolveAndPersistEmployeeId({
+          tenantId,
+          membershipId: membership?.id,
+          mappedId: membership?.externalEmployeeId,
+          email: user?.email,
+          employeeNumber: membership?.employeeNumber,
+          provider,
+        });
+        if (!employeeExternalId) throw new Error("Ansatt er ikke koblet til regnskapsbruker");
+        const tenantRate = await prisma.tenant.findUnique({
+          where: { id: tenantId },
+          select: { tripletexMileageRateTypeId: true },
+        });
+        const travel = await provider.createMileageAllowance({
+          employeeExternalId,
+          projectExternalId: line.project.externalProjectId,
+          date: orderDate,
+          km: line.quantity,
+          fromAddress: line.fromAddress,
+          toAddress: line.toAddress,
+          rateTypeExternalId: tenantRate?.tripletexMileageRateTypeId,
+        });
+        travelExternalId = travel.externalId;
+        if (!tenantRate?.tripletexMileageRateTypeId) {
+          await prisma.tenant.update({
+            where: { id: tenantId },
+            data: { tripletexMileageRateTypeId: travel.rateTypeExternalId },
+          });
+        }
+      } catch (error: unknown) {
+        if (!(error instanceof AccountingCapabilityError)) throw error;
       }
     }
     await prisma.projectUsageLine.update({
@@ -886,7 +892,7 @@ async function dispatchJob(
           })
         : null);
     if (!project?.externalProjectId) {
-      throw new Error("Fraværsprosjekt er ikke synket til Tripletex");
+      throw new Error("Fraværsprosjekt er ikke synket til regnskapssystemet");
     }
     const membership = absence.user.tenants.find((t) => t.tenantId === tenantId);
     const employeeExternalId = await resolveAndPersistEmployeeId({
@@ -898,7 +904,7 @@ async function dispatchJob(
       provider,
     });
     if (!employeeExternalId) {
-      throw new Error("Ansatt er ikke koblet til Tripletex-bruker");
+      throw new Error("Ansatt er ikke koblet til regnskapsbruker");
     }
     const mapping = await ensureDefaultTimesheetActivities(tenantId, provider);
     const activityId = mapping.normal;

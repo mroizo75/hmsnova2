@@ -21,6 +21,11 @@ import { mapAiSeverityToValues, mapAiCategoryToRiskCategory, normalizeAiMeasures
 import { z } from "zod";
 import { getPermissions } from "@/lib/permissions";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
+import {
+  AI_RISK_MEASURE_STATUS,
+  RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  riskAssessmentMeasureDueAt,
+} from "@/features/measures/schemas/measure.schema";
 
 const sanitizeString = (value?: string | null) => {
   if (!value) return null;
@@ -659,8 +664,7 @@ export async function addRiskAssessmentItem(input: z.input<typeof addRiskAssessm
       });
 
       if (normalizedMeasures.length > 0) {
-        const dueAt = new Date();
-        dueAt.setDate(dueAt.getDate() + 30);
+        const dueAt = riskAssessmentMeasureDueAt();
         await tx.measure.createMany({
           data: normalizedMeasures.map((measureTitle) => ({
             tenantId: input.tenantId,
@@ -670,9 +674,9 @@ export async function addRiskAssessmentItem(input: z.input<typeof addRiskAssessm
             dueAt,
             responsibleId: validatedInput.ownerId,
             category: "MITIGATION",
-              followUpFrequency: "ANNUAL",
-              status: "IN_PROGRESS",
-            })),
+            followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
+            status: AI_RISK_MEASURE_STATUS,
+          })),
         });
       }
 
@@ -910,7 +914,7 @@ export async function applyAiRiskSuggestions(input: {
     const ownerCandidate = await prisma.userTenant.findFirst({
       where: {
         tenantId,
-        role: { in: ["ADMIN", "HMS", "LEDER"] },
+        role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] },
       },
       orderBy: { createdAt: "asc" },
       select: { userId: true },
@@ -977,8 +981,7 @@ export async function applyAiRiskSuggestions(input: {
         });
 
         if (suggestedMeasures.length > 0) {
-          const dueAt = new Date();
-          dueAt.setDate(dueAt.getDate() + 30);
+          const dueAt = riskAssessmentMeasureDueAt();
           await tx.measure.createMany({
             data: suggestedMeasures.map((measureTitle) => ({
               tenantId,
@@ -988,8 +991,8 @@ export async function applyAiRiskSuggestions(input: {
               dueAt,
               responsibleId: ownerCandidate.userId,
               category: "MITIGATION",
-              followUpFrequency: "ANNUAL",
-              status: "IN_PROGRESS",
+              followUpFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
+              status: AI_RISK_MEASURE_STATUS,
             })),
           });
         }

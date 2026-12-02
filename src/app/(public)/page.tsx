@@ -24,6 +24,9 @@ const display = Bricolage_Grotesque({
   subsets: ["latin"],
   weight: ["700", "800"],
   variable: "--font-display",
+  display: "swap",
+  preload: true,
+  adjustFontFallback: true,
 });
 
 const h2 =
@@ -144,7 +147,7 @@ export default function HomePage() {
                 }
               />
             </div>
-            <p className="mt-5 text-sm text-[#101C18]/60">
+            <p className="mt-5 text-sm text-[#34403A]">
               <span className="font-semibold text-[#101C18]">300 kr/mnd</span> eks. mva · Ubegrenset antall brukere · Ingen oppstartskostnad
             </p>
           </div>
@@ -229,7 +232,7 @@ export default function HomePage() {
                 <span className="lg:hidden">Fire steg. Så er systemet i bruk.</span>
                 <span className="hidden lg:inline">Fire steg. Så er HMS-systemet i bruk.</span>
               </h2>
-              <p className="max-w-md text-white/70">
+              <p className="max-w-md text-white">
                 De fleste er ferdige på 1–2 timer. Veiviseren tar deg gjennom alt – du trenger ingen HMS-rådgiver.
               </p>
             </div>
@@ -265,7 +268,7 @@ export default function HomePage() {
               <p className="font-semibold">Risikovurdering · Verksted</p>
               <span className="rounded-full bg-[#E7F6EE] px-2.5 py-1 text-xs font-medium text-[#0B6E4F]">4 forslag fra AI</span>
             </div>
-            <div className="mt-4 hidden grid-cols-[1.1fr_0.6fr_1.4fr_auto] gap-3 px-2 text-xs font-semibold uppercase tracking-wide text-[#101C18]/40 sm:grid">
+            <div className="mt-4 hidden grid-cols-[1.1fr_0.6fr_1.4fr_auto] gap-3 px-2 text-xs font-semibold uppercase tracking-wide text-[#34403A] sm:grid">
               <span>Fare</span>
               <span>Risiko</span>
               <span>Foreslått tiltak</span>
@@ -288,24 +291,24 @@ export default function HomePage() {
 
         <section className="container mx-auto grid items-center gap-10 px-4 pb-20 lg:grid-cols-[1.15fr_0.85fr]">
           <div className="rounded-[24px] bg-white p-4 sm:p-8">
-            <p className="text-center text-xs text-[#101C18]/40">Eksempel</p>
+            <p className="text-center text-xs text-[#34403A]">Eksempel</p>
             <div className="mt-4 lg:hidden">
               <div className="flex items-center justify-between gap-3 rounded-md bg-[#2b6f7e] px-3 py-2 text-white shadow-sm">
                 <p className="text-sm font-semibold leading-tight">Daglig leder</p>
-                <p className="text-xs text-white/80">Kari Nordmann</p>
+                <p className="text-xs text-white">Kari Nordmann</p>
               </div>
               <ul className="home-org-mobile">
                 {ORG_UNITS.map((unit) => (
                   <li key={unit.title}>
                     <div className="flex items-center justify-between gap-3 rounded-md bg-[#1e3a5f] px-3 py-2 text-white shadow-sm">
                       <div>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Avdeling</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Avdeling</p>
                         <p className="text-sm font-semibold leading-tight">{unit.title}</p>
                       </div>
                     </div>
                     <ul className="home-org-people">
                       <li className="flex items-center justify-between gap-3 rounded-md bg-[#2b6f7e] px-3 py-1.5 text-white">
-                        <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Leder</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Leder</p>
                         <p className="text-sm font-semibold">{unit.leader}</p>
                       </li>
                       {unit.people.map((name) => (
@@ -319,7 +322,7 @@ export default function HomePage() {
                 ))}
                 <li>
                   <div className="flex items-center justify-between gap-3 rounded-md bg-[#9a3412] px-3 py-2 text-white shadow-sm">
-                    <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Verneombud</p>
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Verneombud</p>
                     <p className="text-sm font-semibold">Emma V.</p>
                   </div>
                 </li>
@@ -328,7 +331,7 @@ export default function HomePage() {
             <div className="mt-4 hidden flex-col items-center lg:flex">
               <div className="rounded-[14px] bg-[#2b6f7e] px-5 py-3 text-center text-white shadow-md">
                 <p className="text-[15px] font-bold leading-tight">Daglig leder</p>
-                <p className="mt-0.5 text-xs text-white/80">Kari Nordmann</p>
+                <p className="mt-0.5 text-xs text-white">Kari Nordmann</p>
               </div>
               <div className="h-[22px] w-0.5 bg-[#94a3b8]" />
               <div className="h-0.5 w-[78%] bg-[#94a3b8]" />
@@ -337,12 +340,12 @@ export default function HomePage() {
                   <div key={unit.title} className="flex flex-col items-center">
                     <div className="h-5 w-0.5 bg-[#94a3b8]" />
                     <div className="w-full rounded-[14px] bg-[#1e3a5f] px-3 py-2.5 text-center text-white shadow-md">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Avdeling</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Avdeling</p>
                       <p className="text-sm font-bold">{unit.title}</p>
                     </div>
                     <div className="h-3.5 w-0.5 bg-[#94a3b8]" />
                     <div className="w-full rounded-[14px] bg-[#2b6f7e] px-3 py-2 text-center text-white shadow-md">
-                      <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Leder</p>
+                      <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Leder</p>
                       <p className="text-sm font-bold">{unit.leader}</p>
                     </div>
                     <div className="h-3.5 w-0.5 bg-[#94a3b8]" />
@@ -364,7 +367,7 @@ export default function HomePage() {
                 ))}
               </div>
               <div className="mt-5 rounded-[14px] bg-[#9a3412] px-4 py-2 text-center text-white shadow-md">
-                <p className="text-[10px] font-semibold uppercase tracking-wide text-white/70">Verneombud</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wide text-white">Verneombud</p>
                 <p className="text-sm font-bold">Emma V.</p>
               </div>
             </div>
@@ -428,11 +431,17 @@ export default function HomePage() {
                   <span className="text-sm font-semibold text-[#0B6E4F]">{featureCount(card.id)}</span>
                 </div>
                 <div className="mt-4 flex flex-wrap gap-2">
-                  {card.chips.map((chip) => (
-                    <span key={chip} className="rounded-full bg-[#F6F5F1] px-2.5 py-1 text-xs">
-                      {chip}
-                    </span>
-                  ))}
+                  {card.chips.map((chip) =>
+                    chip === "Digital HMS-tavle" ? (
+                      <Link key={chip} href="/digital-hms-tavle" className="rounded-full bg-[#F6F5F1] px-2.5 py-1 text-xs font-medium text-[#0B6E4F]">
+                        {chip}
+                      </Link>
+                    ) : (
+                      <span key={chip} className="rounded-full bg-[#F6F5F1] px-2.5 py-1 text-xs">
+                        {chip}
+                      </span>
+                    ),
+                  )}
                 </div>
               </article>
             ))}
@@ -440,14 +449,14 @@ export default function HomePage() {
               <p className="text-2xl font-semibold leading-snug">
                 Spar 10+ timer i uka med påminnelser, struktur og rapporter med ett klikk.
               </p>
-              <Link href="/funksjoner" className="mt-6 text-sm font-medium text-[#8FE0BF]">
+              <Link href="/funksjoner" className="mt-6 text-sm font-medium text-white underline underline-offset-4">
                 Se hele funksjonslisten
               </Link>
             </article>
           </div>
         </section>
 
-        <section className="container mx-auto grid gap-4 px-4 pb-20 md:grid-cols-2">
+        <section className="container mx-auto grid gap-4 px-4 pb-20 md:grid-cols-2 xl:grid-cols-3">
           <article className="rounded-3xl bg-white p-7">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">Integrasjoner</p>
             <h2 className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">
@@ -458,6 +467,18 @@ export default function HomePage() {
             </p>
             <Link href="/integrasjoner" className="mt-5 inline-block text-sm font-semibold text-[#0B6E4F]">
               Se integrasjonene
+            </Link>
+          </article>
+          <article className="rounded-3xl bg-white p-7">
+            <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">HMS-tavle</p>
+            <h2 className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">
+              Tavle på plassen.
+            </h2>
+            <p className="mt-4 leading-relaxed text-[#101C18]/70">
+              HMS-plan, mannskapsliste og avvik for byggherre, industri og verksted. Kan brukes alene, eller sammen med HMS-systemet.
+            </p>
+            <Link href="/digital-hms-tavle" className="mt-5 inline-block text-sm font-semibold text-[#0B6E4F]">
+              Se HMS-tavlen
             </Link>
           </article>
           <article className="rounded-3xl bg-white p-7">
@@ -505,7 +526,7 @@ export default function HomePage() {
                   Registrer bedrift
                 </button>
               </RegisterDialog>
-              <p className="mt-2 text-center text-sm text-white/75">Klar til bruk på 1–2 timer</p>
+              <p className="mt-2 text-center text-sm text-white">Klar til bruk på 1–2 timer</p>
             </div>
           </div>
         </section>

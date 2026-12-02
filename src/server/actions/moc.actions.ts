@@ -82,8 +82,8 @@ async function getMocApproverIds(
 ): Promise<string[]> {
   const roles: Role[] =
     classification === "MINOR"
-      ? [Role.ADMIN, Role.HMS, Role.LEDER]
-      : [Role.ADMIN, Role.HMS, Role.LEDER, Role.VERNEOMBUD];
+      ? [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR, Role.LEDER]
+      : [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR, Role.LEDER, Role.VERNEOMBUD];
   const members = await prisma.userTenant.findMany({
     where: { tenantId, role: { in: roles } },
     select: { userId: true },

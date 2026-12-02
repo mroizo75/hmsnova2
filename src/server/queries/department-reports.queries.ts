@@ -5,6 +5,7 @@ import { getAuthContext } from "@/lib/server-authorization";
 import { leaderDepartmentIds } from "@/server/queries/department.queries";
 import { VO_HIDDEN_INCIDENT_TYPES, isQualityOnlyIncident } from "@/lib/incident-visibility";
 import type { IncidentType } from "@prisma/client";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 export type DepartmentReport = {
   id: string;
@@ -91,7 +92,7 @@ export async function fetchDepartmentReports(): Promise<DepartmentReport[]> {
     const deptIncidents = incidents.filter((incident) => {
       if (!memberIds.has(incident.reportedBy)) return false;
       if (auth.role === "VERNEOMBUD") return false;
-      if (auth.role === "HMS" && hidePersonnel) {
+      if (isHmsOperationalRole(auth.role) && hidePersonnel) {
         return !isQualityOnlyIncident(incident.type as IncidentType, incident.subcategoryKeys);
       }
       if (VO_HIDDEN_INCIDENT_TYPES.includes(incident.type as IncidentType) && auth.role === "HR") {

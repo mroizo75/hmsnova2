@@ -9,6 +9,26 @@ export function canCorrectSubmittedSja(status: string): boolean {
   return status === "DRAFT" || status === "ACTIVE";
 }
 
+export type SjaListStatusFilter = "draft" | "active" | "completed" | "cancelled";
+
+export function parseSjaListStatusFilter(value: string | undefined): SjaListStatusFilter | undefined {
+  if (value === "draft" || value === "active" || value === "completed" || value === "cancelled") {
+    return value;
+  }
+  return undefined;
+}
+
+export function matchesSjaListStatus(
+  analysis: { status: string },
+  filter: SjaListStatusFilter | undefined,
+): boolean {
+  if (!filter) return true;
+  if (filter === "draft") return analysis.status === "DRAFT";
+  if (filter === "active") return analysis.status === "ACTIVE";
+  if (filter === "completed") return analysis.status === "COMPLETED";
+  return analysis.status === "CANCELLED";
+}
+
 export function submittedSjaState(approvalRequired: boolean): {
   status: SjaStatus;
   conclusion: SjaConclusion;

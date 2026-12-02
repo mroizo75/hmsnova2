@@ -1,6 +1,7 @@
 import { AbilityBuilder, createMongoAbility, MongoAbility } from "@casl/ability";
 import { Role } from "@prisma/client";
 import { rolePermissions } from "@/lib/permissions";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 export type Actions = "manage" | "create" | "read" | "update" | "delete";
 export type Subjects =
@@ -56,7 +57,7 @@ export function defineAbilities(user: SessionUser): AppAbility {
     return build();
   }
 
-  if (user.role === "ADMIN" || user.role === "HMS") {
+  if (user.role === "ADMIN" || isHmsOperationalRole(user.role)) {
     can("manage", "all");
   } else {
     applyDomainPermissions(perms, can);

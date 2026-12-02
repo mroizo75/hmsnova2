@@ -40,6 +40,7 @@ type Employee = {
 interface TripletexIntegrationProps {
   isAdmin: boolean;
   connected: boolean;
+  systemName?: string;
   consumerConfigured?: boolean;
   applicationName?: string;
   companyId?: string | null;
@@ -70,6 +71,7 @@ interface TripletexIntegrationProps {
 export function TripletexIntegration({
   isAdmin,
   connected,
+  systemName = "Tripletex",
   consumerConfigured = false,
   applicationName = "HMS Nova",
   companyId,
@@ -117,7 +119,7 @@ export function TripletexIntegration({
       toast({ title: "Kunne ikke koble til", description: res.error, variant: "destructive" });
       return;
     }
-    toast({ title: "Koblet til Tripletex", description: res.data.companyName ?? res.data.companyId });
+    toast({ title: `Koblet til ${systemName}`, description: res.data.companyName ?? res.data.companyId });
     setToken("");
     await reloadSettings();
     setLoading(false);
@@ -131,7 +133,7 @@ export function TripletexIntegration({
       toast({ title: "Feil", description: res.error, variant: "destructive" });
       return;
     }
-    toast({ title: "Frakoblet Tripletex" });
+    toast({ title: `Frakoblet ${systemName}` });
     await reloadSettings();
     setLoading(false);
   }
@@ -155,12 +157,12 @@ export function TripletexIntegration({
           <div>
             <CardTitle className="flex items-center gap-2">
               <Link2 className="h-5 w-5" />
-              Tripletex
+              {systemName}
             </CardTitle>
             <CardDescription>
-              Kommersiell integrasjon «{applicationName}» mot Tripletex API 2.0.
-              Administrator limer inn virksomhetens employee token. Tokenet lagres kryptert
-              og brukes bare for denne bedriften.
+              {systemName === "Fiken"
+                ? "Godkjente timer, prosjekt og varelinjer sendes til Fiken. Tilkoblingen bruker innlogging hos Fiken, og nøkkelen lagres kryptert for denne bedriften."
+                : `Kommersiell integrasjon «${applicationName}» mot Tripletex API 2.0. Administrator limer inn virksomhetens employee token. Tokenet lagres kryptert og brukes bare for denne bedriften.`}
             </CardDescription>
           </div>
           {connected ? (
@@ -181,7 +183,7 @@ export function TripletexIntegration({
           <div className="space-y-1">
             <p className="text-sm font-medium">Timeregistrering synlig for ansatte</p>
             <p className="text-xs text-muted-foreground">
-              Av når bedriften skal prøve Tripletex først. Administrator og leder kan fortsatt føre og
+              Av når bedriften skal prøve {systemName} først. Administrator og leder kan fortsatt føre og
               godkjenne timer. Skru på når ansattrollen skal se timeregistrering.
             </p>
           </div>
@@ -202,7 +204,7 @@ export function TripletexIntegration({
             }}
           />
         </div>
-        {!connected && (
+        {!connected && systemName !== "Fiken" && (
           <div className="space-y-3">
             {consumerConfigured ? (
               <p className="text-sm text-muted-foreground">
@@ -269,7 +271,8 @@ export function TripletexIntegration({
 
             <p className="text-sm font-medium">Hvordan timer og kjøring skal føres</p>
             <p className="text-xs text-muted-foreground">
-              Velg hvilke aktiviteter og produkter i Tripletex som skal brukes. Dette styrer faktura og lønn.
+              Velg hvilke aktiviteter og produkter i {systemName} som skal brukes. Dette styrer faktura
+              {systemName === "Fiken" ? ". Lønn føres ikke fra Fiken." : " og lønn."}
             </p>
             <div className="grid gap-3 sm:grid-cols-2">
               <SelectField
@@ -308,6 +311,8 @@ export function TripletexIntegration({
                 onChange={(v) => setMapState((s) => ({ ...s, productMachineHoursId: v || null }))}
                 options={products.map((p) => ({ value: p.externalId, label: p.name }))}
               />
+              {systemName !== "Fiken" ? (
+                <>
               <SelectField
                 label="Timeart ordinær tid"
                 value={mapState.salaryNormalId ?? ""}
@@ -337,6 +342,8 @@ export function TripletexIntegration({
                     label: p.name,
                   }))}
               />
+                </>
+              ) : null}
               <SelectField
                 label="Fraværsprosjekt (uten helsedata)"
                 value={mapState.absenceProjectId ?? ""}
@@ -387,7 +394,7 @@ export function TripletexIntegration({
             </Button>
 
             <div className="space-y-2">
-              <h3 className="text-sm font-medium">Ansatte i Tripletex</h3>
+              <h3 className="text-sm font-medium">Ansatte i {systemName}</h3>
               <p className="text-xs text-muted-foreground">
                 Henter navn, e-post og ansattnummer og sender invitasjon til dem som ikke finnes i HMS Nova.
                 Ansatte uten e-post blir stående.
@@ -412,7 +419,7 @@ export function TripletexIntegration({
                     res.data.remaining > 0 ? `${res.data.remaining} gjenstår` : "",
                   ].filter(Boolean);
                   toast({
-                    title: "Ansatte fra Tripletex",
+                    title: `Ansatte fra ${systemName}`,
                     description: res.data.errors[0]
                       ? `${parts.join(", ")}. ${res.data.errors[0]}`
                       : parts.join(", "),

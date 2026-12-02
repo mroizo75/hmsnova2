@@ -1817,7 +1817,7 @@ export const helpContent: Record<string, HelpContent> = {
           {
             title: "2. Fyll ut og importer",
             description:
-              "Bruk Excel (.xlsx) eller CSV. Gyldige roller: ANSATT, LEDER, HMS, VERNEOMBUD, BHT, REVISOR, ADMIN. Invitasjon med innloggingsinfo sendes på e-post med en gang.",
+              "Bruk Excel (.xlsx) eller CSV. Gyldige roller: ANSATT, LEDER, HMS, HMS_KOORDINATOR, VERNEOMBUD, BHT, REVISOR, ADMIN. Invitasjon med innloggingsinfo sendes på e-post med en gang.",
           },
         ],
       },

@@ -57,6 +57,7 @@ export async function provisionIndustryPackage(
         industry: true,
         subIndustry: true,
         simpleMenuItems: true,
+        aiEnabled: true,
       },
     });
 
@@ -79,7 +80,7 @@ export async function provisionIndustryPackage(
     const ownerCandidate = await prisma.userTenant.findFirst({
       where: {
         tenantId,
-        role: { in: ["ADMIN", "HMS", "LEDER"] },
+        role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] },
       },
       orderBy: { createdAt: "asc" },
       select: { userId: true },
@@ -114,6 +115,8 @@ export async function provisionIndustryPackage(
     );
 
     await prisma.$transaction(async (tx) => {
+      // AI-tillegg: risikovurderingen kommer fra AI-forslag, ikke bransjemalen.
+      if (!tenant.aiEnabled) {
       let assessment = await tx.riskAssessment.findFirst({
         where: {
           tenantId,
@@ -168,6 +171,7 @@ export async function provisionIndustryPackage(
             },
           });
         }
+      }
       }
 
       if (packageConfig.industry === "elektro") {

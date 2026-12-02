@@ -1270,7 +1270,7 @@ export async function submitForApproval(
 
     AuditLog.log(version.handbook.tenantId, session.user.id, "HANDBOOK_SUBMITTED_FOR_APPROVAL", "HandbookVersion", versionId, { version: version.version }).catch(() => {});
 
-    notifyUsersByRoles(version.handbook.tenantId, ["ADMIN", "HMS"], {
+    notifyUsersByRoles(version.handbook.tenantId, ["ADMIN", "HMS", "HMS_KOORDINATOR"], {
       type: "HANDBOOK_APPROVAL_REQUESTED",
       title: "HMS Håndbok krever godkjenning",
       message: `Versjon ${version.version} er sendt til godkjenning`,
@@ -1342,7 +1342,7 @@ export async function approveVersion(
 
     AuditLog.log(version.handbook.tenantId, session.user.id, "HANDBOOK_VERSION_APPROVED", "HandbookVersion", versionId, { version: version.version }).catch(() => {});
 
-    notifyUsersByRoles(version.handbook.tenantId, ["EMPLOYEE", "VERNEOMBUD", "HMS", "ADMIN"], {
+    notifyUsersByRoles(version.handbook.tenantId, ["EMPLOYEE", "VERNEOMBUD", "HMS", "HMS_KOORDINATOR", "ADMIN"], {
       type: "HANDBOOK_NEW_VERSION",
       title: "Ny HMS Håndbok-versjon publisert",
       message: `Versjon ${version.version} er godkjent – vennligst les og signer`,

@@ -268,6 +268,7 @@ export async function GET(
     generatedBy: session.user.name ?? session.user.email ?? "Ukjent",
     generatedAt: now,
     legalReference: "AML § 5-2, IK-HMS § 5, ISO 9001 kap. 10.2",
+    documentId: incident.avviksnummer ?? id,
     sections,
   });
 

@@ -4,7 +4,14 @@ import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getRequiredTenantContext } from "@/lib/tenant-context";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
-import { createMeasureSchema, updateMeasureSchema, completeMeasureSchema } from "@/features/measures/schemas/measure.schema";
+import {
+  AI_RISK_MEASURE_STATUS,
+  completeMeasureSchema,
+  createMeasureSchema,
+  resolveMeasureFollowUp,
+  riskAssessmentMeasureDueAt,
+  updateMeasureSchema,
+} from "@/features/measures/schemas/measure.schema";
 import { resolveIncidentStage } from "@/lib/incident-stage";
 import { notifyTaskAssigned } from "@/lib/task-assignment-notice";
 import { IncidentStage } from "@prisma/client";
@@ -114,14 +121,25 @@ export async function getMeasuresByRisk(riskId: string) {
 export async function createMeasure(input: any) {
   try {
     const { user, tenantId } = await getSessionContext();
+    const linkedToRisk = Boolean(input.riskId);
+    const followUpFrequency = resolveMeasureFollowUp(input.followUpFrequency, linkedToRisk);
+    const noFurtherFollowUp = followUpFrequency === null;
     const normalizedInput = {
       ...input,
       tenantId,
-      dueAt: new Date(input.dueAt),
+      dueAt: linkedToRisk ? riskAssessmentMeasureDueAt() : new Date(input.dueAt),
+      status: linkedToRisk ? AI_RISK_MEASURE_STATUS : noFurtherFollowUp ? "DONE" : input.status,
+      followUpFrequency,
       costEstimate: parseOptionalNumber(input.costEstimate),
       benefitEstimate: parseOptionalNumber(input.benefitEstimate),
     };
     const validated = createMeasureSchema.parse(normalizedInput);
+    if (validated.followUpFrequency === null && (validated.description?.trim().length ?? 0) < 10) {
+      return {
+        success: false,
+        error: "Beskriv hva som er gjort når tiltaket ikke skal følges opp videre.",
+      };
+    }
     if (validated.projectId) {
       const project = await prisma.project.findFirst({
         where: {
@@ -150,6 +168,7 @@ export async function createMeasure(input: any) {
         status: validated.status,
         category: validated.category,
         followUpFrequency: validated.followUpFrequency,
+        completedAt: validated.followUpFrequency === null ? new Date() : undefined,
         costEstimate: validated.costEstimate,
         benefitEstimate: validated.benefitEstimate,
       },
@@ -206,7 +225,7 @@ export async function createMeasure(input: any) {
     }
     triggerRealtimeEvent(tenantId, "measure-updated", { id: measure.id });
 
-    if (validated.responsibleId) {
+    if (validated.responsibleId && validated.status !== "DONE") {
       const due = validated.dueAt.toLocaleDateString("nb-NO");
       await notifyTaskAssigned({
         tenantId,
@@ -236,6 +255,10 @@ export async function updateMeasure(input: any) {
       costEstimate: parseOptionalNumber(input.costEstimate),
       benefitEstimate: parseOptionalNumber(input.benefitEstimate),
       completedAt: input.completedAt ? new Date(input.completedAt) : undefined,
+      followUpFrequency:
+        input.followUpFrequency === undefined
+          ? undefined
+          : resolveMeasureFollowUp(input.followUpFrequency, false),
     };
     const validated = updateMeasureSchema.parse(normalizedInput);
 
@@ -256,12 +279,28 @@ export async function updateMeasure(input: any) {
       updatedAt: new Date(),
     };
 
+    if (existingMeasure.riskId && validated.followUpFrequency === null) {
+      data.followUpFrequency = "ANNUAL";
+    }
+
     if (validated.status === "DONE") {
       data.completedAt = validated.completedAt ?? new Date();
     } else if (validated.status) {
       data.completedAt = null;
       data.effectiveness = "NOT_EVALUATED";
       data.effectivenessNote = null;
+    }
+
+    if (data.followUpFrequency === null) {
+      const note = String(validated.description ?? existingMeasure.description ?? "").trim();
+      if (note.length < 10) {
+        return {
+          success: false,
+          error: "Beskriv hva som er gjort når tiltaket ikke skal følges opp videre.",
+        };
+      }
+      data.status = "DONE";
+      data.completedAt = data.completedAt ?? new Date();
     }
 
     const measure = await prisma.measure.update({

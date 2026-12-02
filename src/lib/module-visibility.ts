@@ -220,6 +220,8 @@ export function canRoleAccessModule(
 ): boolean {
   if (role === "ADMIN") return true;
   if (module === "whistleblowing" && role === "VARSLINGSANSVARLIG") return true;
+  // HMS-koordinator følger HMS-ansvarlig i modulmatrisen (IK-HMS § 5).
+  if (role === "HMS_KOORDINATOR") return canRoleAccessModule(config, module, "HMS");
   return getVisibleRolesForModule(config, module).includes(role);
 }
 

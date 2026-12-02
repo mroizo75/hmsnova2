@@ -10,6 +10,7 @@ import {
   generateTimeRegistrationExcel,
   generateTimeRegistrationPdf,
 } from "@/lib/time-registration-report-generator";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 
 export async function GET(request: NextRequest) {
   try {
@@ -160,7 +161,7 @@ export async function GET(request: NextRequest) {
         overtime40Multiplier: tenant.overtime40Multiplier ?? 1.4,
         overtime50Multiplier: tenant.overtime50Multiplier ?? 1.5,
         overtime100Multiplier: tenant.overtime100Multiplier ?? 2,
-        payrollInTripletex: tenant.accountingProvider === "TRIPLETEX",
+        payrollInTripletex: isAccountingEnabled(tenant.accountingProvider),
       },
     };
 

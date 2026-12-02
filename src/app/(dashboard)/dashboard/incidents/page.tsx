@@ -10,15 +10,20 @@ import { PageHelpDialog } from "@/components/dashboard/page-help-dialog";
 import { helpContent } from "@/lib/help-content";
 import { getTranslations } from "next-intl/server";
 import { fetchIncidents } from "@/server/queries/incident.queries";
+import {
+  parseIncidentCategoryFilter,
+  parseIncidentStatusFilter,
+} from "@/lib/follow-up-filters";
 
 export default async function IncidentsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ kilde?: string; oppdrag?: string; status?: string }>;
+  searchParams: Promise<{ kilde?: string; oppdrag?: string; status?: string; kategori?: string }>;
 }) {
   const t = await getTranslations("dashboardIncidentsPage");
-  const { kilde, oppdrag, status } = await searchParams;
-  const openOnly = status === "open";
+  const { kilde, oppdrag, status, kategori } = await searchParams;
+  const statusFilter = parseIncidentStatusFilter(status);
+  const categoryFilter = parseIncidentCategoryFilter(kategori);
   const isIkMat = kilde === "ik-mat";
 
   const auth = await getAuthContext();
@@ -98,7 +103,8 @@ export default async function IncidentsPage({
         initialData={initialIncidents}
         kilde={kilde}
         assignmentId={oppdrag}
-        openOnly={openOnly}
+        statusFilter={statusFilter}
+        categoryFilter={categoryFilter}
       />
 
       <div className="rounded-lg bg-blue-50 border border-blue-200 p-6">

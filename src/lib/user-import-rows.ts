@@ -3,6 +3,7 @@ import { Role } from "@prisma/client";
 export const USER_IMPORT_ROLES: Role[] = [
   "ADMIN",
   "HMS",
+  "HMS_KOORDINATOR",
   "LEDER",
   "HR",
   "VERNEOMBUD",
@@ -21,6 +22,8 @@ const ROLE_ALIASES: Record<string, Role> = {
   leder: "LEDER",
   hms: "HMS",
   "hms-ansvarlig": "HMS",
+  "hms-koordinator": "HMS_KOORDINATOR",
+  hmskoordinator: "HMS_KOORDINATOR",
   verneombud: "VERNEOMBUD",
   ansatt: "ANSATT",
   bht: "BHT",

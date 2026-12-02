@@ -421,6 +421,8 @@ model Tenant {
   accountingProvider                 AccountingProviderType         @default(NONE)
   tripletexEmployeeToken             String?                        @db.Text // AES-256-GCM employee token
   tripletexCompanyId                 String?
+  fikenRefreshToken                  String?                        @db.Text // AES-256-GCM OAuth refresh token (kundens Fiken, ikke SaaS-faktura)
+  fikenCompanySlug                   String?                        @unique // companySlug i api.fiken.no for timeregistrering
   tripletexActivityNormalId          String?
   tripletexActivityOt50Id            String?
   tripletexActivityOt100Id           String?
@@ -1059,6 +1061,9 @@ model UserTenant {
 enum Role {
   ADMIN
   HMS
+  /// Koordinerer det systematiske HMS-arbeidet (internkontrollforskriften § 5, AML § 3-1).
+  /// Samme tilgang som HMS. Ikke verneombud (AML § 6-2) og ikke byggherrens koordinator.
+  HMS_KOORDINATOR
   LEDER
   HR
   VERNEOMBUD
@@ -1458,6 +1463,8 @@ model Risk {
   trend                RiskTrend            @default(STABLE)
   reviewedAt           DateTime?
   assessmentDate       DateTime? // vurderingsdato for dette punktet (i listen)
+  // ISO 14001:2015 kap. 6.1.2: miljøaspektet som er vurdert
+  environmentalAspectId String?
   createdBy            String?
   updatedBy            String?
   createdAt            DateTime             @default(now())
@@ -1465,6 +1472,7 @@ model Risk {
 
   tenant               Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   riskAssessment       RiskAssessment?           @relation(fields: [riskAssessmentId], references: [id], onDelete: SetNull)
+  environmentalAspect  EnvironmentalAspect?     @relation(fields: [environmentalAspectId], references: [id], onDelete: SetNull)
   measures             Measure[]
   owner                User                      @relation("RiskOwner", fields: [ownerId], references: [id])
   kpi                  Goal?                     @relation("RiskGoal", fields: [kpiId], references: [id])
@@ -1491,6 +1499,7 @@ model Risk {
   @@index([nextReviewDate])
   @@index([kpiId])
   @@index([inspectionTemplateId])
+  @@index([environmentalAspectId])
 }
 
 enum RiskStatus {
@@ -2057,6 +2066,7 @@ model EnvironmentalAspect {
   goal            Goal?                        @relation(fields: [goalId], references: [id], onDelete: SetNull)
   measurements    EnvironmentalMeasurement[]
   measures        Measure[]
+  risks           Risk[]
   mocLinks        MocEnvironmentalAspectLink[]
   wasteDeliveries HazardousWasteDelivery[]
 

@@ -122,7 +122,7 @@ export async function fetchHmsTavleDetail(id: string) {
   }
 
   const medlemmer = await prisma.userTenant.findMany({
-    where: { tenantId: auth.tenantId, role: { in: ["ADMIN", "HMS", "LEDER", "VERNEOMBUD"] } },
+    where: { tenantId: auth.tenantId, role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER", "VERNEOMBUD"] } },
     select: { userId: true, user: { select: { name: true, email: true } } },
     orderBy: { role: "asc" },
   });

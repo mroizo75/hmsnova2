@@ -136,7 +136,7 @@ async function sendSDSUpdateNotification(
   const hmsUsers = await prisma.userTenant.findMany({
     where: {
       tenantId,
-      role: { in: ["ADMIN", "HMS"] },
+      role: { in: ["ADMIN", "HMS", "HMS_KOORDINATOR"] },
     },
     include: { user: true },
   });

@@ -178,7 +178,7 @@ export async function createRuhReport(input: any) {
     });
 
     const visConfig = await getTenantModuleVisibility(tenantId);
-    const ruhNotifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS", "LEDER"]);
+    const ruhNotifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
     if (ruhNotifyRoles.length > 0) {
       const { notifyUsersByRoles } = await import("./notification.actions");
       await notifyUsersByRoles(tenantId, ruhNotifyRoles, {
@@ -284,7 +284,7 @@ export async function updateRuhReport(input: any) {
             UNDER_REVIEW: "Under behandling",
             COMPLETED: "Fullført",
           };
-          const notifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS", "LEDER"]);
+          const notifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
           await notifyUsersByRoles(tenantId, notifyRoles, {
             type: "INCIDENT_UPDATED",
             title: "RUH-rapport oppdatert",
@@ -299,7 +299,7 @@ export async function updateRuhReport(input: any) {
           if (updateData.suggestedActions !== undefined) changedLabels.push("foreslåtte tiltak");
           if (updateData.injuryOccurred !== undefined) changedLabels.push("skade oppstått");
 
-          const notifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS"]);
+          const notifyRoles = getNotifyRolesForModule(visConfig, "ruh", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
           await notifyUsersByRoles(tenantId, notifyRoles, {
             type: "INCIDENT_UPDATED",
             title: "Ny informasjon lagt til i RUH",

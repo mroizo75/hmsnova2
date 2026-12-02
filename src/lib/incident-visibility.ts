@@ -51,7 +51,7 @@ export function copyRolesForNewIncident(
   type: IncidentType | string,
   subcategoryKeysRaw?: string | null,
 ): Role[] {
-  const roles: Role[] = ["ADMIN", "HMS"];
+  const roles: Role[] = ["ADMIN", "HMS", "HMS_KOORDINATOR"];
   if (!isQualityOnlyIncident(type as IncidentType, subcategoryKeysRaw)) {
     roles.push("VERNEOMBUD");
   }
@@ -70,7 +70,7 @@ export function employeeOwnIncidentsWhere(tenantId: string, userId: string) {
   return { tenantId, reportedBy: userId };
 }
 
-const FULL_INCIDENT_ACCESS_ROLES = new Set<Role>(["ADMIN", "HMS", "HR", "BHT", "REVISOR"]);
+const FULL_INCIDENT_ACCESS_ROLES = new Set<Role>(["ADMIN", "HMS", "HMS_KOORDINATOR", "HR", "BHT", "REVISOR"]);
 
 /**
  * Virkeområde for verneombud.

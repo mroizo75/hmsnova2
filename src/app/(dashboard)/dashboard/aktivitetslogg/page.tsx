@@ -3,6 +3,7 @@ import { getAuthContext } from "@/lib/server-authorization";
 import { Activity } from "lucide-react";
 import { fetchAuditLogs } from "@/server/queries/audit-log.queries";
 import { AuditLogContent } from "@/features/audit-log/components/audit-log-content";
+import { isHmsOperationalRole } from "@/lib/rbac";
 
 export const metadata = { title: "Aktivitetslogg" };
 
@@ -11,7 +12,7 @@ export default async function AktivitetsloggPage() {
   if (!auth) redirect("/login");
 
   const isAdmin =
-    auth.role === "ADMIN" || auth.role === "HMS" || auth.role === "LEDER";
+    auth.role === "ADMIN" || isHmsOperationalRole(auth.role) || auth.role === "LEDER";
 
   if (!isAdmin) {
     redirect("/dashboard");

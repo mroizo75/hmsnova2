@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft, FolderOpen } from "lucide-react";
 import Link from "next/link";
 import { ProjectForm } from "@/features/projects/components/project-form";
+import { isAccountingEnabled } from "@/lib/accounting/factory";
 
 export default async function NewProjectPage() {
   const session = await getServerSession(authOptions);
@@ -46,7 +47,7 @@ export default async function NewProjectPage() {
     }),
   ]);
 
-  const accountingEnabled = tenant?.accountingProvider === "TRIPLETEX";
+  const accountingEnabled = isAccountingEnabled(tenant?.accountingProvider);
 
   return (
     <div className="space-y-6">

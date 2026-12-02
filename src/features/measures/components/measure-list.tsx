@@ -202,7 +202,9 @@ export function MeasureList({ measures, showSourceBadges, showPhotos = false }: 
                     </div>
                     <div>
                       <span className="text-muted-foreground">Oppfølging:</span>{" "}
-                      {frequencyLabels[measure.followUpFrequency || "ANNUAL"]}
+                      {measure.followUpFrequency
+                        ? frequencyLabels[measure.followUpFrequency]
+                        : "Ingen videre oppfølging"}
                     </div>
                     {measure.costEstimate && (
                       <div>

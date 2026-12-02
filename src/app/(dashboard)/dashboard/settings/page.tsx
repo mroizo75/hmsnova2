@@ -46,7 +46,7 @@ const SETTINGS_TABS = [
 export default async function SettingsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ consent?: string; tab?: string }>;
+  searchParams: Promise<{ consent?: string; tab?: string; fiken?: string; fikenError?: string }>;
 }) {
   const session = await getServerSession(authOptions);
   const t = await getTranslations("dashboardSettingsPage");
@@ -55,7 +55,7 @@ export default async function SettingsPage({
     redirect("/login");
   }
 
-  const { consent, tab } = await searchParams;
+  const { consent, tab, fiken, fikenError } = await searchParams;
   const consentResult = CONSENT_RESULTS.find((result) => result === consent) ?? null;
   const defaultTab = SETTINGS_TABS.find((value) => value === tab);
 
@@ -87,6 +87,7 @@ export default async function SettingsPage({
         adminConsentUrl={adminConsentUrl}
         consentResult={consentResult}
         defaultTab={defaultTab}
+        fikenNotice={fikenError || (fiken === "ok" ? "ok" : null)}
       />
     </div>
   );

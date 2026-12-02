@@ -114,7 +114,7 @@ export async function publishLawChange(input: {
     );
 
     for (const tenant of affected) {
-      await notifyUsersByRoles(tenant.id, [Role.ADMIN, Role.HMS], {
+      await notifyUsersByRoles(tenant.id, [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR], {
         type: "LAW_CHANGE_ALERT",
         title: "Regelverksendring som kan gjelde dere",
         message: `${change.title}. ${summary}`,

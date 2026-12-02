@@ -20,6 +20,7 @@ import { RiskTrainingRequirements } from "@/components/risk-training-requirement
 import { ResourceHistory } from "@/components/shared/resource-history";
 import { MocRelatedCard } from "@/features/moc/components/moc-related-card";
 import { AiRiskMeasureSuggestions } from "@/features/risks/components/ai-risk-measure-suggestions";
+import { RiskChemicalLinks } from "@/components/risk-chemical-links";
 
 type RiskDetailData = NonNullable<Awaited<ReturnType<typeof fetchRiskDetail>>>;
 
@@ -161,6 +162,36 @@ export function RiskDetailContent({
                 </Link>
               ))}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      <RiskChemicalLinks riskId={risk.id} links={risk.chemicalLinks ?? []} />
+
+      {(risk.kpi || risk.environmentalAspect || (risk.linkedIncidents?.length ?? 0) > 0) && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Miljø og mål</CardTitle>
+            <CardDescription>
+              Miljøaspekt, miljømål og miljøavvik som denne risikovurderingen bygger på.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {risk.environmentalAspect ? (
+              <Link href={`/dashboard/environment/${risk.environmentalAspect.id}`} className="block text-sm hover:underline">
+                Miljøaspekt: {risk.environmentalAspect.title}
+              </Link>
+            ) : null}
+            {risk.kpi ? (
+              <Link href={`/dashboard/goals/${risk.kpi.id}`} className="block text-sm hover:underline">
+                Mål: {risk.kpi.title}
+              </Link>
+            ) : null}
+            {risk.linkedIncidents?.map((incident: { id: string; title: string; avviksnummer: string | null }) => (
+              <Link key={incident.id} href={`/dashboard/incidents/${incident.id}`} className="block text-sm hover:underline">
+                Miljøavvik: {incident.avviksnummer ? `${incident.avviksnummer} · ` : ""}{incident.title}
+              </Link>
+            ))}
           </CardContent>
         </Card>
       )}

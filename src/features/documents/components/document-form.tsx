@@ -42,7 +42,7 @@ interface DocumentFormProps {
 }
 
 const documentKinds = DISTRIBUTABLE_DOCUMENT_KINDS;
-const userRoles = ["ADMIN", "HMS", "LEDER", "HR", "VERNEOMBUD", "ANSATT", "BHT", "REVISOR"] as const;
+const userRoles = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER", "HR", "VERNEOMBUD", "ANSATT", "BHT", "REVISOR"] as const;
 
 const NO_OWNER_VALUE = "__none_owner__";
 const NO_TEMPLATE_VALUE = "__none_template__";

@@ -206,7 +206,7 @@ async function notifyLeadersAndHms(
     where: {
       tenantId,
       role: {
-        in: [Role.ADMIN, Role.HMS, Role.LEDER],
+        in: [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR, Role.LEDER],
       },
     },
     select: { userId: true },
