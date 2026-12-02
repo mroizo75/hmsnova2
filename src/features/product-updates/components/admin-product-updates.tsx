@@ -1,6 +1,15 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,7 +23,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { ToastAction } from "@/components/ui/toast";
 import { useToast } from "@/hooks/use-toast";
 import {
   PRODUCT_UPDATE_KINDS,
@@ -67,6 +75,8 @@ export function AdminProductUpdates() {
   const [updates, setUpdates] = useState<AdminUpdate[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [publishingId, setPublishingId] = useState<string | null>(null);
+  const [confirming, setConfirming] = useState<AdminUpdate | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [kind, setKind] = useState<ProductUpdateKindValue>("NEW_FEATURE");
   const [title, setTitle] = useState("");
@@ -123,26 +133,29 @@ export function AdminProductUpdates() {
     await load();
   }
 
-  async function confirmPublish(update: AdminUpdate) {
-    const result = await publishProductUpdate(update.id);
-    if (!result.success) {
-      toast({ variant: "destructive", title: "Kunne ikke publisere", description: result.error });
-      return;
+  async function confirmPublish() {
+    if (!confirming) return;
+    const update = confirming;
+    setPublishingId(update.id);
+    try {
+      const result = await publishProductUpdate(update.id);
+      if (!result.success) {
+        toast({ variant: "destructive", title: "Kunne ikke publisere", description: result.error });
+        return;
+      }
+      setConfirming(null);
+      toast({ title: "Publisert", description: `Varsel sendt til ${result.notified} bedrifter.` });
+      await load();
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Kunne ikke publisere",
+        description: "Publiseringen svarte ikke. Last siden på nytt og se om beskjeden ble publisert.",
+      });
+      await load();
+    } finally {
+      setPublishingId(null);
     }
-    toast({ title: "Publisert", description: `Varsel sendt til ${result.notified} bedrifter.` });
-    await load();
-  }
-
-  function handlePublish(update: AdminUpdate) {
-    toast({
-      title: "Publiser systembeskjeden?",
-      description: "Administrator, HMS-ansvarlig og leder får varsel. Teksten er lik for alle bedrifter.",
-      action: (
-        <ToastAction altText="Publiser" onClick={() => void confirmPublish(update)}>
-          Publiser
-        </ToastAction>
-      ),
-    });
   }
 
   async function handleArchive(id: string) {
@@ -279,8 +292,13 @@ export function AdminProductUpdates() {
                     <Button type="button" size="sm" variant="outline" onClick={() => editDraft(update)}>
                       Rediger
                     </Button>
-                    <Button type="button" size="sm" onClick={() => void handlePublish(update)}>
-                      Publiser
+                    <Button
+                      type="button"
+                      size="sm"
+                      disabled={publishingId === update.id}
+                      onClick={() => setConfirming(update)}
+                    >
+                      {publishingId === update.id ? "Publiserer…" : "Publiser"}
                     </Button>
                     <Button type="button" size="sm" variant="outline" onClick={() => void handleDelete(update.id)}>
                       Slett
@@ -297,6 +315,25 @@ export function AdminProductUpdates() {
           ))}
         </CardContent>
       </Card>
+
+      <AlertDialog open={confirming !== null} onOpenChange={(open) => { if (!open && !publishingId) setConfirming(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Publiser systembeskjeden?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirming
+                ? `«${confirming.title}» blir synlig for alle bedrifter. Administrator, HMS-ansvarlig og leder får varsel.`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={publishingId !== null}>Avbryt</AlertDialogCancel>
+            <Button type="button" disabled={publishingId !== null} onClick={() => void confirmPublish()}>
+              {publishingId ? "Publiserer…" : "Publiser"}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

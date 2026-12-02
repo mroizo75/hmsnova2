@@ -149,6 +149,16 @@ export async function publishProductUpdate(id: string) {
       return { success: false as const, error: "Velg dag og klokkeslett for oppgraderingen" };
     }
 
+    // Status settes før varsling. Varsling av alle bedrifter kan ta tid, og
+    // beskjeden skal ikke bli liggende som utkast hvis varselet feiler.
+    await prisma.productUpdate.update({
+      where: { id },
+      data: {
+        status: "PUBLISHED",
+        publishedAt: new Date(),
+      },
+    });
+
     const tenants = await prisma.tenant.findMany({
       where: { status: { in: ["ACTIVE", "TRIAL"] } },
       select: { id: true },
@@ -171,8 +181,6 @@ export async function publishProductUpdate(id: string) {
     await prisma.productUpdate.update({
       where: { id },
       data: {
-        status: "PUBLISHED",
-        publishedAt: new Date(),
         notifiedAt: new Date(),
         notifiedTenantCount: notified,
       },
@@ -181,6 +189,14 @@ export async function publishProductUpdate(id: string) {
     revalidateNews();
     return { success: true as const, notified };
   } catch (error) {
+    const published = await prisma.productUpdate.findUnique({
+      where: { id },
+      select: { status: true, notifiedTenantCount: true },
+    }).catch(() => null);
+    if (published?.status === "PUBLISHED") {
+      revalidateNews();
+      return { success: true as const, notified: published.notifiedTenantCount };
+    }
     return { success: false as const, error: formatActionError(error, "Kunne ikke publisere") };
   }
 }
