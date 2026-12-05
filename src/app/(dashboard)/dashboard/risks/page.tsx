@@ -11,6 +11,7 @@ import { getPermissions } from "@/lib/permissions";
 import { AiRiskSuggestionsCard } from "@/features/risks/components/ai-risk-suggestions-card";
 import { IndustryRiskTemplateCard } from "@/features/risks/components/industry-risk-template-card";
 import { RisksContent } from "@/features/risks/components/risks-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { getTranslations } from "next-intl/server";
 import { fetchRisks, fetchRiskAssessments } from "@/server/queries/risk.queries";
 import { getIndustryLabel, getIndustryPackage } from "@/lib/industry-packages";
@@ -126,6 +127,8 @@ export default async function RisksPage({
         canDeleteRiskAssessments={canDeleteRiskAssessments}
         criticalOnly={criticalOnly}
       />
+
+      <CategoryFormsSection category="RISK" />
     </div>
   );
 }

@@ -48,6 +48,7 @@ export default async function EcoLighthousePage() {
         documented={board.progress.documented}
         relevant={board.progress.relevant}
         canUpdate={permissions.canUpdateEnvironment}
+        evidenceOptions={board.evidenceOptions}
       />
     </div>
   );

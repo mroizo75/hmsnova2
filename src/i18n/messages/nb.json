@@ -370,6 +370,7 @@
     "moc": "Endringsledelse",
     "inspections": "Vernerunde",
     "checklists": "Sjekklister",
+    "forms": "Skjemaer",
     "fireDrills": "Brannøvelser",
     "chemicals": "Stoffkartotek",
     "environment": "Miljø",
@@ -2441,7 +2442,7 @@
   },
   "employeeRoutinesPage": {
     "title": "Rutiner",
-    "description": "Her finner du rutiner og dokumenter arbeidsgiver har lagt ut. Trykk på et kort for å lese hele rutinen.",
+    "description": "Her finner du rutinene som gjelder deg: fellesrutiner for hele virksomheten, og rutiner for din avdeling. Trykk på et kort for å lese hele rutinen.",
     "goToForms": "Gå til skjemaer",
     "goToInspections": "Gå til vernerunder",
     "empty": "Det er ingen publiserte rutiner her ennå. Spør leder eller HMS hvis du savner noe.",

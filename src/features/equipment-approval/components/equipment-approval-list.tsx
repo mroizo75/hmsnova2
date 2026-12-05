@@ -14,6 +14,7 @@ import {
   getApprovalValidity,
   type ApprovalValidity,
 } from "@/lib/equipment-approval";
+import { TODAY_PRE_USE_LABELS, type TodayPreUseStatus } from "@/lib/equipment-pre-use";
 import type { EquipmentListItem } from "@/server/queries/equipment-approval.queries";
 
 const VALIDITY_CLASS: Record<ApprovalValidity, string> = {
@@ -21,6 +22,13 @@ const VALIDITY_CLASS: Record<ApprovalValidity, string> = {
   UTLOPER: "border-amber-300 bg-amber-100 text-amber-950",
   UTLOPT: "border-red-300 bg-red-100 text-red-900",
   UTTATT: "border-slate-300 bg-slate-100 text-slate-800",
+};
+
+const TODAY_CLASS: Record<TodayPreUseStatus, string> = {
+  MANGLER: "border-amber-300 bg-amber-100 text-amber-950",
+  OK: "border-green-300 bg-green-100 text-green-900",
+  AVVIK: "border-red-300 bg-red-100 text-red-900",
+  UTE: "border-slate-300 bg-slate-100 text-slate-800",
 };
 
 const FILTERS: Array<{ id: "ALLE" | ApprovalValidity; label: string }> = [
@@ -47,7 +55,7 @@ export function EquipmentApprovalList({
       const validity = getApprovalValidity(item);
       if (filter !== "ALLE" && validity !== filter) return false;
       if (!needle) return true;
-      return [item.name, item.supplierName, item.approvalBody, item.serialNumber, item.location]
+      return [item.name, equipmentCategoryLabel(item.category), item.supplierName, item.approvalBody, item.serialNumber, item.location]
         .filter(Boolean)
         .some((value) => value!.toLowerCase().includes(needle));
     });
@@ -62,7 +70,7 @@ export function EquipmentApprovalList({
         <Input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Søk på navn, leverandør eller serienummer"
+          placeholder="Søk på navn, type eller serienummer"
           className="sm:max-w-sm"
         />
         {canEdit && (
@@ -118,6 +126,7 @@ export function EquipmentApprovalList({
                 <th className="px-4 py-3 font-medium">Godkjent av</th>
                 <th className="px-4 py-3 font-medium">Gyldig</th>
                 <th className="px-4 py-3 font-medium">Status</th>
+                <th className="px-4 py-3 font-medium">Dagens kontroll</th>
               </tr>
             </thead>
             <tbody>
@@ -146,6 +155,11 @@ export function EquipmentApprovalList({
                       {item.documentCount === 0 && validity !== "UTTATT" && (
                         <p className="mt-1 text-xs text-amber-800">Mangler dokument</p>
                       )}
+                    </td>
+                    <td className="px-4 py-3">
+                      <Badge variant="outline" className={TODAY_CLASS[item.todayStatus]}>
+                        {TODAY_PRE_USE_LABELS[item.todayStatus]}
+                      </Badge>
                     </td>
                   </tr>
                 );

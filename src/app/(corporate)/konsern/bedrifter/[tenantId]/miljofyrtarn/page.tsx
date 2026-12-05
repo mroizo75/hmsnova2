@@ -22,6 +22,8 @@ export default async function KonsernEcoLighthousePage({
         documented={board.progress.documented}
         relevant={board.progress.relevant}
         canUpdate={false}
+        showModuleLinks={false}
+        evidenceOptions={board.evidenceOptions}
         readOnlyNote={
           board.goalsWithoutMeasurement > 0
             ? `${board.goalsWithoutMeasurement} miljømål mangler måling.`

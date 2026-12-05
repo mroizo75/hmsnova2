@@ -10,6 +10,7 @@ import { helpContent } from "@/lib/help-content";
 import { getLocale, getTranslations } from "next-intl/server";
 import { fetchMeetings } from "@/server/queries/meeting.queries";
 import { MeetingsContent } from "@/features/meetings/components/meetings-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 
 export default async function MeetingsPage() {
   const t = await getTranslations("dashboardMeetingsPage");
@@ -55,6 +56,8 @@ export default async function MeetingsPage() {
         locale={locale}
         canCreateMeetings={permissions.canCreateMeetings}
       />
+
+      <CategoryFormsSection category="MEETING" />
     </div>
   );
 }

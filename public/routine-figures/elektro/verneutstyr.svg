@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img">
+  <rect width="640" height="220" rx="16" fill="#f8fafc"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569" text-anchor="middle">
+    <path d="M90 110c0-28 22-40 40-40s40 12 40 40v8H90z" fill="#1d4ed8"/>
+    <text x="130" y="160">Hjelm</text>
+    <rect x="230" y="70" width="70" height="40" rx="8" fill="none" stroke="#0f172a" stroke-width="3"/>
+    <path d="M236 110h58" stroke="#1d4ed8" stroke-width="4"/>
+    <text x="265" y="160">Visir</text>
+    <path d="M390 70c18 0 28 16 28 36v18h-46V106c0-20 8-36 18-36z" fill="#166534"/>
+    <text x="404" y="160">Hanske</text>
+    <rect x="490" y="64" width="70" height="70" rx="8" fill="#fff" stroke="#b45309" stroke-width="3"/>
+    <text x="525" y="160">Bekledning</text>
+  </g>
+</svg>

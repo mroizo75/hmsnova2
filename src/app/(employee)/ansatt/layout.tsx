@@ -17,6 +17,7 @@ import {
   getEmployeeBottomNavItems,
 } from "@/features/dashboard/lib/employee-widget-registry";
 import { filterEmployeeWidgetsForAccounting } from "@/lib/accounting/widgets";
+import { applyEquipmentEmployeeWidget } from "@/lib/equipment-approval";
 
 export default async function EmployeeLayout({
   children,
@@ -49,6 +50,7 @@ export default async function EmployeeLayout({
             ruhModuleEnabled: true,
             mocModuleEnabled: true,
             accountingProvider: true,
+            industry: true,
           },
         })
       : null,
@@ -71,6 +73,8 @@ export default async function EmployeeLayout({
   if (tenant && !tenant.mocModuleEnabled) {
     allWidgets = allWidgets.filter((w) => w.id !== "emp-moc");
   }
+
+  allWidgets = applyEquipmentEmployeeWidget(allWidgets, tenant?.industry, EMPLOYEE_WIDGET_REGISTRY);
 
   const extraRoles = session.user.extraRoles ?? [];
   const isLeader = session.user.role === "LEDER" || extraRoles.includes("LEDER");

@@ -6,6 +6,10 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
 import { distributableDocumentsWhere } from "@/lib/document-module-scope";
+import {
+  loadMemberRoutineAccess,
+  memberCanReadRoutine,
+} from "@/server/routine-department-scope";
 
 export async function GET() {
   try {
@@ -35,6 +39,9 @@ export async function GET() {
     const tenantId = selectedMembership.tenantId;
     const role = selectedMembership.role as Role;
     const permissions = await resolveEffectivePermissions(tenantId, role);
+    const routineAccess = permissions.canReadRoutines
+      ? await loadMemberRoutineAccess(tenantId, user.id, permissions.canManageRoutines)
+      : null;
 
     const [
       incidentsTotal,
@@ -43,8 +50,7 @@ export async function GET() {
       documentsRecent,
       trainingsCount,
       trainingsPending,
-      routinesCount,
-      routinesRecent,
+      routineRows,
       formsCount,
       formsRecent,
       unreadNotifications,
@@ -119,25 +125,18 @@ export async function GET() {
           })
         : [],
       permissions.canReadRoutines
-        ? prisma.routine.count({
-            where: {
-              tenantId,
-              status: { in: ["ACTIVE", "NEEDS_REVIEW"] },
-            },
-          })
-        : 0,
-      permissions.canReadRoutines
         ? prisma.routine.findMany({
             where: {
               tenantId,
               status: { in: ["ACTIVE", "NEEDS_REVIEW"] },
             },
             orderBy: { updatedAt: "desc" },
-            take: 5,
             select: {
               id: true,
               title: true,
               status: true,
+              updatedAt: true,
+              departmentLinks: { select: { departmentId: true } },
             },
           })
         : [],
@@ -173,6 +172,15 @@ export async function GET() {
       }),
     ]);
 
+    const visibleRoutines = routineAccess
+      ? routineRows.filter((routine) =>
+          memberCanReadRoutine(
+            routineAccess,
+            routine.departmentLinks.map((link) => link.departmentId),
+          ),
+        )
+      : [];
+
     return NextResponse.json(
       {
         summary: {
@@ -192,8 +200,12 @@ export async function GET() {
             },
             routines: {
               visible: permissions.canReadRoutines,
-              count: routinesCount,
-              recent: routinesRecent,
+              count: visibleRoutines.length,
+              recent: visibleRoutines.slice(0, 5).map(({ id, title, status }) => ({
+                id,
+                title,
+                status,
+              })),
             },
             forms: {
               visible: permissions.canReadForms,

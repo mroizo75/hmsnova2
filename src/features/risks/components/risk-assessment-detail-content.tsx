@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { fetchRiskAssessmentDetail } from "@/server/queries/risk-register.queries";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, FileDown, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { RiskAssessmentItemForm } from "@/features/risks/components/risk-assessment-item-form";
 import { RiskAssessmentItemList } from "@/features/risks/components/risk-assessment-item-list";
@@ -65,12 +65,26 @@ export function RiskAssessmentDetailContent({
               canEdit={canEditAssessmentTitle}
             />
           </div>
-          {canDeleteRiskAssessments && (
-            <RiskAssessmentDeleteButton
-              assessmentId={assessment.id}
-              assessmentTitle={assessment.title}
-            />
-          )}
+          <div className="flex shrink-0 items-center gap-2">
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/risks/assessments/${assessment.id}/export?format=pdf`}>
+                <FileDown className="mr-2 h-4 w-4" />
+                PDF
+              </a>
+            </Button>
+            <Button variant="outline" size="sm" asChild>
+              <a href={`/api/risks/assessments/${assessment.id}/export?format=xlsx`}>
+                <FileSpreadsheet className="mr-2 h-4 w-4" />
+                Excel
+              </a>
+            </Button>
+            {canDeleteRiskAssessments && (
+              <RiskAssessmentDeleteButton
+                assessmentId={assessment.id}
+                assessmentTitle={assessment.title}
+              />
+            )}
+          </div>
         </div>
         <p className="text-muted-foreground">
           Systematisk risikovurdering i henhold til IK-HMS § 5 og AML § 3-1.

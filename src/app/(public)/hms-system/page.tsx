@@ -15,6 +15,7 @@ import {
   ArrowRight,
   BookOpen,
   Receipt,
+  Leaf,
 } from "lucide-react";
 import { FAQSection } from "@/components/faq-section";
 import { TrustBadges } from "@/components/trust-badges";
@@ -160,6 +161,15 @@ const HMS_SYSTEM_TOPICS = [
     icon: CheckCircle2,
     href: "/hms-system/iso-9001",
     badge: "Kvalitet",
+  },
+  {
+    title: "Miljøfyrtårn",
+    description: "Felleskriterier samlet, så bedrift og konsulent ser hva som gjenstår.",
+    details:
+      "HMS Nova er arbeidsflaten for felleskriteriene (privat og statlig). Sertifikatet utstedes ikke her. En uavhengig sertifisør verifiserer, og den årlige innrapporteringen skjer i LUMA hos Stiftelsen Miljøfyrtårn.",
+    icon: Leaf,
+    href: "/miljofyrtarn",
+    badge: "Miljø",
   },
 ];
 

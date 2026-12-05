@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img">
+  <rect width="640" height="240" rx="16" fill="#f8fafc"/>
+  <rect x="390" y="48" width="180" height="120" rx="8" fill="#fff" stroke="#b45309" stroke-width="3"/>
+  <text x="480" y="90" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#b45309">Spenningssatt</text>
+  <text x="480" y="114" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#b45309">del</text>
+  <rect x="330" y="70" width="36" height="78" rx="4" fill="#1d4ed8" opacity="0.25" stroke="#1d4ed8"/>
+  <text x="348" y="168" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#1d4ed8">Skjerm</text>
+  <path d="M150 170c20-50 70-50 90 0" fill="none" stroke="#0f172a" stroke-width="3"/>
+  <circle cx="195" cy="78" r="18" fill="none" stroke="#0f172a" stroke-width="3"/>
+  <path d="M250 120h70" stroke="#166534" stroke-width="6" stroke-linecap="round"/>
+  <rect x="300" y="108" width="28" height="24" rx="4" fill="#166534"/>
+  <text x="195" y="210" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#475569">Isolert verktøy og avskjerming</text>
+</svg>

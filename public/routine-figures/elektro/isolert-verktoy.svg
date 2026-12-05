@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img">
+  <rect width="640" height="220" rx="16" fill="#f8fafc"/>
+  <path d="M80 150l150-70 16 16-150 70z" fill="#166534"/>
+  <rect x="214" y="68" width="70" height="18" rx="3" transform="rotate(-25 214 68)" fill="#cbd5e1" stroke="#0f172a"/>
+  <text x="150" y="190" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#475569">Hel isolasjon</text>
+  <rect x="400" y="48" width="160" height="110" rx="8" fill="#fff" stroke="#1d4ed8" stroke-width="3"/>
+  <text x="480" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#1d4ed8">Avskjerming</text>
+  <text x="480" y="190" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#475569">Se over før bruk</text>
+</svg>

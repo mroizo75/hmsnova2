@@ -7,7 +7,7 @@ import { authOptions } from "@/lib/auth";
 import { getPermissions } from "@/lib/permissions";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
-import { Role } from "@prisma/client";
+import { Role, type FormCategory } from "@prisma/client";
 
 export async function fetchFormsList(params: {
   page: number;
@@ -254,4 +254,84 @@ export async function fetchFormSubmissionDetail(formId: string, submissionId: st
   if (restrictedGlobalView && submission.submittedById !== session.user.id) return null;
 
   return JSON.parse(JSON.stringify(submission));
+}
+
+export interface TenantCategoryForm {
+  id: string;
+  title: string;
+  description: string | null;
+  isActive: boolean;
+  submissionCount: number;
+  latestSubmissionAt: string | null;
+}
+
+export interface TenantCategorySubmission {
+  id: string;
+  formId: string;
+  formTitle: string;
+  submissionNumber: string | null;
+  createdAt: string;
+}
+
+/** Bedriftens egne skjemaer i én kategori, med utfyllinger i samme virksomhet. */
+export async function fetchTenantFormsByCategory(category: FormCategory): Promise<{
+  forms: TenantCategoryForm[];
+  submissions: TenantCategorySubmission[];
+} | null> {
+  const session = await getServerSession(authOptions);
+  if (!session?.user?.tenantId) return null;
+  const tenantId = session.user.tenantId;
+
+  const [forms, submissions] = await Promise.all([
+    prisma.formTemplate.findMany({
+      where: { tenantId, isGlobal: false, category },
+      select: {
+        id: true,
+        title: true,
+        description: true,
+        isActive: true,
+        submissions: {
+          where: { tenantId },
+          orderBy: { createdAt: "desc" },
+          take: 1,
+          select: { createdAt: true },
+        },
+        _count: { select: { submissions: { where: { tenantId } } } },
+      },
+      orderBy: { updatedAt: "desc" },
+    }),
+    prisma.formSubmission.findMany({
+      where: {
+        tenantId,
+        status: "SUBMITTED",
+        formTemplate: { tenantId, isGlobal: false, category },
+      },
+      orderBy: { createdAt: "desc" },
+      take: 8,
+      select: {
+        id: true,
+        submissionNumber: true,
+        createdAt: true,
+        formTemplate: { select: { id: true, title: true } },
+      },
+    }),
+  ]);
+
+  return {
+    forms: forms.map((form) => ({
+      id: form.id,
+      title: form.title,
+      description: form.description,
+      isActive: form.isActive,
+      submissionCount: form._count.submissions,
+      latestSubmissionAt: form.submissions[0]?.createdAt.toISOString() ?? null,
+    })),
+    submissions: submissions.map((submission) => ({
+      id: submission.id,
+      formId: submission.formTemplate.id,
+      formTitle: submission.formTemplate.title,
+      submissionNumber: submission.submissionNumber,
+      createdAt: submission.createdAt.toISOString(),
+    })),
+  };
 }

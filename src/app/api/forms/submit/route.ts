@@ -15,6 +15,13 @@ import {
   checkRateLimitPolicy,
   createRateLimitResponse,
 } from "@/lib/rate-limit";
+import {
+  collectChecklistDeviationReports,
+  formCanReportDeviation,
+  readFieldOptions,
+} from "@/lib/form-deviation-answer";
+import { createIncidentsFromFormChecklist } from "@/lib/form-checklist-incidents";
+import { getAuthContext } from "@/lib/server-authorization";
 
 interface SubmittedInspectionFindingInput {
   fieldId?: string;
@@ -59,6 +66,7 @@ export async function POST(request: NextRequest) {
     const roundId = formData.get("roundId") as string | null;
     const fieldCommentsJson = formData.get("fieldComments") as string | null;
     const inspectionFindingsJson = formData.get("inspectionFindings") as string | null;
+    const incidentReportsJson = formData.get("incidentReports") as string | null;
 
     const values = JSON.parse(valuesJson);
     const storage = getStorage();
@@ -170,6 +178,35 @@ export async function POST(request: NextRequest) {
           { error: "Ugyldig format for inspeksjonsfunn" },
           { status: 400 }
         );
+      }
+    }
+
+    let incidentReports: ReturnType<typeof collectChecklistDeviationReports> = { items: [] };
+    if (!inspectionId && incidentReportsJson && status === "SUBMITTED") {
+      let parsedReports: unknown = null;
+      try {
+        parsedReports = JSON.parse(incidentReportsJson);
+      } catch {
+        return NextResponse.json({ error: "Ugyldig format for avviksmelding" }, { status: 400 });
+      }
+      const allowReports = formCanReportDeviation({
+        category: form.category,
+        fields: form.fields.map((field) => ({ options: readFieldOptions(field.options) })),
+      });
+      incidentReports = collectChecklistDeviationReports({
+        allowReports,
+        fields: form.fields.map((field) => ({ id: field.id, label: field.label })),
+        values,
+        reports: parsedReports,
+      });
+      if ("error" in incidentReports) {
+        return NextResponse.json({ error: incidentReports.error }, { status: 400 });
+      }
+      if (incidentReports.items.length > 0) {
+        const auth = await getAuthContext();
+        if (!auth || auth.tenantId !== sessionTenantId || !auth.permissions.canCreateIncidents) {
+          return NextResponse.json({ error: "Du kan ikke melde avvik" }, { status: 403 });
+        }
       }
     }
 
@@ -474,7 +511,19 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    return NextResponse.json({ success: true, submission }, { status: 201 });
+    const incidentsCreated =
+      status === "SUBMITTED" && "items" in incidentReports && incidentReports.items.length > 0
+        ? await createIncidentsFromFormChecklist({
+            tenantId: sessionTenantId,
+            reporterId: session.user.id,
+            formTitle: form.title,
+            submissionNumber: submission.submissionNumber,
+            projectId: selectedProjectId,
+            items: incidentReports.items,
+          })
+        : 0;
+
+    return NextResponse.json({ success: true, submission, incidentsCreated }, { status: 201 });
   } catch (error: any) {
     console.error("Submit form error:", error);
     return NextResponse.json(

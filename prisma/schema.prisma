@@ -148,6 +148,7 @@ model User {
   tavleCheckins                   TavleCheckin[]
   exposureRegisters               ExposureRegister[]             @relation("ExposureRegisterEmployee")
   routinesResponsible             Routine[]                      @relation("RoutineResponsible")
+  equipmentPreUseChecks           EquipmentPreUseCheck[]         @relation("EquipmentPreUsePerformer")
   ownedQmsProcesses               QmsProcess[]                   @relation("QmsProcessOwner")
   qmsProcessesCreated             QmsProcess[]                   @relation("QmsProcessCreatedBy")
   qmsProcessesUpdated             QmsProcess[]                   @relation("QmsProcessUpdatedBy")
@@ -374,6 +375,8 @@ model Tenant {
   goals                              Goal[]
   chemicals                          Chemical[]
   equipmentApprovals                 EquipmentApproval[]
+  equipmentPreUseChecks              EquipmentPreUseCheck[]
+  equipmentPreUsePhotos              EquipmentPreUsePhoto[]
   attachments                        Attachment[]
   auditLogs                          AuditLog[]
   aiFeedbackLogs                     AiFeedbackLog[]
@@ -932,6 +935,7 @@ model Department {
   safetyRepresentative User?        @relation("DepartmentSafetyRep", fields: [safetyRepresentativeId], references: [id], onDelete: SetNull)
   memberships          UserTenant[]
   incidents            Incident[]
+  routineLinks         RoutineDepartment[]
 
   @@unique([tenantId, name])
   @@index([tenantId])
@@ -3711,6 +3715,8 @@ model Routine {
   fireDrills       FireDrill[]            @relation("FireDrillRoutine")
   mocLinks         MocRoutineLink[]
   qmsProcesses     QmsProcess[]
+  /// Tom liste = hele virksomheten. Ellers valgte avdelinger og deres underavdelinger.
+  departmentLinks  RoutineDepartment[]
 
   @@index([tenantId])
   @@index([folderId])
@@ -3726,6 +3732,21 @@ enum RoutineStatus {
   DRAFT
   NEEDS_REVIEW
   ARCHIVED
+}
+
+/// IK-HMS § 5 og AML § 3-1: rutinen gjelder bare der arbeidet faktisk utføres.
+/// Ingen rader betyr hele virksomheten. Valgte avdelinger inkluderer underavdelinger.
+model RoutineDepartment {
+  id           String   @id @default(cuid())
+  routineId    String
+  departmentId String
+  createdAt    DateTime @default(now())
+
+  routine    Routine    @relation(fields: [routineId], references: [id], onDelete: Cascade)
+  department Department @relation(fields: [departmentId], references: [id], onDelete: Cascade)
+
+  @@unique([routineId, departmentId])
+  @@index([departmentId])
 }
 
 /// ISO 9001:2015 pkt. 4.4: prosessene i styringssystemet, rekkefølge og samspill.
@@ -7681,9 +7702,11 @@ model EcoLighthouseItem {
   title       String
   summary     String                   @db.Text
   status      EcoLighthouseStatus      @default(NOT_STARTED)
-  ownerId     String?
-  dueDate     DateTime?
-  comment     String?                  @db.Text
+  ownerId      String?
+  dueDate      DateTime?
+  comment      String?                  @db.Text
+  evidenceKind String?                  @db.VarChar(32)
+  evidenceId   String?                  @db.VarChar(191)
   createdAt   DateTime                 @default(now())
   updatedAt   DateTime                 @updatedAt
 
@@ -8757,10 +8780,11 @@ model EquipmentApproval {
   updatedAt         DateTime                   @updatedAt
 
   tenant    Tenant                      @relation(fields: [tenantId], references: [id], onDelete: Cascade)
-  documents EquipmentApprovalDocument[]
-  routines  EquipmentRoutineLink[]
-  risks     EquipmentRiskLink[]
-  incidents Incident[]
+  documents    EquipmentApprovalDocument[]
+  routines     EquipmentRoutineLink[]
+  risks        EquipmentRiskLink[]
+  incidents    Incident[]
+  preUseChecks EquipmentPreUseCheck[]
 
   @@index([tenantId])
   @@index([tenantId, validTo])
@@ -8788,6 +8812,51 @@ enum EquipmentCategory {
 enum EquipmentOperationalStatus {
   IN_USE
   OUT_OF_SERVICE
+}
+
+/// Daglig kontroll før bruk. FuA § 10-6, § 12-5 og § 12-8.
+model EquipmentPreUseCheck {
+  id            String                  @id @default(cuid())
+  tenantId      String
+  equipmentId   String
+  checkedOn     DateTime
+  result        EquipmentPreUseResult
+  items         Json
+  note          String?                 @db.Text
+  performedById String
+  createdAt     DateTime                @default(now())
+
+  tenant      Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  equipment   EquipmentApproval @relation(fields: [equipmentId], references: [id], onDelete: Cascade)
+  performedBy User                  @relation("EquipmentPreUsePerformer", fields: [performedById], references: [id], onDelete: Restrict)
+  photos      EquipmentPreUsePhoto[]
+
+  @@unique([equipmentId, checkedOn])
+  @@index([tenantId, checkedOn])
+  @@index([performedById])
+}
+
+enum EquipmentPreUseResult {
+  OK
+  DEVIATION
+}
+
+/// Bilde tatt under daglig kontroll. FuA § 12-8: det skal fremgå hva som er kontrollert.
+model EquipmentPreUsePhoto {
+  id        String   @id @default(cuid())
+  tenantId  String
+  checkId   String
+  fileKey   String   @db.Text
+  name      String
+  mime      String
+  size      Int?
+  createdAt DateTime @default(now())
+
+  tenant Tenant               @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  check  EquipmentPreUseCheck @relation(fields: [checkId], references: [id], onDelete: Cascade)
+
+  @@index([tenantId])
+  @@index([checkId])
 }
 
 model EquipmentApprovalDocument {

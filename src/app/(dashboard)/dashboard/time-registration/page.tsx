@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getPermissions } from "@/lib/permissions";
 import { fetchTimeRegistrationData } from "@/server/queries/time-registration.queries";
 import { TimeRegistrationContent } from "@/features/time-registration/components/time-registration-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { prisma } from "@/lib/db";
 import { employeeMayUseTimeRegistration } from "@/lib/time/employee-time-access";
 
@@ -56,6 +57,8 @@ export default async function TimeRegistrationPage({ searchParams }: TimeRegistr
         initialDate={date}
         initialMode={mode === "absence" ? "absence" : "work"}
       />
+
+      <CategoryFormsSection category="TIMESHEET" />
     </div>
   );
 }

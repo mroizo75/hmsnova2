@@ -7,9 +7,10 @@
  * - Mattilsynet: IK-mat, HACCP-prinsippene, næringsmiddelhygieneforskriften
  * - Brannvesenet: Forskrift om brannforebygging §§ 4–13, brann- og eksplosjonsvernloven § 13
  * - Statens vegvesen: verkstedforskriften §§ 15–18 (kvalitetsstyring for godkjent verksted)
+ * - DLE: intervjuliste for elektroinstallatør (el-tilsynsloven, IK-forskriften, FEK, FSE, FEL)
  */
 
-export type TilsynType = "arbeidstilsynet" | "mattilsynet" | "brannvesenet" | "vegvesen" | "revisjon";
+export type TilsynType = "arbeidstilsynet" | "mattilsynet" | "brannvesenet" | "vegvesen" | "dle" | "revisjon";
 
 export interface TilsynTypeConfig {
   id: TilsynType;
@@ -130,6 +131,15 @@ export const TILSYN_TYPES: TilsynTypeConfig[] = [
       "s14",  // systematisk gjennomgang
     ],
     liveData: ["training", "equipment", "quality_routines", "quality_incidents"],
+  },
+  {
+    id: "dle",
+    label: "Det lokale eltilsyn (DLE)",
+    description:
+      "Intervjuliste for elektroinstallatør: internkontroll, faglig ansvarlig, FSE, sluttkontroll, samsvarserklæring og egne lokaler",
+    legalBasis: "El-tilsynsloven §§ 3 og 5, internkontrollforskriften §§ 4 og 5, FEK, FSE og FEL",
+    sectionKeys: [],
+    liveData: [],
   },
   {
     id: "revisjon",

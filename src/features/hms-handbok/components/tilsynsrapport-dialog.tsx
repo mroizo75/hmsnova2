@@ -11,7 +11,7 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { TILSYN_TYPES, type TilsynType } from "@/lib/tilsynsrapport-config";
-import { FileText, Loader2, Shield, UtensilsCrossed, Flame, ClipboardCheck, Truck } from "lucide-react";
+import { FileText, Loader2, Shield, UtensilsCrossed, Flame, ClipboardCheck, Truck, Zap } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const TILSYN_ICONS: Record<TilsynType, React.ReactNode> = {
@@ -19,6 +19,7 @@ const TILSYN_ICONS: Record<TilsynType, React.ReactNode> = {
   mattilsynet: <UtensilsCrossed className="h-6 w-6" />,
   brannvesenet: <Flame className="h-6 w-6" />,
   vegvesen: <Truck className="h-6 w-6" />,
+  dle: <Zap className="h-6 w-6" />,
   revisjon: <ClipboardCheck className="h-6 w-6" />,
 };
 
@@ -99,7 +100,7 @@ export function TilsynsrapportDialog() {
         </div>
 
         <p className="text-xs text-muted-foreground">
-          Arbeidstilsynet får internkontrollen. Statens vegvesen får kvalitetsstyringen etter verkstedforskriften §§ 15–18. Det som skal meldes på vegvesen.no, ligger ikke i PDF-en.
+          Arbeidstilsynet får internkontrollen. DLE får intervjulisten for elektroinstallatør. Statens vegvesen får kvalitetsstyringen etter verkstedforskriften §§ 15–18. Det som skal meldes på vegvesen.no, ligger ikke i PDF-en.
         </p>
       </DialogContent>
     </Dialog>

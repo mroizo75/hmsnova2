@@ -78,6 +78,23 @@ export function toStructuredRoutineContent(raw: unknown): StructuredRoutineConte
   return out;
 }
 
+export type RoutineFigure = { src: string; alt: string; caption: string };
+
+export function routineFigures(raw: unknown): RoutineFigure[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const value = (raw as Record<string, unknown>).figurer;
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const src = typeof row.src === "string" ? row.src.trim() : "";
+    const alt = typeof row.alt === "string" ? row.alt.trim() : "";
+    const caption = typeof row.caption === "string" ? row.caption.trim() : "";
+    if (!src.startsWith("/routine-figures/") || src.includes("..") || !alt) return [];
+    return [{ src, alt, caption }];
+  });
+}
+
 export function structuredHasAnyDisplayable(data: StructuredRoutineContent): boolean {
   for (const key of ROUTINE_CONTENT_SECTION_KEYS) {
     const v = data[key];

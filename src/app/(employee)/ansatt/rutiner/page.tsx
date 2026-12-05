@@ -104,6 +104,11 @@ export default async function AnsattRutinerPage({
                             <p className="line-clamp-2 text-sm text-muted-foreground">
                               {routine.description?.trim() ? routine.description : t("noDescription")}
                             </p>
+                            <p className="text-xs text-muted-foreground">
+                              {routine.departmentLinks.length === 0
+                                ? "Hele virksomheten"
+                                : routine.departmentLinks.map((link) => link.department.name).join(", ")}
+                            </p>
                           </div>
                           {routine.status === "NEEDS_REVIEW" ? (
                             <Badge variant="secondary" className="shrink-0 text-xs font-normal">

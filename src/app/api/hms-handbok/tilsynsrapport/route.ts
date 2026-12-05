@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { generateBrandedPdf, type PdfSection } from "@/lib/pdf-brand";
 import { getTilsynConfig, type TilsynType, type LiveDataType } from "@/lib/tilsynsrapport-config";
+import { buildDleReportSections, type DleEvidence } from "@/lib/dle-tilsyn-report";
 import { format } from "date-fns";
 import { nb } from "date-fns/locale";
 import type { Role } from "@prisma/client";
@@ -124,8 +125,16 @@ export async function GET(request: NextRequest) {
     });
   }
 
+  if (type === "dle") {
+    sections.push(
+      ...buildDleReportSections({
+        evidence: await loadDleEvidence(tenantId, twelveMonthsAgo, now, fmtDate),
+      }),
+    );
+  }
+
   // ── Relevante seksjoner ───────────────────────────────────────────────────
-  if (currentVersion && currentVersion.sections.length > 0) {
+  if (type !== "dle" && currentVersion && currentVersion.sections.length > 0) {
     const sectionOrder = new Map(config.sectionKeys.map((key, index) => [key, index]));
     const filteredSections = currentVersion.sections
       .filter(
@@ -260,6 +269,130 @@ export async function GET(request: NextRequest) {
       "Content-Disposition": `attachment; filename="${filename}"`,
     },
   });
+}
+
+async function loadDleEvidence(
+  tenantId: string,
+  twelveMonthsAgo: Date,
+  now: Date,
+  fmtDate: (d: Date | string | null | undefined) => string,
+): Promise<DleEvidence> {
+  const [routines, trainings, incidents, risks, sjaRows, inspections, declarations] = await Promise.all([
+    prisma.routine.findMany({
+      where: { tenantId, status: { in: ["ACTIVE", "NEEDS_REVIEW"] } },
+      select: { title: true, legalReference: true, status: true, lastReviewedAt: true },
+      orderBy: { title: "asc" },
+      take: 100,
+    }),
+    prisma.training.findMany({
+      where: { tenantId },
+      select: { title: true, courseKey: true, userId: true, completedAt: true, validUntil: true },
+      orderBy: { validUntil: "asc" },
+      take: 150,
+    }),
+    prisma.incident.findMany({
+      where: { tenantId, occurredAt: { gte: twelveMonthsAgo } },
+      select: { title: true, type: true, status: true, occurredAt: true },
+      orderBy: { occurredAt: "desc" },
+      take: 20,
+    }),
+    prisma.risk.findMany({
+      where: { tenantId },
+      select: { title: true, score: true, status: true },
+      orderBy: { score: "desc" },
+      take: 20,
+    }),
+    prisma.sjaAnalysis.findMany({
+      where: { tenantId, plannedDate: { gte: twelveMonthsAgo } },
+      select: { title: true, workMethod: true, plannedDate: true, status: true, electricalWorkType: true },
+      orderBy: { plannedDate: "desc" },
+      take: 20,
+    }),
+    prisma.inspection.findMany({
+      where: { tenantId, scheduledDate: { gte: twelveMonthsAgo } },
+      select: { title: true, type: true, status: true, completedDate: true },
+      orderBy: { scheduledDate: "desc" },
+      take: 20,
+    }),
+    prisma.electroComplianceDeclaration.findMany({
+      where: { tenantId, category: "ELEKTRO" },
+      select: { title: true, contractorName: true, workCompletedAt: true, createdAt: true },
+      orderBy: { createdAt: "desc" },
+      take: 20,
+    }),
+  ]);
+
+  const userIds = [...new Set(trainings.map((training) => training.userId))];
+  const users = userIds.length
+    ? await prisma.user.findMany({
+        where: { id: { in: userIds } },
+        select: { id: true, name: true },
+      })
+    : [];
+  const userName = new Map(users.map((user) => [user.id, user.name ?? "–"]));
+
+  function trainingRows(kind: "fse" | "first-aid" | "aus"): string[][] {
+    return trainings
+      .filter((training) => classifyTraining(training.title, training.courseKey) === kind)
+      .slice(0, 20)
+      .map((training) => [
+        training.title,
+        userName.get(training.userId) ?? "–",
+        training.completedAt ? fmtDate(training.completedAt) : "Ikke fullført",
+        training.validUntil && new Date(training.validUntil) < now
+          ? `${fmtDate(training.validUntil)} (utløpt)`
+          : fmtDate(training.validUntil),
+      ]);
+  }
+
+  const openIncidents = incidents.filter((incident) => incident.status !== "CLOSED").length;
+
+  return {
+    routines: routines.map((routine) => ({
+      title: routine.title,
+      legalReference: routine.legalReference,
+      status: routine.status === "ACTIVE" ? "Aktiv" : "Trenger gjennomgang",
+      lastReviewed: fmtDate(routine.lastReviewedAt),
+    })),
+    training: {
+      "training-fse": trainingRows("fse"),
+      "training-first-aid": trainingRows("first-aid"),
+      "training-aus": trainingRows("aus"),
+    },
+    incidents: incidents.slice(0, 15).map((incident) => [
+      incident.title,
+      incident.type,
+      incident.status,
+      fmtDate(incident.occurredAt),
+    ]),
+    incidentSummary: `Hendelser siste 12 måneder: ${incidents.length}. Åpne: ${openIncidents}.`,
+    risks: risks.map((risk) => [risk.title, risk.score.toString(), risk.status]),
+    sja: sjaRows
+      .filter((row) => row.electricalWorkType !== "NOT_APPLICABLE")
+      .map((row) => [row.title, row.workMethod ?? "–", fmtDate(row.plannedDate), row.status]),
+    inspections: inspections.map((inspection) => [
+      inspection.title,
+      inspection.type,
+      inspection.status,
+      fmtDate(inspection.completedDate),
+    ]),
+    declarations: declarations.map((declaration) => [
+      declaration.title,
+      declaration.contractorName ?? "–",
+      fmtDate(declaration.workCompletedAt),
+      fmtDate(declaration.createdAt),
+    ]),
+  };
+}
+
+function classifyTraining(title: string, courseKey: string): "fse" | "first-aid" | "aus" | null {
+  const haystack = `${title} ${courseKey}`.toLowerCase();
+  if (haystack.includes("aus") || haystack.includes("under spenning")) return "aus";
+  if (haystack.includes("førstehjelp") || haystack.includes("forstehjelp") || haystack.includes("first-aid")) {
+    return "first-aid";
+  }
+  if (haystack.includes("fse") || haystack.includes("elsikkerhet")) return "fse";
+  return null;
 }
 
 /**

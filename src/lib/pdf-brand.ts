@@ -383,10 +383,20 @@ const CSS = `
   .sig-date { font-size: 9px; color: #64748b; margin-top: 3px; }
   .sig-comment { font-size: 9px; color: #475569; margin-top: 4px; font-style: italic; }
 
+  .paragraph,
+  .alert,
+  .html-content,
+  .html-content p,
+  .html-content li {
+    break-inside: auto;
+    page-break-inside: auto;
+    orphans: 2;
+    widows: 2;
+  }
   .kv-table tr,
   .data-table tr,
-  .paragraph,
-  .alert {
+  .sig-card,
+  .pdf-image {
     break-inside: avoid;
     page-break-inside: avoid;
   }
@@ -516,7 +526,7 @@ function pageCss(footer: "margin" | "inline"): string {
   if (footer === "margin") {
     return "@page { size: A4; margin: 0; }";
   }
-  return "@page { size: A4; margin: 12mm 14mm 12mm 14mm; }";
+  return "@page { size: A4; margin: 12mm 14mm 20mm 14mm; }";
 }
 
 export async function buildReportHtml(
@@ -690,7 +700,7 @@ async function generateFallbackPdf(config: PdfReportConfig): Promise<Buffer> {
     }
   }
 
-  const bottomReserve = 12;
+  const bottomReserve = 20;
   const checkPageBreak = (needed: number) => {
     if (y + needed > pdf.internal.pageSize.getHeight() - bottomReserve) {
       pdf.addPage();

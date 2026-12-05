@@ -66,6 +66,7 @@ const segmentLabels: Record<string, string> = {
   risikovurderinger: "Risikovurderinger",
   vernerunder: "Vernerunder",
   sjekklister: "Sjekklister",
+  forms: "Skjemaer",
   fyll: "Fyll ut",
   innsendinger: "Innsending",
   resultat: "Resultat",

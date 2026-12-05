@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { useSession } from "next-auth/react";
 
-const PING_INTERVAL_MS = 60_000;
+const PING_THROTTLE_MS = 60_000;
 
 async function pingPresence() {
   try {
@@ -13,32 +13,34 @@ async function pingPresence() {
   }
 }
 
+/**
+ * Aktiv betyr at noen bruker maskinen. En åpen fane, fokus eller økt-sjekk
+ * skal ikke holde brukeren inne som aktiv.
+ */
 export function PresenceBeacon() {
   const { status } = useSession();
 
   useEffect(() => {
     if (status !== "authenticated") return;
 
-    const sendIfVisible = () => {
+    let lastPing = 0;
+    const onUse = () => {
       if (document.visibilityState === "hidden") return;
+      const now = Date.now();
+      if (now - lastPing < PING_THROTTLE_MS) return;
+      lastPing = now;
       void pingPresence();
     };
 
-    sendIfVisible();
-    const interval = window.setInterval(sendIfVisible, PING_INTERVAL_MS);
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        void pingPresence();
-      }
-    };
-
-    document.addEventListener("visibilitychange", onVisibility);
-    window.addEventListener("focus", sendIfVisible);
+    const events = ["pointerdown", "keydown", "touchstart"] as const;
+    for (const eventName of events) {
+      window.addEventListener(eventName, onUse, { passive: true });
+    }
 
     return () => {
-      window.clearInterval(interval);
-      document.removeEventListener("visibilitychange", onVisibility);
-      window.removeEventListener("focus", sendIfVisible);
+      for (const eventName of events) {
+        window.removeEventListener(eventName, onUse);
+      }
     };
   }, [status]);
 

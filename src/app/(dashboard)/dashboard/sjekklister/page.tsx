@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { PageHelpDialog } from "@/components/dashboard/page-help-dialog";
 import { helpContent } from "@/lib/help-content";
 import { ChecklistOverview } from "@/features/checklists/components/checklist-overview";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { fetchChecklistOverview } from "@/server/queries/checklist.queries";
 
 export default async function ChecklistsPage() {
@@ -51,6 +52,8 @@ export default async function ChecklistsPage() {
         canManage={data.canManage}
         basePath="/dashboard/sjekklister"
       />
+
+      <CategoryFormsSection category="CHECKLIST" />
     </div>
   );
 }

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 240" role="img">
+  <rect width="640" height="240" rx="16" fill="#f8fafc"/>
+  <circle cx="120" cy="96" r="18" fill="none" stroke="#0f172a" stroke-width="3"/>
+  <path d="M90 200c18-48 62-48 80 0" fill="none" stroke="#0f172a" stroke-width="3"/>
+  <text x="120" y="226" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Arbeidssted</text>
+  <path d="M250 40v150" stroke="#1d4ed8" stroke-width="4" stroke-dasharray="8 6"/>
+  <text x="250" y="214" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#1d4ed8">Avsperring</text>
+  <rect x="430" y="48" width="150" height="130" rx="8" fill="#fff7ed" stroke="#b45309" stroke-width="3"/>
+  <text x="505" y="108" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#b45309">Spenningssatt</text>
+  <text x="505" y="130" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#b45309">område</text>
+</svg>

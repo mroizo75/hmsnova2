@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
 import { FormFiller } from "@/components/shared/form-filler";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
+import { formCanReportDeviation, readFieldOptions } from "@/lib/form-deviation-answer";
+import { getAuthContext } from "@/lib/server-authorization";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, ShieldX } from "lucide-react";
 import Link from "next/link";
@@ -170,6 +172,17 @@ export default async function FillFormPage({
   const isAnonymous =
     form.category === "WELLBEING" || form.allowAnonymousResponses;
 
+  const auth = await getAuthContext();
+  const canReportIncident =
+    !inspectionId &&
+    auth?.permissions.canCreateIncidents === true &&
+    formCanReportDeviation({
+      category: form.category,
+      fields: form.fields.map((field) => ({
+        options: readFieldOptions(field.options),
+      })),
+    });
+
   const projects = await prisma.project.findMany({
     where: { tenantId: session.user.tenantId },
     select: { id: true, name: true, code: true },
@@ -199,6 +212,7 @@ export default async function FillFormPage({
       tenantId={session.user.tenantId}
       returnUrl={returnUrl}
       inspectionId={inspectionId}
+      canReportIncident={canReportIncident}
       projects={projects}
       initialProjectId={projectId}
       industryScopeBypass={allTemplatesView}

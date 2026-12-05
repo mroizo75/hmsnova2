@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { UploadIncidentDialog } from "@/features/incidents/components/upload-incident-dialog";
 import { IncidentsContent } from "@/features/incidents/components/incidents-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { Plus, Info, Send } from "lucide-react";
 import Link from "next/link";
 import { PageHelpDialog } from "@/components/dashboard/page-help-dialog";
@@ -106,6 +107,8 @@ export default async function IncidentsPage({
         statusFilter={statusFilter}
         categoryFilter={categoryFilter}
       />
+
+      <CategoryFormsSection category="INCIDENT" />
 
       <div className="rounded-lg bg-blue-50 border border-blue-200 p-6">
         <h3 className="font-semibold text-blue-900 mb-3">{t("iso.title")}</h3>

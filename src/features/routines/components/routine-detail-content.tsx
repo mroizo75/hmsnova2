@@ -2,7 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { UserCircle2, CalendarClock, CalendarCheck, Tag, Sparkles, AlertTriangle, ShieldAlert } from "lucide-react";
+import { UserCircle2, CalendarClock, CalendarCheck, Tag, Sparkles, AlertTriangle, ShieldAlert, Building2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RoutineStructuredBlocks } from "@/features/routines/components/routine-structured-blocks";
@@ -92,6 +92,29 @@ export function RoutineDetailContent({ initialData, categoryDisplay }: RoutineDe
           </CardHeader>
         </Card>
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Building2 className="h-5 w-5" />
+            Gjelder
+          </CardTitle>
+          <CardDescription>
+            IK-HMS § 5 og AML § 3-1. Tomt valg betyr hele virksomheten. Valgte avdelinger inkluderer underavdelinger.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
+          {(routine.departmentLinks?.length ?? 0) === 0 ? (
+            <Badge variant="secondary">Hele virksomheten</Badge>
+          ) : (
+            routine.departmentLinks.map((link: { departmentId: string; department: { name: string } }) => (
+              <Badge key={link.departmentId} variant="outline">
+                {link.department.name}
+              </Badge>
+            ))
+          )}
+        </CardContent>
+      </Card>
 
       <Card>
         <CardHeader>

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img">
+  <rect width="640" height="220" rx="16" fill="#f8fafc"/>
+  <g font-family="Segoe UI, Arial, sans-serif" text-anchor="middle">
+    <rect x="28" y="36" width="180" height="148" rx="12" fill="#fff" stroke="#166534" stroke-width="2"/>
+    <text x="118" y="78" font-size="15" font-weight="700" fill="#166534">Frakoblet</text>
+    <text x="118" y="112" font-size="13" fill="#475569">Anlegget er</text>
+    <text x="118" y="132" font-size="13" fill="#475569">gjort spenningsløst</text>
+    <rect x="230" y="36" width="180" height="148" rx="12" fill="#fff" stroke="#1d4ed8" stroke-width="2"/>
+    <text x="320" y="78" font-size="15" font-weight="700" fill="#1d4ed8">Nær ved</text>
+    <text x="320" y="112" font-size="13" fill="#475569">Avstand og</text>
+    <text x="320" y="132" font-size="13" fill="#475569">avskjerming</text>
+    <rect x="432" y="36" width="180" height="148" rx="12" fill="#fff" stroke="#b45309" stroke-width="2"/>
+    <text x="522" y="78" font-size="15" font-weight="700" fill="#b45309">Under spenning</text>
+    <text x="522" y="112" font-size="13" fill="#475569">Bare når metoden</text>
+    <text x="522" y="132" font-size="13" fill="#475569">er valgt og øvd</text>
+  </g>
+</svg>

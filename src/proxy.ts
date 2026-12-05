@@ -28,6 +28,7 @@ const SUSPEND_EXEMPT_PREFIXES = [
   "/api/ring-me",
   "/api/ring-meg",
   "/api/komplett-pakke/",
+  "/api/miljofyrtarn/",
   "/api/whistleblowing",
   "/api/hms-tavle/public/",
   "/api/subcontractor/",

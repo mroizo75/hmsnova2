@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 220" role="img">
+  <rect width="640" height="220" rx="16" fill="#f8fafc"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#0f172a">
+    <rect x="36" y="36" width="260" height="140" rx="12" fill="#fff" stroke="#cbd5e1"/>
+    <text x="166" y="64" text-anchor="middle" font-size="14" font-weight="700">Før</text>
+    <rect x="78" y="86" width="70" height="46" rx="6" fill="#b45309"/>
+    <text x="113" y="114" text-anchor="middle" fill="#fff" font-size="12">Kjent</text>
+    <path d="M148 109h36" stroke="#1d4ed8" stroke-width="3"/>
+    <circle cx="206" cy="109" r="16" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+    <text x="166" y="158" text-anchor="middle" font-size="13" fill="#475569">Prøv på kjent spenning</text>
+    <rect x="344" y="36" width="260" height="140" rx="12" fill="#fff" stroke="#cbd5e1"/>
+    <text x="474" y="64" text-anchor="middle" font-size="14" font-weight="700">Etter</text>
+    <rect x="386" y="86" width="70" height="46" rx="6" fill="#166534"/>
+    <text x="421" y="114" text-anchor="middle" fill="#fff" font-size="12">Anlegg</text>
+    <path d="M456 109h36" stroke="#1d4ed8" stroke-width="3"/>
+    <circle cx="514" cy="109" r="16" fill="none" stroke="#1d4ed8" stroke-width="3"/>
+    <text x="474" y="158" text-anchor="middle" font-size="13" fill="#475569">Prøv instrumentet igjen</text>
+  </g>
+</svg>

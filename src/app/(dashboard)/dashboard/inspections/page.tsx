@@ -11,6 +11,7 @@ import { helpContent } from "@/lib/help-content";
 import { getLocale, getTranslations } from "next-intl/server";
 import { fetchInspections } from "@/server/queries/inspection.queries";
 import { InspectionsContent } from "@/features/inspections/components/inspections-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { parseInspectionStatusFilter } from "@/lib/follow-up-filters";
 
 function inspectionsHref(options: { view?: string; mine?: string; status?: string }) {
@@ -107,6 +108,8 @@ export default async function InspectionsPage({
         canCreateInspections={permissions.canCreateInspections}
         statusFilter={statusFilter}
       />
+
+      <CategoryFormsSection category="INSPECTION" />
     </div>
   );
 }

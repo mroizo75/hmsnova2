@@ -20,6 +20,7 @@ import {
   type InspectionFindingDraft,
 } from "@/lib/inspection-findings";
 import { ImageGallery } from "@/components/shared/image-gallery";
+import { isFormDeviationAnswer } from "@/lib/form-deviation-answer";
 
 function isImageFile(file: File): boolean {
   return file.type.startsWith("image/");
@@ -62,6 +63,8 @@ interface FormFillerProps {
   initialProjectId?: string;
   /** Satt når bruker kommer fra «Vis alle maler» – må sendes til API ved innsending */
   industryScopeBypass?: boolean;
+  /** Sjekkliste- og inspeksjonsskjema kan melde avvik (IK-HMS § 5). */
+  canReportIncident?: boolean;
   initialValues?: Record<string, string>;
   initialComments?: Record<string, string>;
   initialSignature?: string;
@@ -86,21 +89,7 @@ function toggleMultiCheckbox(stored: string | undefined, option: string): string
 }
 
 function isNotOkAnswer(value: string | undefined): boolean {
-  if (!value) return false;
-  const normalized = value.trim().toLowerCase();
-  return (
-    normalized.includes("ikke ok") ||
-    normalized === "ikke_ok" ||
-    normalized === "not ok" ||
-    normalized === "not_ok" ||
-    normalized === "nei" ||
-    normalized === "no" ||
-    normalized === "avvik" ||
-    normalized === "fail" ||
-    normalized === "failed" ||
-    normalized === "non-compliant" ||
-    normalized === "non_compliant"
-  );
+  return isFormDeviationAnswer(value);
 }
 
 function clampSeverity(value: number): number {
@@ -117,6 +106,7 @@ export function FormFiller({
   projects = [],
   initialProjectId,
   industryScopeBypass = false,
+  canReportIncident = false,
   initialValues,
   initialComments,
   initialSignature,
@@ -140,6 +130,8 @@ export function FormFiller({
   const [files, setFiles] = useState<Record<string, File>>({});
   const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
   const [fieldComments, setFieldComments] = useState<Record<string, string>>(initialComments ?? {});
+  const [deviationNotes, setDeviationNotes] = useState<Record<string, string>>({});
+  const [reportDeviation, setReportDeviation] = useState<Record<string, boolean>>({});
   const [expandedComments, setExpandedComments] = useState<Set<string>>(
     () => new Set(Object.keys(initialComments ?? {}).filter((key) => initialComments?.[key])),
   );
@@ -376,6 +368,22 @@ export function FormFiller({
         return;
       }
 
+      if (canReportIncident && !inspectionId) {
+        for (const field of form.fields) {
+          if (!isNotOkAnswer(formValues[field.id])) continue;
+          const shouldReport = reportDeviation[field.id] ?? true;
+          if (!shouldReport) continue;
+          if (!(deviationNotes[field.id] || "").trim()) {
+            toast({
+              title: "❌ Mangler beskrivelse",
+              description: `Beskriv avviket på «${field.label}», eller fjern avkrysningen for å melde det.`,
+              variant: "destructive",
+            });
+            return;
+          }
+        }
+      }
+
       if (inspectionId) {
         for (const field of form.fields) {
           const answer = formValues[field.id];
@@ -425,6 +433,21 @@ export function FormFiller({
       const nonEmptyComments = Object.fromEntries(
         Object.entries(fieldComments).filter(([, v]) => v.trim() !== "")
       );
+      if (canReportIncident && !inspectionId && status === "SUBMITTED") {
+        const incidentReports = form.fields
+          .filter((field) => isNotOkAnswer(formValues[field.id]) && (reportDeviation[field.id] ?? true))
+          .map((field) => ({
+            fieldId: field.id,
+            comment: (deviationNotes[field.id] || "").trim(),
+          }));
+        if (incidentReports.length > 0) {
+          formData.append("incidentReports", JSON.stringify(incidentReports));
+        }
+        for (const field of form.fields) {
+          const note = (deviationNotes[field.id] || "").trim();
+          if (note) nonEmptyComments[field.id] = note;
+        }
+      }
       if (Object.keys(nonEmptyComments).length > 0) {
         formData.append("fieldComments", JSON.stringify(nonEmptyComments));
       }
@@ -470,9 +493,13 @@ export function FormFiller({
         body: formData,
       });
 
+      const result = await response.json().catch(() => null);
       if (!response.ok) {
-        throw new Error("Kunne ikke sende inn skjema");
+        const message = result && typeof result.error === "string" ? result.error : "Kunne ikke sende inn skjema";
+        throw new Error(message);
       }
+      const incidentsCreated =
+        result && typeof result.incidentsCreated === "number" ? result.incidentsCreated : 0;
 
       toast({
         title: status === "DRAFT" ? "💾 Kladd lagret" : "✅ Skjema sendt inn",
@@ -480,7 +507,11 @@ export function FormFiller({
           ? inspectionId
             ? "Åpne samme vernerunde og velg Fortsett kladd"
             : "Du kan fortsette senere"
-          : form.requiresApproval 
+          : incidentsCreated > 0
+            ? incidentsCreated === 1
+              ? "Ett avvik er meldt og kan følges opp under Avvik."
+              : `${incidentsCreated} avvik er meldt og kan følges opp under Avvik.`
+            : form.requiresApproval 
             ? "Venter på godkjenning fra leder"
             : inspectionId
               ? "Skjema sendt inn med funn registrert direkte i punktene."
@@ -492,7 +523,7 @@ export function FormFiller({
     } catch (error) {
       toast({
         title: "❌ Feil",
-        description: "Kunne ikke sende inn skjema. Prøv igjen.",
+        description: error instanceof Error ? error.message : "Kunne ikke sende inn skjema. Prøv igjen.",
         variant: "destructive",
       });
     } finally {
@@ -834,6 +865,39 @@ export function FormFiller({
                   </div>
                 )}
               </div>
+
+              {canReportIncident && !inspectionId && isNotOkAnswer(formValues[field.id]) && (
+                <div className="mt-3 space-y-3 rounded-lg border border-amber-200 bg-amber-50/60 p-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Hva er galt?</Label>
+                    <VoiceTextarea
+                      value={deviationNotes[field.id] || ""}
+                      onChange={(event) =>
+                        setDeviationNotes((current) => ({ ...current, [field.id]: event.target.value }))
+                      }
+                      placeholder="Beskriv avviket slik at mottakeren kan følge det opp"
+                      rows={3}
+                      className="text-sm resize-none"
+                    />
+                  </div>
+                  <label className="flex items-start gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      className="mt-1"
+                      checked={reportDeviation[field.id] ?? true}
+                      onChange={(event) =>
+                        setReportDeviation((current) => ({ ...current, [field.id]: event.target.checked }))
+                      }
+                    />
+                    <span>
+                      <span className="font-medium">Meld dette som avvik</span>
+                      <span className="mt-0.5 block text-muted-foreground">
+                        Oppretter et avvik som kan følges opp, med spor tilbake til dette punktet.
+                      </span>
+                    </span>
+                  </label>
+                </div>
+              )}
 
               {inspectionId && isNotOkAnswer(formValues[field.id]) && (
                 <div className="mt-3 rounded-lg border border-red-200 bg-red-50/40 p-3 space-y-3">

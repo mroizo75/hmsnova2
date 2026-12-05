@@ -370,6 +370,7 @@
     "moc": "Management of Change",
     "inspections": "Inspections",
     "checklists": "Checklists",
+    "forms": "Forms",
     "fireDrills": "Fire Drills",
     "chemicals": "Chemical Registry",
     "environment": "Environment",
@@ -2441,7 +2442,7 @@
   },
   "employeeRoutinesPage": {
     "title": "Routines",
-    "description": "Routines and documents your employer has published. Tap a card to read the full routine.",
+    "description": "Routines that apply to you: company-wide routines, and routines for your department. Tap a card to read the full routine.",
     "goToForms": "Go to forms",
     "goToInspections": "Go to inspections",
     "empty": "No published routines yet. Ask your manager or H&S contact if something is missing.",

@@ -32,6 +32,7 @@ import { FieldLibrary } from "./field-library";
 import { FormCanvas } from "./form-canvas";
 import { PropertiesPanel } from "./properties-panel";
 import { AccessControl } from "./access-control";
+import { formCategoryHome } from "@/lib/form-category-home";
 
 export interface FormField {
   id: string;
@@ -379,9 +380,9 @@ export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
                   <SelectItem value="COMPLAINT">Kundeklage (ISO 10002)</SelectItem>
                 </SelectContent>
               </Select>
-              {category === "INSPECTION" && (
+              {formCategoryHome(category) && (
                 <p className="text-sm text-muted-foreground mt-2">
-                  💡 Dette skjemaet kan brukes som mal for vernerunder. Når du oppretter en vernerunde, kan du velge dette skjemaet som mal.
+                  {formCategoryHome(category)?.summary}
                 </p>
               )}
             </div>

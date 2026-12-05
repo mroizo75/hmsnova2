@@ -54,9 +54,17 @@ export const EQUIPMENT_CATEGORY_OPTIONS: Array<{
   legalNote: string;
 }> = [
   { value: "BILLOFTER", label: "Billøfter", legalNote: "FuA § 13-1" },
-  { value: "LOFT_HENGENDE", label: "Løfting av hengende last", legalNote: "FuA § 13-1" },
+  {
+    value: "LOFT_HENGENDE",
+    label: "Traverskran og kran (løfting av hengende last)",
+    legalNote: "FuA § 13-1 og § 13-3",
+  },
   { value: "LOFTEREDSKAP", label: "Løfteredskap", legalNote: "FuA § 13-1" },
-  { value: "LOFTE_STABLEVOGN", label: "Løfte- og stablevogn", legalNote: "FuA § 13-1" },
+  {
+    value: "LOFTE_STABLEVOGN",
+    label: "Gaffeltruck (løfte- og stablevogn for gods)",
+    legalNote: "FuA § 1-4 nr. 38 og § 13-1",
+  },
   { value: "MASSEFORFLYTTING", label: "Masseforflyttingsmaskin over 15 kW", legalNote: "FuA § 13-1" },
   { value: "BERGINGSVOGN", label: "Arbeidsutstyr på bergingsvogn", legalNote: "FuA § 13-1" },
   { value: "PERSONLOFTER", label: "Personløfter / arbeidsplattform", legalNote: "FuA § 13-1" },
@@ -94,6 +102,17 @@ export const APPROVAL_VALIDITY_LABELS: Record<ApprovalValidity, string> = {
 export const APPROVAL_EXPIRING_WITHIN_DAYS = 60;
 
 const DATE_ONLY = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+export function applyEquipmentEmployeeWidget<T extends { id: string }>(
+  widgets: T[],
+  industry: string | null | undefined,
+  catalog: T[],
+): T[] {
+  const rest = widgets.filter((widget) => widget.id !== "emp-equipment-check");
+  const widget = catalog.find((item) => item.id === "emp-equipment-check");
+  if (!widget || !industryHasEquipmentApproval(industry)) return rest;
+  return rest.some((item) => item.id === widget.id) ? rest : [...rest, widget];
+}
 
 export function industryHasEquipmentApproval(industry: string | null | undefined): boolean {
   const key = (industry ?? "").trim().toLowerCase();

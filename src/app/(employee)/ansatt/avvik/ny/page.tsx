@@ -53,7 +53,7 @@ export default async function NyttAvvik({ searchParams }: PageProps) {
     }),
     prisma.tenant.findUnique({
       where: { id: session.user.tenantId },
-      select: { ruhModuleEnabled: true, industry: true },
+      select: { ruhModuleEnabled: true, industry: true, aiEnabled: true },
     }),
   ]);
   const equipment = await listEquipmentChoices(session.user.tenantId, tenant?.industry);
@@ -93,6 +93,7 @@ export default async function NyttAvvik({ searchParams }: PageProps) {
             departments={departments}
             equipment={equipment}
             ruhModuleEnabled={tenant?.ruhModuleEnabled ?? true}
+            aiEnabled={Boolean(tenant?.aiEnabled) && Boolean(process.env.OPENAI_API_KEY)}
             defaultValues={{
               ...(membership?.departmentId ? { departmentId: membership.departmentId } : {}),
               ...(projectId ? { projectId } : {}),

@@ -25,6 +25,7 @@ import {
   type ApprovalValidity,
 } from "@/lib/equipment-approval";
 import type { EquipmentDetail } from "@/server/queries/equipment-approval.queries";
+import { EquipmentPreUsePanel } from "@/features/equipment-approval/components/equipment-pre-use-panel";
 import {
   deleteEquipmentDocument,
   linkEquipmentRisk,
@@ -104,6 +105,15 @@ export function EquipmentApprovalDetail({
           )}
         </div>
       </div>
+
+      <EquipmentPreUsePanel
+        equipmentId={equipment.id}
+        operationalStatus={equipment.operationalStatus}
+        todayStatus={equipment.todayStatus}
+        items={equipment.preUseItems}
+        history={equipment.preUseHistory}
+        incidentHref={`/dashboard/incidents/new?equipmentId=${equipment.id}`}
+      />
 
       <Card>
         <CardHeader>

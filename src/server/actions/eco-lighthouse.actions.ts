@@ -6,13 +6,15 @@ import { ZodError, z } from "zod";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
-import { ECO_STATUSES } from "@/lib/eco-lighthouse-status";
+import { ECO_STATUSES, evidenceKindsFor, parseEvidenceKey } from "@/lib/eco-lighthouse-status";
+import { evidenceBelongsToTenant } from "@/server/eco-lighthouse-data";
 
 const updateSchema = z.object({
   id: z.string().cuid(),
   status: z.enum(ECO_STATUSES),
   comment: z.string().max(4000).optional(),
   dueDate: z.string().optional(),
+  evidenceKey: z.string().max(220).optional(),
 });
 
 function formatActionError(error: unknown, fallback: string): string {
@@ -41,6 +43,7 @@ export async function updateEcoLighthouseItem(input: {
   status: string;
   comment?: string;
   dueDate?: string;
+  evidenceKey?: string;
 }) {
   try {
     const { userId, tenantId } = await requireEnvironmentEditor();
@@ -49,6 +52,33 @@ export async function updateEcoLighthouseItem(input: {
       where: { id: validated.id, tenantId },
     });
     if (!item) return { success: false as const, error: "Punktet finnes ikke" };
+
+    let evidenceKind: string | null = item.evidenceKind;
+    let evidenceId: string | null = item.evidenceId;
+    if (validated.evidenceKey !== undefined) {
+      if (validated.evidenceKey.trim() === "") {
+        evidenceKind = null;
+        evidenceId = null;
+      } else {
+        const parsed = parseEvidenceKey(validated.evidenceKey);
+        const allowed = evidenceKindsFor(item.criterionId);
+        if (!parsed || !allowed.includes(parsed.kind)) {
+          return { success: false as const, error: "Velg en registrering som hører til punktet" };
+        }
+        const owned = await evidenceBelongsToTenant(tenantId, parsed.kind, parsed.id);
+        if (!owned) return { success: false as const, error: "Registreringen finnes ikke i denne bedriften" };
+        evidenceKind = parsed.kind;
+        evidenceId = parsed.id;
+      }
+    }
+
+    let status = validated.status;
+    if (status === "NOT_RELEVANT") {
+      evidenceKind = null;
+      evidenceId = null;
+    } else if (evidenceId) {
+      status = "DOCUMENTED";
+    }
 
     let dueDate: Date | null = item.dueDate;
     if (validated.dueDate !== undefined) {
@@ -66,9 +96,11 @@ export async function updateEcoLighthouseItem(input: {
     await prisma.ecoLighthouseItem.update({
       where: { id: item.id },
       data: {
-        status: validated.status,
+        status,
         comment: validated.comment?.trim() ? validated.comment.trim() : null,
         dueDate,
+        evidenceKind,
+        evidenceId,
         ownerId: userId,
       },
     });

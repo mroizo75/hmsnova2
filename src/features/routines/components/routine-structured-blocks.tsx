@@ -1,5 +1,6 @@
 import {
   ROUTINE_CONTENT_SECTION_KEYS,
+  routineFigures,
   type RoutineContentSectionKey,
   type StructuredRoutineContent,
   structuredHasAnyDisplayable,
@@ -30,6 +31,7 @@ export function RoutineStructuredBlocks({
   density = "comfortable",
 }: RoutineStructuredBlocksProps) {
   const data = toStructuredRoutineContent(content);
+  const figures = routineFigures(content);
 
   if (typeof content === "string" && content.trim()) {
     return (
@@ -79,6 +81,27 @@ export function RoutineStructuredBlocks({
             </section>
           );
         })}
+        {figures.length > 0 && (
+          <section
+            className={
+              density === "comfortable"
+                ? "rounded-xl border border-border/80 bg-card px-4 py-4 shadow-sm sm:px-5 sm:py-5"
+                : "rounded-lg border bg-card px-4 py-4"
+            }
+          >
+            <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">Figurer</h3>
+            <div className="grid gap-4 sm:grid-cols-2">
+              {figures.map((figure) => (
+                <figure key={figure.src} className="space-y-2">
+                  <img src={figure.src} alt={figure.alt} className="w-full rounded-md border bg-white" />
+                  {figure.caption ? (
+                    <figcaption className="text-sm leading-relaxed text-muted-foreground">{figure.caption}</figcaption>
+                  ) : null}
+                </figure>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     );
   }

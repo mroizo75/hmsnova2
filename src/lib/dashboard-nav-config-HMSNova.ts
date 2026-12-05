@@ -55,6 +55,7 @@ export type NavPermission =
   | "hmsCockpit"
   | "templates"
   | "checklists"
+  | "forms"
   | "assignments";
 
 /**
@@ -140,6 +141,7 @@ export const DASHBOARD_NAV_CONFIG: DashboardNavItemConfig[] = [
   { href: "/dashboard/audits", label: "nav.audits", permission: "audits", defaultSimple: false, coreHub: "risiko" },
 
   { href: "/dashboard/sjekklister", label: "nav.checklists", permission: "checklists", defaultSimple: true, alwaysShow: true, coreHub: "skjema" },
+  { href: "/dashboard/forms", label: "nav.forms", permission: "forms", defaultSimple: true, alwaysShow: true, coreHub: "skjema" },
   { href: "/dashboard/construction-compliance", label: "nav.constructionCompliance", permission: "constructionCompliance", defaultSimple: true, coreHub: "skjema" },
   {
     href: EQUIPMENT_APPROVAL_PATH,

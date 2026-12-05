@@ -5,6 +5,10 @@ import { Role, RoutineStatus } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
+import {
+  loadMemberRoutineAccess,
+  memberCanReadRoutine,
+} from "@/server/routine-department-scope";
 
 const employeeVisibleRoutineStatuses: RoutineStatus[] = [RoutineStatus.ACTIVE, RoutineStatus.NEEDS_REVIEW];
 
@@ -63,6 +67,7 @@ export async function GET(_request: NextRequest, context: Context) {
         content: true,
         nextReviewAt: true,
         updatedAt: true,
+        departmentLinks: { select: { departmentId: true } },
       },
     });
 
@@ -70,7 +75,22 @@ export async function GET(_request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Rutine ikke funnet" }, { status: 404 });
     }
 
-    return NextResponse.json({ routine }, { status: 200 });
+    const access = await loadMemberRoutineAccess(
+      session.user.tenantId,
+      session.user.id,
+      permissions.canManageRoutines,
+    );
+    if (
+      !memberCanReadRoutine(
+        access,
+        routine.departmentLinks.map((link) => link.departmentId),
+      )
+    ) {
+      return NextResponse.json({ error: "Rutine ikke funnet" }, { status: 404 });
+    }
+
+    const { departmentLinks: _departmentLinks, ...visibleRoutine } = routine;
+    return NextResponse.json({ routine: visibleRoutine }, { status: 200 });
   } catch (error) {
     console.error("[Mobile Routine Details] Error:", error);
     return NextResponse.json({ error: "Kunne ikke hente rutine" }, { status: 500 });

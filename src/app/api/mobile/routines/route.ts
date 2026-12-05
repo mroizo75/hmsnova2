@@ -5,6 +5,10 @@ import { Role, RoutineStatus } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
+import {
+  loadMemberRoutineAccess,
+  memberCanReadRoutine,
+} from "@/server/routine-department-scope";
 
 const employeeVisibleRoutineStatuses: RoutineStatus[] = [RoutineStatus.ACTIVE, RoutineStatus.NEEDS_REVIEW];
 
@@ -36,7 +40,13 @@ export async function GET() {
       return NextResponse.json({ routines: [], uploads: [] }, { status: 200 });
     }
 
-    const [routines, uploads, acknowledgements] = await Promise.all([
+    const access = await loadMemberRoutineAccess(
+      session.user.tenantId,
+      session.user.id,
+      permissions.canManageRoutines,
+    );
+
+    const [routineRows, uploads, acknowledgements] = await Promise.all([
       prisma.routine.findMany({
         where: {
           tenantId: session.user.tenantId,
@@ -51,6 +61,7 @@ export async function GET() {
           description: true,
           legalReference: true,
           updatedAt: true,
+          departmentLinks: { select: { departmentId: true } },
         },
       }),
       prisma.routineUploadedDocument.findMany({
@@ -96,6 +107,15 @@ export async function GET() {
       }
       acknowledgedAtByRoutineId.set(routineId, entry.createdAt.toISOString());
     }
+
+    const routines = routineRows
+      .filter((routine) =>
+        memberCanReadRoutine(
+          access,
+          routine.departmentLinks.map((link) => link.departmentId),
+        ),
+      )
+      .map(({ departmentLinks: _departmentLinks, ...routine }) => routine);
 
     const routinesWithAck = routines.map((routine) => {
       const acknowledgedAt = acknowledgedAtByRoutineId.get(routine.id) ?? null;

@@ -25,7 +25,6 @@ import bcrypt from "bcryptjs";
 import type { Role } from "@prisma/client";
 import { parseExtraRoles } from "@/lib/extra-roles";
 import { tenantStatusBlocksAccess } from "@/lib/tenant-access";
-import { touchUserPresence } from "@/lib/presence";
 
 const prismaAdapter = PrismaAdapter(prisma);
 
@@ -523,10 +522,6 @@ export const authOptions: NextAuthOptions = {
         }
       }
 
-      if (token.id) {
-        await touchUserPresence(token.id as string);
-      }
-      
       return token;
     },
     async session({ session, token }) {

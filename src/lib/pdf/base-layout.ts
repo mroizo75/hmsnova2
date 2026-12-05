@@ -1,17 +1,17 @@
 import { pdfLabels } from "@/lib/pdf/labels";
 
 /** Bump når basemalens layout endres. Lagres i HTML-meta på hver PDF. */
-export const PDF_BASE_TEMPLATE_VERSION = "1";
+export const PDF_BASE_TEMPLATE_VERSION = "2";
 
 /**
- * Innholdet stopper her. Bunnteksten tegnes inni den nederste margen,
- * helt nede på arket, og kan derfor ikke skyve seg opp i teksten.
- * Selve linjen ligger nederst i margen. 14 mm holder siste tekstlinje klar av den.
+ * Innholdet stopper her. Bunnteksten tegnes nederst i margen, mot papirkanten.
+ * 20 mm gir et tydelig mellomrom mellom siste tekstlinje og bunnteksten
+ * før sideskiftet, uten å løfte bunnteksten opp i dokumentet.
  */
 export const PDF_PAGE_MARGIN = {
   top: "12mm",
   right: "14mm",
-  bottom: "14mm",
+  bottom: "20mm",
   left: "14mm",
 } as const;
 

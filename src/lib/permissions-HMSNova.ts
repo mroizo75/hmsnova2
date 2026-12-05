@@ -1509,6 +1509,7 @@ export function getVisibleNavItems(role: Role, extraRoles?: string | readonly Ro
     hmsCockpit: perms.canReadDocuments,
     templates: perms.canReadDocuments || perms.canReadRoutines,
     checklists: perms.canReadChecklists || perms.canFillChecklists,
+    forms: perms.canReadForms || perms.canFillForms,
   };
 }
 

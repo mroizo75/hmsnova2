@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { CalendarClock, UserCircle2, Folder, ChevronRight, Pencil, CheckCircle2, AlertTriangle, Search } from "lucide-react";
+import { CalendarClock, UserCircle2, Folder, ChevronRight, Pencil, CheckCircle2, AlertTriangle, Search, Building2 } from "lucide-react";
 import {
   createRoutineFolder,
   deleteRoutineFolder,
@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useLocale, useTranslations } from "next-intl";
 import { fetchRoutines } from "@/server/queries/routine.queries";
+import { routineAppliesToDepartment } from "@/lib/routine-department-scope";
 
 type RoutinesData = NonNullable<Awaited<ReturnType<typeof fetchRoutines>>>;
 
@@ -26,19 +27,45 @@ type FolderRow = {
   _count: { routines: number };
 };
 
+type DepartmentFilter = {
+  id: string;
+  name: string;
+  parentId: string | null;
+};
+
 interface RoutinesListContentProps {
   initialData: RoutinesData;
   folders: FolderRow[];
+  departments: DepartmentFilter[];
   activeFolderId: string | undefined;
+  activeDepartmentId: string | undefined;
   routinePerms: { canCreateRoutines: boolean; canManageRoutines: boolean } | null;
   query?: string;
   hasRegulatorySuggestions?: boolean;
 }
 
+function routineListHref(params: { mappe?: string; avdeling?: string; q?: string }) {
+  const search = new URLSearchParams();
+  if (params.mappe) search.set("mappe", params.mappe);
+  if (params.avdeling) search.set("avdeling", params.avdeling);
+  if (params.q) search.set("q", params.q);
+  const value = search.toString();
+  return value ? `/dashboard/rutiner?${value}` : "/dashboard/rutiner";
+}
+
+function departmentLabel(departments: DepartmentFilter[], department: DepartmentFilter) {
+  const parent = department.parentId
+    ? departments.find((item) => item.id === department.parentId)
+    : undefined;
+  return parent ? `${parent.name} / ${department.name}` : department.name;
+}
+
 export function RoutinesListContent({
   initialData,
   folders,
+  departments,
   activeFolderId,
+  activeDepartmentId,
   routinePerms,
   query,
   hasRegulatorySuggestions = false,
@@ -60,9 +87,18 @@ export function RoutinesListContent({
   if (!allRoutines) return null;
 
   const activeFolder = folders.find((folder) => folder.id === activeFolderId);
-  const routines = activeFolderId
+  const folderFiltered = activeFolderId
     ? allRoutines.filter((r: { folderId?: string | null }) => r.folderId === activeFolderId)
     : allRoutines;
+  const routines = activeDepartmentId
+    ? folderFiltered.filter((routine: { departmentLinks?: { departmentId: string }[] }) =>
+        routineAppliesToDepartment(
+          (routine.departmentLinks ?? []).map((link) => link.departmentId),
+          departments,
+          activeDepartmentId,
+        ),
+      )
+    : folderFiltered;
 
   async function refreshFolders() {
     await queryClient.invalidateQueries({ queryKey: ["routines"] });
@@ -137,6 +173,7 @@ export function RoutinesListContent({
           </div>
           <form action="/dashboard/rutiner" className="flex flex-wrap items-center gap-2">
             {activeFolderId ? <input type="hidden" name="mappe" value={activeFolderId} /> : null}
+            {activeDepartmentId ? <input type="hidden" name="avdeling" value={activeDepartmentId} /> : null}
             <div className="relative min-w-[220px] flex-1">
               <Search className="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -151,15 +188,15 @@ export function RoutinesListContent({
             </Button>
           </form>
           <div className="flex flex-wrap gap-1.5">
-            <Link href={query ? `/dashboard/rutiner?q=${encodeURIComponent(query)}` : "/dashboard/rutiner"}>
+            <Link href={routineListHref({ avdeling: activeDepartmentId, q: query })}>
               <Badge variant={!activeFolderId ? "default" : "outline"} className="cursor-pointer text-xs">
-                Alle
+                Alle mapper
               </Badge>
             </Link>
             {folders.map((folder) => (
               <Link
                 key={folder.id}
-                href={`/dashboard/rutiner?mappe=${folder.id}${query ? `&q=${encodeURIComponent(query)}` : ""}`}
+                href={routineListHref({ mappe: folder.id, avdeling: activeDepartmentId, q: query })}
               >
                 <Badge
                   variant={activeFolderId === folder.id ? "default" : "outline"}
@@ -171,6 +208,29 @@ export function RoutinesListContent({
               </Link>
             ))}
           </div>
+          {departments.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              <Link href={routineListHref({ mappe: activeFolderId, q: query })}>
+                <Badge variant={!activeDepartmentId ? "default" : "outline"} className="cursor-pointer text-xs">
+                  Alle avdelinger
+                </Badge>
+              </Link>
+              {departments.map((department) => (
+                <Link
+                  key={department.id}
+                  href={routineListHref({ mappe: activeFolderId, avdeling: department.id, q: query })}
+                >
+                  <Badge
+                    variant={activeDepartmentId === department.id ? "default" : "outline"}
+                    className="cursor-pointer text-xs"
+                  >
+                    <Building2 className="mr-1 inline h-3 w-3" />
+                    {departmentLabel(departments, department)}
+                  </Badge>
+                </Link>
+              ))}
+            </div>
+          )}
           {routinePerms?.canCreateRoutines && (
             <div className="flex flex-wrap items-center gap-2">
               <Input
@@ -299,6 +359,14 @@ export function RoutinesListContent({
                             {routine.folder.name}
                           </span>
                         )}
+                        <span className="inline-flex items-center gap-1">
+                          <Building2 className="h-3 w-3" />
+                          {(routine.departmentLinks?.length ?? 0) === 0
+                            ? "Hele virksomheten"
+                            : routine.departmentLinks
+                                .map((link: { department: { name: string } }) => link.department.name)
+                                .join(", ")}
+                        </span>
                         <span className="inline-flex items-center gap-1">
                           <UserCircle2 className="h-3 w-3" />
                           {routine.responsibleUser?.name || routine.responsibleUser?.email || t("notSet")}

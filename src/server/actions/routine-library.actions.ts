@@ -45,6 +45,13 @@ async function requirePrivilegedAccess() {
   return !!user && (user.isSuperAdmin || user.isSupport);
 }
 
+function figureSources(content: unknown): string {
+  if (!content || typeof content !== "object" || Array.isArray(content)) return "";
+  const figures = (content as { figurer?: Array<{ src?: string }> }).figurer;
+  if (!Array.isArray(figures)) return "";
+  return figures.map((figure) => figure.src ?? "").join("|");
+}
+
 function mapLibraryEntryToPersistence(entry: RoutineTemplateLibraryEntry) {
   return {
     title: entry.title,
@@ -115,6 +122,15 @@ export async function seedGlobalRoutineTemplateLibrary() {
     }
   }
 
+  const retiredTitles = [
+    "Sikker arbeidspraksis – FSE og arbeid på elektriske anlegg",
+    "Periodisk el-kontroll og vedlikehold av elektriske anlegg",
+  ];
+  await prisma.routineTemplate.updateMany({
+    where: { tenantId: null, isGlobal: true, isActive: true, title: { in: retiredTitles } },
+    data: { isActive: false },
+  });
+
   // Reindekser kun de faktisk endrede malene i AI-kunnskapsbasen (RAG) - skal aldri feile selve seedingen
   for (const id of changedIds) {
     await reindexSingleSource("ROUTINE_TEMPLATE", id).catch((error) => {
@@ -133,7 +149,8 @@ export async function seedGlobalRoutineTemplateLibrary() {
 }
 
 export async function ensureGlobalRoutineTemplateLibrarySeeded() {
-  const libraryTitles = getGlobalRoutineTemplateLibrary().map((entry) => entry.title);
+  const library = getGlobalRoutineTemplateLibrary();
+  const libraryTitles = library.map((entry) => entry.title);
   const existingCount = await prisma.routineTemplate.count({
     where: {
       tenantId: null,
@@ -145,7 +162,15 @@ export async function ensureGlobalRoutineTemplateLibrarySeeded() {
   });
 
   if (existingCount === libraryTitles.length) {
-    return { success: true as const, data: { seeded: false } };
+    const markerTitle = "Arbeid på frakoblet anlegg";
+    const marker = library.find((entry) => entry.title === markerTitle);
+    const stored = await prisma.routineTemplate.findFirst({
+      where: { tenantId: null, isGlobal: true, title: markerTitle },
+      select: { content: true },
+    });
+    if (marker && stored && figureSources(stored.content) === figureSources(marker.content)) {
+      return { success: true as const, data: { seeded: false } };
+    }
   }
 
   await seedGlobalRoutineTemplateLibrary();

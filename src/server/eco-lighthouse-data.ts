@@ -4,7 +4,11 @@ import { ECO_LIGHTHOUSE_CRITERIA } from "@/lib/eco-lighthouse-criteria";
 import {
   EMPTY_ECO_SIGNALS,
   displayEcoStatus,
+  ecoGapHint,
+  ecoModuleLink,
   ecoProgress,
+  evidenceHref,
+  type EvidenceKind,
   type EcoSignals,
   type EcoStatus,
 } from "@/lib/eco-lighthouse-status";
@@ -42,6 +46,10 @@ export async function loadEcoSignals(tenantIds: string[], now = new Date()): Pro
     priorMeasurements,
     reviews,
     laws,
+    legalProfiles,
+    procurementRoutines,
+    environmentActions,
+    staffBriefings,
     inspections,
     wellbeing,
     handbooks,
@@ -89,6 +97,58 @@ export async function loadEcoSignals(tenantIds: string[], now = new Date()): Pro
     }),
     prisma.document.findMany({
       where: { ...whereTenants, kind: "LAW", status: "APPROVED" },
+      select: { tenantId: true },
+      distinct: ["tenantId"],
+    }),
+    prisma.tenantRegulatoryProfile.findMany({
+      where: whereTenants,
+      select: { tenantId: true },
+    }),
+    prisma.routine.findMany({
+      where: {
+        ...whereTenants,
+        status: "ACTIVE",
+        OR: [
+          { title: { contains: "innkjøp" } },
+          { title: { contains: "anskaff" } },
+          { category: { contains: "innkjøp" } },
+        ],
+      },
+      select: { tenantId: true },
+      distinct: ["tenantId"],
+    }),
+    prisma.measure.findMany({
+      where: {
+        ...whereTenants,
+        OR: [
+          { environmentalAspectId: { not: null } },
+          { goal: { category: "ENVIRONMENT" } },
+        ],
+      },
+      select: { tenantId: true },
+      distinct: ["tenantId"],
+    }),
+    prisma.meeting.findMany({
+      where: {
+        ...whereTenants,
+        status: "COMPLETED",
+        OR: [
+          { completedAt: { gte: since } },
+          { scheduledDate: { gte: since } },
+        ],
+        AND: [
+          {
+            OR: [
+              { title: { contains: "miljø" } },
+              { title: { contains: "klima" } },
+              { summary: { contains: "miljø" } },
+              { summary: { contains: "klima" } },
+              { agenda: { contains: "miljø" } },
+              { agenda: { contains: "klima" } },
+            ],
+          },
+        ],
+      },
       select: { tenantId: true },
       distinct: ["tenantId"],
     }),
@@ -187,6 +247,10 @@ export async function loadEcoSignals(tenantIds: string[], now = new Date()): Pro
   mark(priorMeasurements, (current) => { current.hasPriorYearEnvironmentData = true; });
   mark(reviews, (current) => { current.hasManagementReview = true; });
   mark(laws, (current) => { current.hasLegalDocument = true; });
+  mark(legalProfiles, (current) => { current.hasLegalDocument = true; });
+  mark(procurementRoutines, (current) => { current.hasProcurementRoutine = true; });
+  mark(environmentActions, (current) => { current.hasEnvironmentAction = true; });
+  mark(staffBriefings, (current) => { current.hasStaffBriefing = true; });
   mark(inspections, (current) => { current.hasInspection = true; });
   mark(wellbeing, (current) => { current.hasWellbeingRound = true; });
   mark(handbooks, (current) => { current.hasHandbook = true; });
@@ -233,14 +297,124 @@ export interface EcoBoardRow {
   manualStatus: EcoStatus;
   status: EcoStatus;
   autoSatisfied: boolean;
+  moduleHref: string;
+  moduleLabel: string;
+  gapHint: string;
+  evidenceKey: string;
+  evidenceLabel: string | null;
+  evidenceHref: string | null;
   ownerId: string | null;
   dueDate: string | null;
   comment: string | null;
 }
 
+export interface EcoEvidenceOption {
+  key: string;
+  kind: EvidenceKind;
+  id: string;
+  label: string;
+  href: string;
+  category: string | null;
+}
+
+const OPTION_TAKE = 100;
+
+function option(kind: EvidenceKind, id: string, label: string, category: string | null = null, aspectId?: string): EcoEvidenceOption {
+  return { key: `${kind}:${id}`, kind, id, label, href: evidenceHref(kind, id, aspectId), category };
+}
+
+export async function loadEcoEvidenceOptions(tenantId: string): Promise<EcoEvidenceOption[]> {
+  const where = { tenantId };
+  const [
+    documents,
+    aspects,
+    measurements,
+    goals,
+    measures,
+    reviews,
+    meetings,
+    inspections,
+    wellbeing,
+    handbook,
+    trainings,
+    drills,
+    routines,
+    suppliers,
+    orgNodes,
+    feedback,
+  ] = await Promise.all([
+    prisma.document.findMany({ where, select: { id: true, title: true, kind: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.environmentalAspect.findMany({ where, select: { id: true, title: true, category: true, contextBiodiversity: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.environmentalMeasurement.findMany({
+      where,
+      select: { id: true, parameter: true, measuredValue: true, unit: true, measurementDate: true, aspectId: true, aspect: { select: { category: true, title: true } } },
+      orderBy: { measurementDate: "desc" },
+      take: OPTION_TAKE,
+    }),
+    prisma.goal.findMany({ where, select: { id: true, title: true, category: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.measure.findMany({ where, select: { id: true, title: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.managementReview.findMany({ where, select: { id: true, title: true, period: true }, orderBy: { reviewDate: "desc" }, take: OPTION_TAKE }),
+    prisma.meeting.findMany({ where, select: { id: true, title: true }, orderBy: { scheduledDate: "desc" }, take: OPTION_TAKE }),
+    prisma.inspection.findMany({ where, select: { id: true, title: true }, orderBy: { scheduledDate: "desc" }, take: OPTION_TAKE }),
+    prisma.wellbeingRound.findMany({ where, select: { id: true, title: true }, orderBy: { createdAt: "desc" }, take: OPTION_TAKE }),
+    prisma.hmsHandbook.findUnique({ where: { tenantId }, select: { id: true, currentVersionId: true } }),
+    prisma.training.findMany({ where, select: { id: true, title: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.fireDrill.findMany({ where, select: { id: true, title: true }, orderBy: { plannedDate: "desc" }, take: OPTION_TAKE }),
+    prisma.routine.findMany({ where: { ...where, status: { not: "ARCHIVED" } }, select: { id: true, title: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.supplier.findMany({ where, select: { id: true, name: true }, orderBy: { updatedAt: "desc" }, take: OPTION_TAKE }),
+    prisma.orgChartNode.findMany({ where: { ...where, kind: "PERSON" }, select: { id: true, title: true, name: true }, orderBy: { sortOrder: "asc" }, take: OPTION_TAKE }),
+    prisma.customerFeedback.findMany({ where, select: { id: true, summary: true }, orderBy: { recordedAt: "desc" }, take: OPTION_TAKE }),
+  ]);
+
+  return [
+    ...documents.map((row) => option("DOCUMENT", row.id, row.title, row.kind)),
+    ...aspects.map((row) => option("ASPECT", row.id, row.title, row.contextBiodiversity ? "BIODIVERSITY" : row.category)),
+    ...measurements.map((row) => option(
+      "MEASUREMENT",
+      row.id,
+      `${row.aspect.title}: ${row.parameter} ${row.measuredValue}${row.unit ? ` ${row.unit}` : ""} (${row.measurementDate.toLocaleDateString("nb-NO")})`,
+      row.aspect.category,
+      row.aspectId,
+    )),
+    ...goals.map((row) => option("GOAL", row.id, row.title, row.category)),
+    ...measures.map((row) => option("MEASURE", row.id, row.title)),
+    ...reviews.map((row) => option("REVIEW", row.id, `${row.title} (${row.period})`)),
+    ...meetings.map((row) => option("MEETING", row.id, row.title)),
+    ...inspections.map((row) => option("INSPECTION", row.id, row.title)),
+    ...wellbeing.map((row) => option("WELLBEING", row.id, row.title)),
+    ...(handbook ? [option("HANDBOOK", handbook.id, handbook.currentVersionId ? "HMS-håndbok" : "HMS-håndbok, uten godkjent versjon")] : []),
+    ...trainings.map((row) => option("TRAINING", row.id, row.title)),
+    ...drills.map((row) => option("FIRE_DRILL", row.id, row.title)),
+    ...routines.map((row) => option("ROUTINE", row.id, row.title)),
+    ...suppliers.map((row) => option("SUPPLIER", row.id, row.name)),
+    ...orgNodes.map((row) => option("ORG", row.id, row.name ? `${row.title} – ${row.name}` : row.title)),
+    ...feedback.map((row) => option("FEEDBACK", row.id, row.summary.slice(0, 80))),
+  ];
+}
+
+export async function evidenceBelongsToTenant(tenantId: string, kind: EvidenceKind, id: string): Promise<boolean> {
+  const where = { id, tenantId };
+  if (kind === "DOCUMENT") return Boolean(await prisma.document.findFirst({ where, select: { id: true } }));
+  if (kind === "ASPECT") return Boolean(await prisma.environmentalAspect.findFirst({ where, select: { id: true } }));
+  if (kind === "MEASUREMENT") return Boolean(await prisma.environmentalMeasurement.findFirst({ where, select: { id: true } }));
+  if (kind === "GOAL") return Boolean(await prisma.goal.findFirst({ where, select: { id: true } }));
+  if (kind === "MEASURE") return Boolean(await prisma.measure.findFirst({ where, select: { id: true } }));
+  if (kind === "REVIEW") return Boolean(await prisma.managementReview.findFirst({ where, select: { id: true } }));
+  if (kind === "MEETING") return Boolean(await prisma.meeting.findFirst({ where, select: { id: true } }));
+  if (kind === "INSPECTION") return Boolean(await prisma.inspection.findFirst({ where, select: { id: true } }));
+  if (kind === "WELLBEING") return Boolean(await prisma.wellbeingRound.findFirst({ where, select: { id: true } }));
+  if (kind === "HANDBOOK") return Boolean(await prisma.hmsHandbook.findFirst({ where, select: { id: true } }));
+  if (kind === "TRAINING") return Boolean(await prisma.training.findFirst({ where, select: { id: true } }));
+  if (kind === "FIRE_DRILL") return Boolean(await prisma.fireDrill.findFirst({ where, select: { id: true } }));
+  if (kind === "ROUTINE") return Boolean(await prisma.routine.findFirst({ where, select: { id: true } }));
+  if (kind === "SUPPLIER") return Boolean(await prisma.supplier.findFirst({ where, select: { id: true } }));
+  if (kind === "ORG") return Boolean(await prisma.orgChartNode.findFirst({ where, select: { id: true } }));
+  return Boolean(await prisma.customerFeedback.findFirst({ where, select: { id: true } }));
+}
+
 export async function getEcoBoard(tenantId: string, now = new Date()) {
   await ensureEcoItems(tenantId);
-  const [items, signalMap, goalsWithoutMeasurement] = await Promise.all([
+  const [items, signalMap, goalsWithoutMeasurement, evidenceOptions] = await Promise.all([
     prisma.ecoLighthouseItem.findMany({
       where: { tenantId },
       orderBy: { criterionId: "asc" },
@@ -255,11 +429,17 @@ export async function getEcoBoard(tenantId: string, now = new Date()) {
         currentValue: null,
       },
     }),
+    loadEcoEvidenceOptions(tenantId),
   ]);
   const signals = signalMap.get(tenantId) ?? { ...EMPTY_ECO_SIGNALS };
+  const evidenceByKey = new Map(evidenceOptions.map((choice) => [choice.key, choice]));
   const rows: EcoBoardRow[] = items.map((item) => {
     const manualStatus = item.status as EcoStatus;
-    const status = displayEcoStatus(item.criterionId, manualStatus, signals);
+    const evidenceKey = item.evidenceKind && item.evidenceId ? `${item.evidenceKind}:${item.evidenceId}` : "";
+    const evidence = evidenceKey ? evidenceByKey.get(evidenceKey) ?? null : null;
+    const status = displayEcoStatus(item.criterionId, manualStatus, signals, Boolean(evidence));
+    const moduleLink = ecoModuleLink(item.criterionId);
+    const actionMissing = item.criterionId === "2157" && signals.hasEnvironmentGoal && !signals.hasEnvironmentAction;
     return {
       id: item.id,
       criterionId: item.criterionId,
@@ -268,22 +448,29 @@ export async function getEcoBoard(tenantId: string, now = new Date()) {
       summary: item.summary,
       manualStatus,
       status,
-      autoSatisfied: status === "DOCUMENTED" && manualStatus !== "DOCUMENTED",
+      autoSatisfied: !evidence && status === "DOCUMENTED" && manualStatus !== "DOCUMENTED",
+      moduleHref: actionMissing ? "/dashboard/actions" : moduleLink.href,
+      moduleLabel: actionMissing ? "Tiltak" : moduleLink.label,
+      gapHint: ecoGapHint(item.criterionId, signals),
+      evidenceKey: evidence ? evidence.key : "",
+      evidenceLabel: evidence?.label ?? (evidenceKey ? "Valgt registrering finnes ikke lenger" : null),
+      evidenceHref: evidence?.href ?? null,
       ownerId: item.ownerId,
       dueDate: item.dueDate ? item.dueDate.toISOString() : null,
       comment: item.comment,
     };
   });
   const progress = ecoProgress(
-    items.map((item) => ({
-      criterionId: item.criterionId,
-      manualStatus: item.status as EcoStatus,
-      dueDate: item.dueDate,
+    rows.map((row) => ({
+      criterionId: row.criterionId,
+      manualStatus: row.manualStatus,
+      dueDate: items.find((item) => item.id === row.id)?.dueDate ?? null,
+      evidenceLinked: Boolean(row.evidenceHref),
     })),
     signals,
     now
   );
-  return { rows, progress, goalsWithoutMeasurement, signals };
+  return { rows, progress, goalsWithoutMeasurement, signals, evidenceOptions };
 }
 
 export async function getEcoSummaries(tenantIds: string[], now = new Date()) {

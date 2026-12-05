@@ -10,6 +10,7 @@ import { helpContent } from "@/lib/help-content";
 import { getTranslations } from "next-intl/server";
 import { fetchTrainingList } from "@/server/queries/training.queries";
 import { TrainingContent } from "@/features/training/components/training-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { ensureHospitalityCourses } from "@/server/hospitality-courses";
 import { hospitalityCourseKeysForTheme } from "@/lib/hospitality-courses";
 
@@ -86,6 +87,8 @@ export default async function TrainingPage({
       </div>
 
       <TrainingContent initialData={initialData} tema={tema} tenantId={tenantId} />
+
+      <CategoryFormsSection category="TRAINING" />
 
       {/* ISO 9001 – kollapset som standard */}
       <IsoCompetenceInfo />

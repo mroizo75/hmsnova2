@@ -1,11 +1,12 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useServerQuery } from "@/hooks/use-server-query";
 import { RiskList } from "@/features/risks/components/risk-list";
 import { RiskMatrix } from "@/features/risks/components/risk-matrix";
 import { RiskAssessmentDeleteButton } from "@/features/risks/components/risk-assessment-delete-button";
-import { AlertTriangle, CheckCircle, Clock, Shield, FileText } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock, Shield, FileText, FileDown, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { fetchRisks, fetchRiskAssessments } from "@/server/queries/risk.queries";
@@ -135,6 +136,18 @@ export function RisksContent({
                         {t("annualAssessments.riskPoints", { count: a._count.risks })}
                       </span>
                     </Link>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={`/api/risks/assessments/${a.id}/export?format=pdf`}>
+                        <FileDown className="mr-1 h-4 w-4" />
+                        PDF
+                      </a>
+                    </Button>
+                    <Button variant="outline" size="sm" asChild>
+                      <a href={`/api/risks/assessments/${a.id}/export?format=xlsx`}>
+                        <FileSpreadsheet className="mr-1 h-4 w-4" />
+                        Excel
+                      </a>
+                    </Button>
                     {canDeleteRiskAssessments && (
                       <RiskAssessmentDeleteButton
                         assessmentId={a.id}

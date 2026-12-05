@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 260" role="img">
+  <rect width="640" height="260" rx="16" fill="#f8fafc"/>
+  <rect x="48" y="28" width="250" height="204" rx="10" fill="#fff" stroke="#0f172a" stroke-width="2"/>
+  <text x="173" y="54" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="14" fill="#0f172a">Fordeling</text>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="#0f172a">
+    <rect x="70" y="72" width="36" height="22" rx="3" fill="#166534"/>
+    <text x="118" y="88">1  Lys</text>
+    <rect x="70" y="106" width="36" height="22" rx="3" fill="#166534"/>
+    <text x="118" y="122">2  Stikk</text>
+    <rect x="70" y="140" width="36" height="22" rx="3" fill="#b45309"/>
+    <text x="118" y="156">3  Komfyr</text>
+    <rect x="70" y="174" width="36" height="22" rx="3" fill="#166534"/>
+    <text x="118" y="190">4  Varme</text>
+  </g>
+  <rect x="340" y="48" width="250" height="164" rx="10" fill="#fff" stroke="#1d4ed8"/>
+  <text x="465" y="84" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="15" fill="#0f172a">Kursfortegnelse</text>
+  <text x="465" y="116" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Nummer</text>
+  <text x="465" y="140" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Vern og tverrsnitt</text>
+  <text x="465" y="164" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="13" fill="#475569">Hva kursen forsyner</text>
+</svg>

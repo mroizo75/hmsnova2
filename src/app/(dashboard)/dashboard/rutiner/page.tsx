@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth/next";
 import { Plus, Library } from "lucide-react";
 import { authOptions } from "@/lib/auth";
+import { prisma } from "@/lib/db";
 import { getCurrentUser } from "@/lib/server-action";
 import { getPermissions } from "@/lib/permissions";
 import { helpContent } from "@/lib/help-content";
@@ -20,7 +21,7 @@ import { RegulatoryRoutinesSection } from "@/features/routines/components/regula
 export default async function RutinerPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; mappe?: string }>;
+  searchParams: Promise<{ q?: string; mappe?: string; avdeling?: string }>;
 }) {
   const t = await getTranslations("dashboardRoutinesPage");
   const session = await getServerSession(authOptions);
@@ -31,13 +32,19 @@ export default async function RutinerPage({
   const params = await searchParams;
   const query = params.q?.trim() || undefined;
   const activeFolderId = params.mappe?.trim() || undefined;
+  const activeDepartmentId = params.avdeling?.trim() || undefined;
 
-  const [initialRoutines, user, uploadsResult, routineSuggestions, foldersResult] = await Promise.all([
+  const [initialRoutines, user, uploadsResult, routineSuggestions, foldersResult, departments] = await Promise.all([
     fetchRoutines(query),
     getCurrentUser(),
     listRoutineUploadedDocumentsForDashboard(),
     fetchRegulatoryRoutineSuggestions(),
     listRoutineFolders(),
+    prisma.department.findMany({
+      where: { tenantId: session.user.tenantId, isActive: true },
+      select: { id: true, name: true, parentId: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
   ]);
 
   if (!initialRoutines) {
@@ -101,7 +108,9 @@ export default async function RutinerPage({
       <RoutinesListContent
         initialData={initialRoutines}
         folders={foldersResult.success ? foldersResult.data : []}
+        departments={departments}
         activeFolderId={activeFolderId}
+        activeDepartmentId={activeDepartmentId}
         routinePerms={routinePerms ? { canCreateRoutines: routinePerms.canCreateRoutines, canManageRoutines: routinePerms.canManageRoutines } : null}
         query={query}
         hasRegulatorySuggestions={routineSuggestions.length > 0}

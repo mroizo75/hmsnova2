@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { ZodError } from "zod";
 import { prisma } from "@/lib/db";
-import { requirePermission } from "@/lib/server-authorization";
+import { getAuthContext, requirePermission } from "@/lib/server-authorization";
 import { getStorage, generateFileKey } from "@/lib/storage";
 import { validateElectroUploadFile } from "@/lib/electro-upload";
 import {
@@ -12,7 +12,10 @@ import {
   industryHasEquipmentApproval,
   parseDateOnly,
   type EquipmentApprovalInput,
+  type EquipmentCategory,
 } from "@/lib/equipment-approval";
+import { evaluatePreUseAnswers, getPreUseItems, osloNoon, PRE_USE_PHOTO_MAX } from "@/lib/equipment-pre-use";
+import { incidentImageRejection } from "@/lib/incident-image";
 
 type ActionError = { code: string; message: string };
 
@@ -92,7 +95,11 @@ async function storeDocuments(tenantId: string, equipmentId: string, userId: str
 
 function revalidateEquipment(id?: string) {
   revalidatePath(EQUIPMENT_APPROVAL_PATH);
-  if (id) revalidatePath(`${EQUIPMENT_APPROVAL_PATH}/${id}`);
+  revalidatePath("/ansatt/utstyr");
+  if (id) {
+    revalidatePath(`${EQUIPMENT_APPROVAL_PATH}/${id}`);
+    revalidatePath(`/ansatt/utstyr/${id}`);
+  }
 }
 
 export async function createEquipmentApproval(formData: FormData) {
@@ -264,6 +271,90 @@ export async function linkEquipmentRisk(equipmentId: string, riskId: string) {
     const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
     if (code === "P2002") return fail("DUPLICATE", "Risikoen er allerede knyttet til utstyret.");
     return { success: false as const, error: formatActionError(error, "Kunne ikke knytte risikoen") };
+  }
+}
+
+export async function recordEquipmentPreUseCheck(equipmentId: string, formData: FormData) {
+  try {
+    const context = await getAuthContext();
+    if (!context) return fail("AUTH", "Ikke innlogget.");
+    if (!context.permissions.canFillChecklists && !context.permissions.canReadInspections) {
+      return fail("FORBIDDEN", "Du kan ikke registrere kontrollen.");
+    }
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: context.tenantId },
+      select: { industry: true },
+    });
+    if (!industryHasEquipmentApproval(tenant?.industry)) {
+      return fail("FORBIDDEN", "Utstyr med godkjenning er ikke tilgjengelig for denne bransjen.");
+    }
+    const equipment = await prisma.equipmentApproval.findFirst({
+      where: { id: equipmentId, tenantId: context.tenantId },
+      select: { id: true, category: true, operationalStatus: true },
+    });
+    if (!equipment) return fail("NOT_FOUND", "Fant ikke utstyret.");
+    if (equipment.operationalStatus === "OUT_OF_SERVICE") {
+      return fail("OUT_OF_SERVICE", "Utstyret er tatt ut av bruk.");
+    }
+
+    const checked = new Set(formData.getAll("ok").map((value) => String(value)));
+    const category = equipment.category as EquipmentCategory;
+    const evaluated = evaluatePreUseAnswers(
+      category,
+      getPreUseItems(category).map((item) => ({ id: item.id, ok: checked.has(item.id) })),
+    );
+    if ("error" in evaluated) return fail("VALIDATION", evaluated.error);
+    const note = String(formData.get("note") ?? "").trim();
+    if (evaluated.result === "DEVIATION" && note.length < 5) {
+      return fail("VALIDATION", "Beskriv feilen. Utstyret skal ikke brukes før den er rettet.");
+    }
+
+    const photos = formData
+      .getAll("photos")
+      .filter((entry): entry is File => entry instanceof File && entry.size > 0);
+    if (photos.length > PRE_USE_PHOTO_MAX) {
+      return fail("VALIDATION", `Du kan legge ved maks ${PRE_USE_PHOTO_MAX} bilder.`);
+    }
+    for (const photo of photos) {
+      const rejection = incidentImageRejection(photo);
+      if (rejection) return fail("VALIDATION", rejection);
+    }
+
+    const storage = getStorage();
+    const stored: Array<{ fileKey: string; name: string; mime: string; size: number }> = [];
+    try {
+      for (const photo of photos) {
+        const fileKey = generateFileKey(context.tenantId, "equipment-pre-use", photo.name);
+        await storage.upload(fileKey, photo);
+        stored.push({
+          fileKey,
+          name: photo.name,
+          mime: photo.type || "image/jpeg",
+          size: photo.size,
+        });
+      }
+      await prisma.equipmentPreUseCheck.create({
+        data: {
+          tenantId: context.tenantId,
+          equipmentId,
+          checkedOn: osloNoon(),
+          result: evaluated.result,
+          items: evaluated.items,
+          note: note.length > 0 ? note : null,
+          performedById: context.userId,
+          photos: { create: stored.map((photo) => ({ tenantId: context.tenantId, ...photo })) },
+        },
+      });
+    } catch (error: unknown) {
+      await Promise.all(stored.map((photo) => storage.delete(photo.fileKey).catch(() => undefined)));
+      throw error;
+    }
+    revalidateEquipment(equipmentId);
+    return { success: true as const, data: { result: evaluated.result } };
+  } catch (error: unknown) {
+    const code = error && typeof error === "object" && "code" in error ? String(error.code) : "";
+    if (code === "P2002") return fail("DUPLICATE", "Dagens kontroll er allerede registrert.");
+    return { success: false as const, error: formatActionError(error, "Kunne ikke registrere kontrollen") };
   }
 }
 

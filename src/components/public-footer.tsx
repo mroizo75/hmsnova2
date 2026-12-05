@@ -20,6 +20,7 @@ const RESOURCES = [
   { href: "/risikovurdering-mal", label: "Risikovurdering" },
   { href: "/vernerunde-guide", label: "Vernerunde" },
   { href: "/iso-9001-sjekkliste", label: "ISO 9001-sjekkliste" },
+  { href: "/miljofyrtarn", label: "Miljøfyrtårn" },
   { href: "/hms-lover-regler", label: "HMS-lover og regler" },
   { href: "/hva-er-hms-nova", label: "Om HMS Nova" },
   { href: "/team", label: "Team" },

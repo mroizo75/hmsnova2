@@ -164,6 +164,11 @@ export const PUBLIC_FEATURE_GROUPS: PublicFeatureGroup[] = [
         moduleHref: "/dashboard/sjekklister",
       },
       {
+        name: "Skjemaer",
+        description: "Egendefinerte skjemaer og sjekklister bygd i skjemabyggeren, med utfylling og historikk.",
+        moduleHref: "/dashboard/forms",
+      },
+      {
         name: "Brannøvelser",
         description: "Plan, gjennomføring og dokumentasjon av øvelser.",
         moduleHref: "/dashboard/fire-drills",
@@ -176,7 +181,9 @@ export const PUBLIC_FEATURE_GROUPS: PublicFeatureGroup[] = [
       },
       {
         name: "Miljø",
-        description: "Miljøaspekter og oppfølging, i tråd med ISO 14001.",
+        description:
+          "Miljøaspekter, Miljøfyrtårn-felleskriterier og oppfølging i tråd med ISO 14001.",
+        href: "/miljofyrtarn",
         moduleHref: "/dashboard/environment",
       },
       {

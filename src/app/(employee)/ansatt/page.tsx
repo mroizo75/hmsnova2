@@ -14,6 +14,7 @@ import {
   type EmployeeWidgetDefinition,
 } from "@/features/dashboard/lib/employee-widget-registry";
 import { filterEmployeeWidgetsForAccounting } from "@/lib/accounting/widgets";
+import { applyEquipmentEmployeeWidget } from "@/lib/equipment-approval";
 import { PendingReadConfirmations } from "@/features/documents/components/pending-read-confirmations";
 
 export default async function AnsattDashboard() {
@@ -65,6 +66,8 @@ export default async function AnsattDashboard() {
   if (tenant && !tenant.mocModuleEnabled) {
     visibleWidgets = visibleWidgets.filter((w) => w.id !== "emp-moc");
   }
+
+  visibleWidgets = applyEquipmentEmployeeWidget(visibleWidgets, tenant?.industry, EMPLOYEE_WIDGET_REGISTRY);
 
   const myMeasures = await prisma.measure.findMany({
     where: {

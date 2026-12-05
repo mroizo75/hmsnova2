@@ -7,6 +7,7 @@ import Link from "next/link";
 import { PageHelpDialog } from "@/components/dashboard/page-help-dialog";
 import { helpContent } from "@/lib/help-content";
 import { ComplaintsContent } from "@/features/complaints/components/complaints-content";
+import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { fetchComplaints } from "@/server/queries/complaint.queries";
 
 export default async function ComplaintsPage() {
@@ -56,6 +57,8 @@ export default async function ComplaintsPage() {
       </div>
 
       <ComplaintsContent initialData={initialData} />
+
+      <CategoryFormsSection category="COMPLAINT" />
     </div>
   );
 }

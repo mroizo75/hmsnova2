@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { NotificationType, Role, RoutineDocumentKind, RoutineStatus } from "@prisma/client";
 import { getRoutineCategoryLabel } from "@/lib/routine-categories";
+import { getPermissions } from "@/lib/permissions";
+import { routineAppliesToMember } from "@/lib/routine-department-scope";
 import { prisma } from "@/lib/db";
 import { generateChangeNumber } from "@/lib/change-number";
 import { matchesIndustryScope, toIndustryScopeJson } from "@/lib/industry-scope";
@@ -17,6 +19,10 @@ import {
   parseRoutineChangeScope,
   routineChangeRequiresApprovedMoc,
 } from "@/lib/routine-change-scope";
+import {
+  loadMemberRoutineAccess,
+  memberCanReadRoutine,
+} from "@/server/routine-department-scope";
 
 type RoutineTemplateListInput = {
   query?: string;
@@ -41,6 +47,8 @@ type RoutineUpdateInput = {
   changeReason?: string;
   changeScope?: string;
   mocId?: string | null;
+  /** Tom liste = hele virksomheten. Udefinert = ikke endre koblingen. */
+  departmentIds?: string[];
 };
 
 async function getTenantIndustry(tenantId: string): Promise<string | null> {
@@ -154,7 +162,7 @@ export async function deleteRoutineFolder(id: string) {
   }
 }
 
-/** IK-HMS § 5: gjeldende rutine skal være kjent for alle i virksomheten. */
+/** IK-HMS § 5 nr. 2: de rutinene gjelder for, skal få vite om endringen. */
 export async function notifyCompanyRoutineChanged(input: {
   tenantId: string;
   routineId: string;
@@ -165,13 +173,41 @@ export async function notifyCompanyRoutineChanged(input: {
 }) {
   if (input.status === RoutineStatus.DRAFT) return;
 
-  const members = await prisma.userTenant.findMany({
-    where: {
-      tenantId: input.tenantId,
-      userId: { not: input.actorUserId },
-    },
-    select: { userId: true, role: true },
-  });
+  const [links, departments, members] = await Promise.all([
+    prisma.routineDepartment.findMany({
+      where: { routineId: input.routineId },
+      select: { departmentId: true },
+    }),
+    prisma.department.findMany({
+      where: { tenantId: input.tenantId },
+      select: { id: true, parentId: true, leaderId: true, safetyRepresentativeId: true },
+    }),
+    prisma.userTenant.findMany({
+      where: {
+        tenantId: input.tenantId,
+        userId: { not: input.actorUserId },
+      },
+      select: {
+        userId: true,
+        role: true,
+        extraRoles: true,
+        departmentId: true,
+        isChiefSafetyRep: true,
+      },
+    }),
+  ]);
+
+  const linkedDepartmentIds = links.map((link) => link.departmentId);
+  const recipients = members.filter((member) =>
+    routineAppliesToMember({
+      linkedDepartmentIds,
+      departments,
+      userId: member.userId,
+      ownDepartmentId: member.departmentId,
+      seesAll:
+        getPermissions(member.role, member.extraRoles).canManageRoutines || member.isChiefSafetyRep,
+    }),
+  );
 
   const archived = input.status === RoutineStatus.ARCHIVED;
   const summary = input.summary?.trim();
@@ -180,7 +216,7 @@ export async function notifyCompanyRoutineChanged(input: {
     : `«${input.title}» er endret.${summary ? ` ${summary}` : " Les den oppdaterte rutinen."}`;
 
   await Promise.all(
-    members.map((member) =>
+    recipients.map((member) =>
       createNotification({
         tenantId: input.tenantId,
         userId: member.userId,
@@ -315,11 +351,35 @@ export async function listTenantRoutines(
         folder: {
           select: { id: true, name: true },
         },
+        departmentLinks: {
+          select: {
+            departmentId: true,
+            department: { select: { id: true, name: true } },
+          },
+        },
       },
       orderBy: [{ status: "asc" }, { updatedAt: "desc" }],
     });
 
-    return { success: true, data: routines };
+    if (!options?.forEmployee) {
+      return { success: true, data: routines };
+    }
+
+    const access = await loadMemberRoutineAccess(
+      context.tenantId,
+      context.userId,
+      context.permissions.canManageRoutines,
+    );
+    const visible = access.seesAll
+      ? routines
+      : routines.filter((routine) =>
+          memberCanReadRoutine(
+            access,
+            routine.departmentLinks.map((link) => link.departmentId),
+          ),
+        );
+
+    return { success: true, data: visible };
   } catch (error: any) {
     console.error("listTenantRoutines error:", error);
     return { success: false, error: error.message || "Kunne ikke hente rutiner" };
@@ -346,11 +406,32 @@ export async function getRoutineById(
           select: { id: true, name: true, email: true },
         },
         template: true,
+        departmentLinks: {
+          select: {
+            departmentId: true,
+            department: { select: { id: true, name: true } },
+          },
+        },
       },
     });
 
     if (!routine) {
       return { success: false, error: "Rutine ikke funnet" };
+    }
+
+    if (options?.forEmployee) {
+      const access = await loadMemberRoutineAccess(
+        context.tenantId,
+        context.userId,
+        context.permissions.canManageRoutines,
+      );
+      const visible = memberCanReadRoutine(
+        access,
+        routine.departmentLinks.map((link) => link.departmentId),
+      );
+      if (!visible) {
+        return { success: false, error: "Rutine ikke funnet" };
+      }
     }
 
     return { success: true, data: routine };
@@ -477,6 +558,19 @@ export async function updateRoutine(input: RoutineUpdateInput) {
       mocId = moc.id;
     }
 
+    const departmentIds = input.departmentIds
+      ? [...new Set(input.departmentIds.map((id) => id.trim()).filter((id) => id.length > 0))]
+      : undefined;
+    if (departmentIds) {
+      const found = await prisma.department.findMany({
+        where: { tenantId: context.tenantId, id: { in: departmentIds } },
+        select: { id: true },
+      });
+      if (found.length !== departmentIds.length) {
+        return { success: false, error: "En eller flere avdelinger finnes ikke i virksomheten" };
+      }
+    }
+
     const [latestVersion, changeNumber] = await Promise.all([
       prisma.routineVersion.findFirst({
         where: { routineId: input.id },
@@ -522,6 +616,21 @@ export async function updateRoutine(input: RoutineUpdateInput) {
           changedById: context.userId,
         },
       }),
+      ...(departmentIds
+        ? [
+            prisma.routineDepartment.deleteMany({ where: { routineId: input.id } }),
+            ...(departmentIds.length > 0
+              ? [
+                  prisma.routineDepartment.createMany({
+                    data: departmentIds.map((departmentId) => ({
+                      routineId: input.id,
+                      departmentId,
+                    })),
+                  }),
+                ]
+              : []),
+          ]
+        : []),
     ]);
 
     if (mocId) {

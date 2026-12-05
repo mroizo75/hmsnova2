@@ -104,6 +104,21 @@ test("hotell i enkel modus uten lagret meny viser IK-mat via bransje", () => {
   assert.equal(hrefs.includes("/dashboard/bcm"), true);
 });
 
+test("lagret enkel meny skjuler bransje- og alltid-synlige punkter som er fjernet", () => {
+  const items = filterDashboardNavItems({
+    visibleNavItems: getVisibleNavItems("ADMIN"),
+    role: "ADMIN",
+    permissions: getPermissions("ADMIN"),
+    moduleVisibility: null,
+    tenantFeatures: ["moc"],
+    tenantIndustry: "hospitality",
+    isSimpleMode: true,
+    simpleMenuItems: ["/dashboard", "/dashboard/incidents"],
+  });
+  const hrefs = items.map((item) => item.href);
+  assert.deepEqual(hrefs, ["/dashboard", "/dashboard/incidents", "/dashboard/forms"]);
+});
+
 test("meny sorteres etter arbeidsflyt i konfig, ikke alfabetisk", () => {
   const labels: Record<string, string> = {
     "/dashboard": "Oversikt",

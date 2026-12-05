@@ -2,7 +2,7 @@ import Link from "next/link";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getServerSession } from "next-auth/next";
-import { AlertCircle, ArrowLeft, BookOpen, Settings2, RefreshCw, FileText, History } from "lucide-react";
+import { AlertCircle, ArrowLeft, BookOpen, Building2, Settings2, RefreshCw, FileText, History } from "lucide-react";
 import { RoutineDocumentKind, RoutineStatus } from "@prisma/client";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
@@ -108,8 +108,20 @@ export default async function EditRoutinePage({
     select: { id: true, number: true, title: true },
   });
 
-  const foldersResult = await listRoutineFolders();
+  const [foldersResult, departments] = await Promise.all([
+    listRoutineFolders(),
+    prisma.department.findMany({
+      where: { tenantId: session.user.tenantId },
+      select: { id: true, name: true, parentId: true, isActive: true },
+      orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
+    }),
+  ]);
   const folders = foldersResult.success ? foldersResult.data : [];
+  const selectedDepartmentIds = new Set(routine.departmentLinks.map((link) => link.departmentId));
+  const departmentById = new Map(departments.map((department) => [department.id, department]));
+  const selectableDepartments = departments.filter(
+    (department) => department.isActive || selectedDepartmentIds.has(department.id),
+  );
   const categoryPresets = getRoutineCategoryPresets();
   const { preset: categoryPreset, custom: categoryCustomDefault } = routineCategoryToPresetAndCustom(
     routine.category
@@ -152,6 +164,7 @@ export default async function EditRoutinePage({
     const changeReason = String(formData.get("changeReason") || "").trim();
     const changeScope = String(formData.get("changeScope") || "MINOR");
     const mocId = String(formData.get("mocId") || "").trim();
+    const departmentIds = formData.getAll("departmentIds").map((value) => String(value));
 
     const content = mergeRoutineContentFromForm(formData, existingRow?.content ?? null);
 
@@ -200,6 +213,7 @@ export default async function EditRoutinePage({
       changeReason: changeReason || undefined,
       changeScope,
       mocId: mocId || null,
+      departmentIds,
     });
 
     if (!updateResult.success) {
@@ -385,10 +399,54 @@ export default async function EditRoutinePage({
                   id="legalReference"
                   name="legalReference"
                   defaultValue={routine.legalReference || ""}
-                  placeholder="F.eks. IK-HMS, AML, ISO 45001"
+                  placeholder="F.eks. FSE, IK-HMS § 5, AML § 3-1"
                 />
+                <p className="text-xs text-muted-foreground">
+                  Lov og forskrift som denne rutinen bygger på. Elektriker, låsesmed og automatiker kan ha hver sine.
+                </p>
               </div>
             </div>
+
+            <fieldset className="space-y-2">
+              <legend className="flex items-center gap-2 text-sm font-medium">
+                <Building2 className="h-4 w-4 text-muted-foreground" />
+                Gjelder avdelinger
+              </legend>
+              <p className="text-xs text-muted-foreground">
+                La stå tomt når rutinen gjelder hele virksomheten. Velg avdelingene som skal ha den, for eksempel
+                elektriker, låsesmed eller automatiker. Underavdelinger følger med. Hjemmel: IK-HMS § 5 og AML § 3-1.
+              </p>
+              {selectableDepartments.length === 0 ? (
+                <p className="text-sm text-muted-foreground">
+                  Ingen avdelinger er opprettet.{" "}
+                  <Link href="/dashboard/avdelinger" className="underline">
+                    Opprett avdelinger
+                  </Link>{" "}
+                  før du knytter rutinen til et fagområde.
+                </p>
+              ) : (
+                <div className="max-h-56 space-y-2 overflow-y-auto rounded-md border p-3">
+                  {selectableDepartments.map((department) => {
+                    const parent = department.parentId ? departmentById.get(department.parentId) : undefined;
+                    return (
+                      <label key={department.id} className="flex items-center gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          name="departmentIds"
+                          value={department.id}
+                          defaultChecked={selectedDepartmentIds.has(department.id)}
+                          className="h-4 w-4 rounded border-input accent-primary"
+                        />
+                        <span>
+                          {parent ? `${parent.name} / ${department.name}` : department.name}
+                          {department.isActive ? "" : " (inaktiv)"}
+                        </span>
+                      </label>
+                    );
+                  })}
+                </div>
+              )}
+            </fieldset>
           </CardContent>
         </Card>
 

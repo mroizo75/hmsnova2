@@ -14,6 +14,7 @@ export interface RoutineTemplateLibraryEntry {
     avvikOppfolging: string[];
     revisjon: string;
     kilder: string[];
+    figurer?: Array<{ src: string; alt: string; caption: string }>;
   };
 }
 
@@ -822,90 +823,6 @@ const industrySpecificTemplates: RoutineTemplateLibraryEntry[] = [
 ];
 
 const newIndustryTemplates: RoutineTemplateLibraryEntry[] = [
-  // ── ELEKTRO ────────────────────────────────────────────────────────────────
-  {
-    title: "Sikker arbeidspraksis – FSE og arbeid på elektriske anlegg",
-    description:
-      "Rutine for sikker utførelse av arbeid på elektriske anlegg iht. FSE, inkl. spenningssetting og FU-prosedyrer.",
-    category: "EL_SIKKERHET",
-    legalReference: "FSE § 5, § 10, AML § 3-1, AML § 3-2",
-    industryScope: ["elektro"],
-    reviewIntervalMonths: 12,
-    content: createContent({
-      formaal:
-        "Forebygge elektrisk støt, lysbue og brann ved å sikre at arbeid på elektriske anlegg utføres etter FSE-kravene.",
-      omfang:
-        "Gjelder alle el-fagarbeidere, montører, driftsoperatører og innleide som arbeider på lavspennings- eller høyspenningsanlegg.",
-      ansvar: [
-        "Faglig ansvarlig (DLE/ansvarlig søker): sikre at personell er kvalifisert iht. FSE.",
-        "Leder/HMS: planlegge arbeidet og sikre at prosedyrene følges.",
-        "Arbeidstaker: varsle om usikre forhold og aldri utføre arbeid uten godkjent prosedyre.",
-      ],
-      gjennomforing: [
-        "Risikovurder arbeidsoppdraget og velg arbeidsmetode: arbeid uten spenning (AUS) der mulig.",
-        "Gjennomfør de 5 sikkerhetstrinnene: slå av – sikre mot innkobling – kontroller spenningsfriheten – kortslut og jord – beskytt mot naboanlegg.",
-        "Bruk godkjent FSE-verneutstyr og -verktøy for aktuelle spenningsnivå.",
-        "Registrer arbeidet i arbeidstillatelsessystem ved nødvendig.",
-        "Gjeninnkobling skjer kun etter skriftlig tillatelse fra ansvarlig.",
-      ],
-      dokumentasjon: [
-        "Arbeidsordre og arbeidstillatelse.",
-        "Spenningsprotokoller og FU-prosedyrer.",
-        "Avviksregistrering ved hendelser.",
-      ],
-      avvikOppfolging: [
-        "Avvik fra FSE-prosedyrene registreres umiddelbart og eskaleres til leder.",
-        "Nær-ulykker med elektrisk fare meldes og følges opp med tiltak.",
-      ],
-      revisjon: "Revideres årlig og ved endring i FSE eller NEK-standarder.",
-      kilder: [
-        "https://lovdata.no/dokument/SF/forskrift/2006-04-28-458",
-        "https://lovdata.no/dokument/SF/forskrift/1998-11-06-1060",
-        "https://www.standard.no/fagomrader/el-ikt-og-telekommunikasjon/elektriske-anlegg/",
-      ],
-    }),
-  },
-  {
-    title: "Periodisk el-kontroll og vedlikehold av elektriske anlegg",
-    description:
-      "Rutine for planlegging og gjennomføring av periodisk kontroll, termografering og vedlikehold av elektriske anlegg.",
-    category: "EL_SIKKERHET",
-    legalReference: "FEL § 10, NEK 400, AML § 3-1, IK-HMS § 5",
-    industryScope: ["elektro"],
-    reviewIntervalMonths: 12,
-    content: createContent({
-      formaal:
-        "Sikre at lavspenningsanlegg er i forsvarlig stand ved periodisk kontroll, termografi og vedlikehold.",
-      omfang: "Gjelder alle elektriske installasjoner eid eller driftet av virksomheten.",
-      ansvar: [
-        "Leder/HMS: sørge for at periodisk kontroll utføres etter NEK 400 og FEL-kravene.",
-        "Ansvarlig for elektriske anlegg: bestille ekstern kontrollør og sette opp plan.",
-        "Ansatte: melde fra om feil, skader og avvik på elektrisk utstyr.",
-      ],
-      gjennomforing: [
-        "Utarbeid oversikt over anlegg og planlegg kontrollintervaller (iht. NEK 400 del 6).",
-        "Gjennomfør termografering av tavler og koblingspunkter hvert 3. år (eller etter behov).",
-        "Kontroller jordfeilbrytere kvartalsvis ved hjelp av T-knapp.",
-        "Dokumenter funn og registrer avvik i HMS-systemet.",
-        "Sett frister for utbedring og følg opp til avvik er lukket.",
-      ],
-      dokumentasjon: [
-        "Kontrollrapporter og termograferingsrapporter.",
-        "Avvik med tiltak og frister.",
-        "Kursfortegnelse og anleggsoversikt.",
-      ],
-      avvikOppfolging: [
-        "Kritiske feil utbedres umiddelbart – anlegget spenningssettes om nødvendig.",
-        "Øvrige avvik prioriteres og lukes innen fastsatt frist.",
-      ],
-      revisjon: "Revideres ved endring i NEK 400 eller ved vesentlige anleggsendringer.",
-      kilder: [
-        "https://lovdata.no/dokument/SF/forskrift/1998-11-06-1060",
-        "https://www.standard.no/fagomrader/el-ikt-og-telekommunikasjon/elektriske-anlegg/",
-      ],
-    }),
-  },
-
   // ── OFFSHORE ───────────────────────────────────────────────────────────────
   {
     title: "Tillatelse til arbeid (PTW) – arbeidstillatelsessystem offshore",
@@ -2113,6 +2030,8 @@ const hotelRestaurantTemplates: RoutineTemplateLibraryEntry[] = [
 ];
 
 import { AUTOMOTIVE_ROUTINE_TEMPLATES } from "@/lib/automotive-routines";
+import { ELEKTRO_ROUTINE_TEMPLATES } from "@/lib/elektro-routines";
+import { EQUIPMENT_CONTROL_ROUTINE_TEMPLATES } from "@/lib/equipment-control-routines";
 
 export const GLOBAL_ROUTINE_TEMPLATE_LIBRARY: ReadonlyArray<RoutineTemplateLibraryEntry> = [
   ...commonTemplates,
@@ -2120,6 +2039,8 @@ export const GLOBAL_ROUTINE_TEMPLATE_LIBRARY: ReadonlyArray<RoutineTemplateLibra
   ...newIndustryTemplates,
   ...hotelRestaurantTemplates,
   ...AUTOMOTIVE_ROUTINE_TEMPLATES,
+  ...ELEKTRO_ROUTINE_TEMPLATES,
+  ...EQUIPMENT_CONTROL_ROUTINE_TEMPLATES,
 ];
 
 export function getGlobalRoutineTemplateLibrary(): RoutineTemplateLibraryEntry[] {

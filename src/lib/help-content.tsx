@@ -1947,7 +1947,13 @@ export const helpContent: Record<string, HelpContent> = {
         heading: "Hva er rutiner?",
         emoji: "📋",
         content:
-          "Rutiner beskriver hvordan virksomheten skal utføre bestemte oppgaver for å ivareta helse, miljø og sikkerhet. Internkontrollforskriften krever at virksomheten har dokumenterte rutiner som er kjent for alle ansatte.",
+          "Rutiner beskriver hvordan virksomheten skal utføre bestemte oppgaver for å ivareta helse, miljø og sikkerhet. Internkontrollforskriften krever at virksomheten har dokumenterte rutiner som er kjent for dem de gjelder.",
+      },
+      {
+        heading: "Ulike fag i samme firma",
+        emoji: "🏢",
+        content:
+          "Knytt rutinen til avdelingene den gjelder, for eksempel elektriker, låsesmed eller automatiker. Da ser bare de avdelingene rutinen, og lovreferansen kan være en annen enn for naboavdelingen. Lar du feltet stå tomt, gjelder rutinen hele virksomheten. Underavdelinger følger med. Hjemmel: IK-HMS § 5 og AML § 3-1.",
       },
       {
         heading: "Rutiner fra regelverket",
@@ -2056,6 +2062,7 @@ export const helpContent: Record<string, HelpContent> = {
     tips: [
       "Bruk kategorier for å organisere skjemaene dine",
       "Globale maler kan kopieres og tilpasses din virksomhet",
+      "Sjekklister du henter fra malbiblioteket ligger her, under Skjemaer i menyen",
       "Sjekklister kan kobles til vernerunder og inspeksjoner",
     ],
   },
