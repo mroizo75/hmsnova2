@@ -1437,7 +1437,7 @@
     "empty": "Ingen dokumenter tilgjengelig ennå",
     "kind": {
       "LAW": "⚖️ Lover og regler",
-      "PROCEDURE": "📋 Prosedyre (ISO 9001)",
+      "PROCEDURE": "📋 Prosedyre",
       "CHECKLIST": "✅ Sjekkliste",
       "FORM": "📝 Skjema",
       "SDS": "⚠️ Sikkerhetsdatablad (SDS)",
@@ -1698,7 +1698,7 @@
     },
     "kind": {
       "LAW": "⚖️ Lover og regler",
-      "PROCEDURE": "📋 Prosedyre (ISO 9001)",
+      "PROCEDURE": "📋 Prosedyre",
       "CHECKLIST": "✅ Sjekkliste",
       "FORM": "📝 Skjema",
       "SDS": "⚠️ Sikkerhetsdatablad (SDS)",
@@ -4422,7 +4422,8 @@
     "version": "Versjon {version}",
     "actions": {
       "edit": "Rediger",
-      "download": "Last ned"
+      "download": "Last ned",
+      "history": "Versjonshistorikk"
     },
     "status": {
       "title": "Status",
@@ -4455,6 +4456,12 @@
     },
     "history": {
       "title": "Versjonshistorikk",
+      "description": "Revisjonskommentar og fil for hver versjon. Tidligere versjoner lastes ned her.",
+      "comment": "Revisjonskommentar",
+      "current": "Gjeldende",
+      "download": "Last ned",
+      "uploadedBy": "Lastet opp av {name}",
+      "empty": "Ingen versjoner er lagret ennå.",
       "latest": "Siste {count} versjoner",
       "onlyLastFive": "Viser kun de 5 siste versjonene"
     },
@@ -4465,7 +4472,7 @@
     },
     "kinds": {
       "LAW": "Lover og regler",
-      "PROCEDURE": "Prosedyre (ISO 9001)",
+      "PROCEDURE": "Prosedyre",
       "CHECKLIST": "Sjekkliste",
       "FORM": "Skjema",
       "SDS": "Sikkerhetsdatablad (SDS)",
@@ -5158,11 +5165,12 @@
       "edit": "Rediger dokument",
       "approve": "Godkjenn dokument",
       "newVersion": "Last opp ny versjon",
+      "history": "Versjonshistorikk",
       "delete": "Slett"
     },
     "kind": {
       "LAW": "Lover og regler",
-      "PROCEDURE": "Prosedyre (ISO 9001)",
+      "PROCEDURE": "Prosedyre",
       "CHECKLIST": "Sjekkliste",
       "FORM": "Skjema",
       "SDS": "Sikkerhetsdatablad (SDS)",
@@ -5270,7 +5278,7 @@
     "kinds": {
       "LAW": "Lover og regler",
       "PLAN": "HMS-håndbok / Plan",
-      "PROCEDURE": "Prosedyre (ISO 9001)",
+      "PROCEDURE": "Prosedyre",
       "CHECKLIST": "Sjekkliste",
       "FORM": "Skjema",
       "SDS": "Sikkerhetsdatablad (SDS)",
@@ -5359,7 +5367,7 @@
     "kinds": {
       "LAW": "Lover og regler",
       "PLAN": "HMS-håndbok / Plan",
-      "PROCEDURE": "Prosedyre (ISO 9001)",
+      "PROCEDURE": "Prosedyre",
       "CHECKLIST": "Sjekkliste",
       "FORM": "Skjema",
       "SDS": "Sikkerhetsdatablad (SDS)",
@@ -5444,7 +5452,7 @@
     "toasts": {
       "uploaded": {
         "title": "🔄 Ny versjon lastet opp",
-        "description": "Dokumentet må godkjennes på nytt før det kan brukes"
+        "description": "Dokumentet må godkjennes på nytt. Revisjonskommentaren og tidligere versjoner ligger i versjonshistorikken."
       },
       "uploadFailed": {
         "title": "Opplasting feilet",

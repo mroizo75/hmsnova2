@@ -113,6 +113,57 @@ export function DocumentDetailContent({ initialData, locale, kindLabels }: Docum
         </Card>
       )}
 
+      <section id="versjonshistorikk">
+        <Card>
+          <CardHeader>
+            <CardTitle>{t("history.title")}</CardTitle>
+            <CardDescription>{t("history.description")}</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {document.versions && document.versions.length > 0 ? (
+              <div className="space-y-3">
+                {document.versions.map((version: any) => {
+                  const isCurrent = version.version === document.version;
+                  return (
+                    <div
+                      key={version.id}
+                      className="flex flex-col gap-3 border rounded-lg p-3 sm:flex-row sm:items-start sm:justify-between"
+                    >
+                      <div className="min-w-0 space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p className="font-medium">{t("version", { version: version.version })}</p>
+                          {isCurrent && <Badge>{t("history.current")}</Badge>}
+                        </div>
+                        <p className="text-sm text-muted-foreground">
+                          {formatDate(version.createdAt, locale, t("dash"))}
+                          {version.uploadedBy
+                            ? ` · ${t("history.uploadedBy", { name: version.uploadedBy })}`
+                            : ""}
+                        </p>
+                        {version.changeComment && (
+                          <p className="text-sm">
+                            <span className="font-medium">{t("history.comment")}: </span>
+                            {version.changeComment}
+                          </p>
+                        )}
+                      </div>
+                      <Button variant="outline" size="sm" className="shrink-0 bg-transparent" asChild>
+                        <a href={`/api/documents/versions/${version.id}/download`} download>
+                          <Download className="h-4 w-4 mr-2" />
+                          {t("history.download")}
+                        </a>
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">{t("history.empty")}</p>
+            )}
+          </CardContent>
+        </Card>
+      </section>
+
       <SourceRiskAssessmentCard
         sourceType="DOCUMENT"
         sourceId={document.id}
@@ -265,42 +316,6 @@ export function DocumentDetailContent({ initialData, locale, kindLabels }: Docum
         currentUserId={currentUserId}
       />
 
-      {document.versions && document.versions.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>{t("history.title")}</CardTitle>
-            <CardDescription>{t("history.latest", { count: document.versions.length })}</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {document.versions.map((version: any) => (
-                <div
-                  key={version.id}
-                  className="flex items-center justify-between border rounded-lg p-3"
-                >
-                  <div>
-                    <p className="font-medium">{t("version", { version: version.version })}</p>
-                    <p className="text-xs text-muted-foreground">
-                      {formatDate(version.createdAt, locale, t("dash"))}
-                      {version.changeComment && ` · ${version.changeComment}`}
-                    </p>
-                  </div>
-                  <Button variant="ghost" size="sm" asChild>
-                    <a href={`/api/documents/versions/${version.id}/download`} download>
-                      <Download className="h-4 w-4" />
-                    </a>
-                  </Button>
-                </div>
-              ))}
-            </div>
-            {document.versions.length >= 5 && (
-              <p className="text-xs text-muted-foreground mt-3 text-center">
-                {t("history.onlyLastFive")}
-              </p>
-            )}
-          </CardContent>
-        </Card>
-      )}
     </>
   );
 }

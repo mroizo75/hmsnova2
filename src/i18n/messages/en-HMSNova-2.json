@@ -1437,7 +1437,7 @@
     "empty": "No documents available yet",
     "kind": {
       "LAW": "⚖️ Laws and regulations",
-      "PROCEDURE": "📋 Procedure (ISO 9001)",
+      "PROCEDURE": "📋 Procedure",
       "CHECKLIST": "✅ Checklist",
       "FORM": "📝 Form",
       "SDS": "⚠️ Safety Data Sheet (SDS)",
@@ -1698,7 +1698,7 @@
     },
     "kind": {
       "LAW": "⚖️ Laws and regulations",
-      "PROCEDURE": "📋 Procedure (ISO 9001)",
+      "PROCEDURE": "📋 Procedure",
       "CHECKLIST": "✅ Checklist",
       "FORM": "📝 Form",
       "SDS": "⚠️ Safety Data Sheet (SDS)",
@@ -4422,7 +4422,8 @@
     "version": "Version {version}",
     "actions": {
       "edit": "Edit",
-      "download": "Download"
+      "download": "Download",
+      "history": "Version history"
     },
     "status": {
       "title": "Status",
@@ -4455,6 +4456,12 @@
     },
     "history": {
       "title": "Version history",
+      "description": "Revision comment and file for each version. Earlier versions can be downloaded here.",
+      "comment": "Revision comment",
+      "current": "Current",
+      "download": "Download",
+      "uploadedBy": "Uploaded by {name}",
+      "empty": "No versions have been stored yet.",
       "latest": "Latest {count} versions",
       "onlyLastFive": "Showing only the 5 latest versions"
     },
@@ -4465,7 +4472,7 @@
     },
     "kinds": {
       "LAW": "Laws and regulations",
-      "PROCEDURE": "Procedure (ISO 9001)",
+      "PROCEDURE": "Procedure",
       "CHECKLIST": "Checklist",
       "FORM": "Form",
       "SDS": "Safety data sheet (SDS)",
@@ -5514,11 +5521,12 @@
       "edit": "Edit document",
       "approve": "Approve document",
       "newVersion": "Upload new version",
+      "history": "Version history",
       "delete": "Delete"
     },
     "kind": {
       "LAW": "Laws and regulations",
-      "PROCEDURE": "Procedure (ISO 9001)",
+      "PROCEDURE": "Procedure",
       "CHECKLIST": "Checklist",
       "FORM": "Form",
       "SDS": "Safety data sheet (SDS)",
@@ -5627,7 +5635,7 @@
     "kinds": {
       "LAW": "Laws and regulations",
       "PLAN": "HSE handbook / Plan",
-      "PROCEDURE": "Procedure (ISO 9001)",
+      "PROCEDURE": "Procedure",
       "CHECKLIST": "Checklist",
       "FORM": "Form",
       "SDS": "Safety data sheet (SDS)",
@@ -5716,7 +5724,7 @@
     "kinds": {
       "LAW": "Laws and regulations",
       "PLAN": "HSE handbook / Plan",
-      "PROCEDURE": "Procedure (ISO 9001)",
+      "PROCEDURE": "Procedure",
       "CHECKLIST": "Checklist",
       "FORM": "Form",
       "SDS": "Safety data sheet (SDS)",
@@ -5801,7 +5809,7 @@
     "toasts": {
       "uploaded": {
         "title": "🔄 New version uploaded",
-        "description": "Document must be approved again before use"
+        "description": "The document must be approved again. The revision comment and earlier versions are in the version history."
       },
       "uploadFailed": {
         "title": "Upload failed",

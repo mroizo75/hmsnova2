@@ -3,7 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { FileText, Download, Edit } from "lucide-react";
+import { FileText, Download, Edit, History } from "lucide-react";
 import { getLocale, getTranslations } from "next-intl/server";
 import { DocumentDetailContent } from "@/features/documents/components/document-detail-content";
 import { fetchDocumentDetail } from "@/server/queries/document.queries";
@@ -51,8 +51,14 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
             </div>
           </div>
         </div>
-        <div className="flex gap-2">
-          <Button variant="outline" asChild>
+        <div className="flex flex-wrap gap-2">
+          <Button variant="outline" className="bg-transparent" asChild>
+            <Link href="#versjonshistorikk">
+              <History className="h-4 w-4 mr-2" />
+              {t("actions.history")}
+            </Link>
+          </Button>
+          <Button variant="outline" className="bg-transparent" asChild>
             <Link href={`/dashboard/documents/${initialData.document.id}/edit`}>
               <Edit className="h-4 w-4 mr-2" />
               {t("actions.edit")}

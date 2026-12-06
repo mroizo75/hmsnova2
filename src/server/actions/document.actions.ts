@@ -86,9 +86,12 @@ async function notifyPendingApproval(
     title: string;
     version: string;
     ownerId: string | null;
+    status?: DocStatus | string | null;
   },
   actorUserId: string,
 ) {
+  if (document.status && document.status !== DocStatus.DRAFT) return;
+
   const approvers = document.ownerId
     ? []
     : await prisma.userTenant.findMany({
@@ -104,8 +107,8 @@ async function notifyPendingApproval(
     approverUserIds: approvers.map((row) => row.userId),
   });
   const message = document.ownerId
-    ? `«${document.title}» (${document.version}) venter på godkjenning. Du finner det under Oversikt og Dokumenter.`
-    : `«${document.title}» (${document.version}) har ingen prosesseier og venter på administrator eller HMS. Du finner det under Oversikt og Dokumenter.`;
+    ? `«${document.title}» (${document.version}) venter på deg som prosesseier. Åpne dokumentet og godkjenn det, eller be den som lastet det opp om å endre utkastet.`
+    : `«${document.title}» (${document.version}) har ingen prosesseier. Administrator eller HMS må godkjenne det under Dokumenter.`;
 
   await Promise.all(
     recipientIds.map((userId) =>
@@ -368,6 +371,7 @@ export async function createDocument(formData: FormData) {
             fileKey,
             mime: file.type || "application/octet-stream",
             uploadedBy: context.userEmail,
+            uploadedById: context.userId,
             changeComment: changeComment || "Første versjon opprettet",
           },
         },
@@ -396,7 +400,6 @@ export async function createDocument(formData: FormData) {
     revalidatePath(`/dashboard/documents`);
     revalidatePath("/dashboard");
     triggerRealtimeEvent(validated.tenantId, "document-updated");
-    await notifyPendingApproval(document, context.userId);
     return { success: true, data: document };
   } catch (error: unknown) {
     console.error("Create document error:", error);
@@ -426,8 +429,15 @@ export async function uploadNewVersion(formData: FormData) {
       include: { versions: true },
     });
 
-    if (!document) {
+    if (!document || document.tenantId !== context.tenantId) {
       return { success: false, error: "Dokument ikke funnet" };
+    }
+
+    if (document.status !== DocStatus.APPROVED) {
+      return {
+        success: false,
+        error: "Ny versjon kan bare lastes opp når dokumentet er godkjent. Endre utkastet før godkjenning.",
+      };
     }
 
     // Sjekk om versjon allerede eksisterer
@@ -464,6 +474,7 @@ export async function uploadNewVersion(formData: FormData) {
         fileKey,
         mime: file.type || "application/octet-stream",
         uploadedBy: context.userEmail,
+        uploadedById: context.userId,
         changeComment,
       },
     });
@@ -512,20 +523,23 @@ export async function uploadNewVersion(formData: FormData) {
     revalidatePath(`/dashboard/documents/${documentId}`);
     revalidatePath("/dashboard");
     triggerRealtimeEvent(document.tenantId, "document-updated");
-    await notifyPendingApproval(
-      {
-        id: updatedDocument.id,
-        tenantId: updatedDocument.tenantId,
-        title: updatedDocument.title,
-        version: updatedDocument.version,
-        ownerId: updatedDocument.ownerId,
-      },
-      context.userId,
-    );
+    if (updatedDocument.status === DocStatus.DRAFT && updatedDocument.ownerId !== context.userId) {
+      await notifyPendingApproval(
+        {
+          id: updatedDocument.id,
+          tenantId: updatedDocument.tenantId,
+          title: updatedDocument.title,
+          version: updatedDocument.version,
+          ownerId: updatedDocument.ownerId,
+          status: updatedDocument.status,
+        },
+        context.userId,
+      );
+    }
     return { success: true, data: updatedDocument };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Upload new version error:", error);
-    return { success: false, error: error.message || "Kunne ikke laste opp ny versjon" };
+    return { success: false, error: formatActionError(error, "Kunne ikke laste opp ny versjon") };
   }
 }
 
@@ -677,14 +691,19 @@ export async function updateDocument(input: any) {
     ) {
       await notifyReadConfirmation(updated);
     }
-    if (updated.status === "DRAFT" && updated.ownerId !== document.ownerId) {
+    if (
+      updated.status === DocStatus.DRAFT &&
+      updated.ownerId &&
+      updated.ownerId !== document.ownerId &&
+      updated.ownerId !== context.userId
+    ) {
       await notifyPendingApproval(updated, context.userId);
     }
     revalidatePath("/dashboard");
     return { success: true, data: updated };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Update document error:", error);
-    return { success: false, error: error.message || "Kunne ikke oppdatere dokument" };
+    return { success: false, error: formatActionError(error, "Kunne ikke oppdatere dokument") };
   }
 }
 
@@ -699,7 +718,6 @@ export async function approveDocument(input: any) {
 
     const document = await prisma.document.findUnique({
       where: { id: validated.id },
-      include: { versions: { orderBy: { createdAt: "desc" }, take: 1 } },
     });
 
     if (!document || document.tenantId !== context.tenantId) {
@@ -711,6 +729,10 @@ export async function approveDocument(input: any) {
       return { success: false, error: "Bare prosesseier, administrator eller HMS kan godkjenne" };
     }
 
+    if (document.status !== DocStatus.DRAFT) {
+      return { success: false, error: "Bare dokumenter til godkjenning kan godkjennes" };
+    }
+
     const reviewIntervalMonths = document.reviewIntervalMonths ?? 12;
     const effectiveFrom = document.effectiveFrom ?? new Date();
     const nextReviewDate = calculateNextReviewDate(effectiveFrom, reviewIntervalMonths);
@@ -720,22 +742,23 @@ export async function approveDocument(input: any) {
       where: { id: validated.id },
       data: {
         status: DocStatus.APPROVED,
-        approvedBy: validated.approvedBy,
+        approvedBy: context.userId,
         approvedAt: new Date(),
         nextReviewDate,
       },
     });
 
-    // Godkjenn også siste versjon
-    if (document.versions.length > 0) {
-      await prisma.documentVersion.update({
-        where: { id: document.versions[0].id },
-        data: {
-          approvedBy: validated.approvedBy,
-          approvedAt: new Date(),
-        },
-      });
-    }
+    await prisma.documentVersion.updateMany({
+      where: {
+        documentId: document.id,
+        version: document.version,
+        approvedAt: null,
+      },
+      data: {
+        approvedBy: context.userId,
+        approvedAt: new Date(),
+      },
+    });
 
     await logAudit(
       document.tenantId,
@@ -758,9 +781,9 @@ export async function approveDocument(input: any) {
       await notifyReadConfirmation(approved);
     }
     return { success: true, data: approved };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Approve document error:", error);
-    return { success: false, error: error.message || "Kunne ikke godkjenne dokument" };
+    return { success: false, error: formatActionError(error, "Kunne ikke godkjenne dokument") };
   }
 }
 

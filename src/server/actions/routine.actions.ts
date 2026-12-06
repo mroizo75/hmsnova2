@@ -171,7 +171,7 @@ export async function notifyCompanyRoutineChanged(input: {
   actorUserId: string;
   status: RoutineStatus;
 }) {
-  if (input.status === RoutineStatus.DRAFT) return;
+  if (input.status !== RoutineStatus.ACTIVE && input.status !== RoutineStatus.ARCHIVED) return;
 
   const [links, departments, members] = await Promise.all([
     prisma.routineDepartment.findMany({
@@ -611,8 +611,8 @@ export async function updateRoutine(input: RoutineUpdateInput) {
           changeReason: input.changeReason?.trim() || null,
           changeScope,
           mocId,
-          content: existing.content ?? {},
-          legalReference: existing.legalReference,
+          content: (input.content ?? existing.content ?? {}) as object,
+          legalReference: input.legalReference ?? existing.legalReference,
           changedById: context.userId,
         },
       }),

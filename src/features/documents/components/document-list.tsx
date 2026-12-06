@@ -12,7 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { FileText, Download, CheckCircle, Trash2, Upload, Calendar, Edit, FileDown } from "lucide-react";
+import { FileText, Download, CheckCircle, Trash2, Upload, Calendar, Edit, FileDown, History } from "lucide-react";
 import Link from "next/link";
 import { deleteDocument, getDocumentDownloadUrl, approveDocument, convertDocumentToPDFAction } from "@/server/actions/document.actions";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -234,7 +234,12 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
               <TableCell>
                 <div className="flex items-center gap-2">
                   <FileText className={`h-4 w-4 ${needsAttention ? "text-destructive" : "text-muted-foreground"}`} />
-                  <span className={`font-medium ${needsAttention ? "text-destructive" : ""}`}>{doc.title}</span>
+                  <Link
+                    href={`/dashboard/documents/${doc.id}#versjonshistorikk`}
+                    className={`font-medium hover:underline ${needsAttention ? "text-destructive" : ""}`}
+                  >
+                    {doc.title}
+                  </Link>
                   {needsAttention && (
                     <Badge variant="destructive" className="text-xs">
                       {t("attention")}
@@ -318,6 +323,17 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
               <TableCell>{formatDate(doc.createdAt, locale)}</TableCell>
               <TableCell className="text-right">
                 <div className="flex justify-end gap-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    asChild
+                    title={t("actions.history")}
+                  >
+                    <Link href={`/dashboard/documents/${doc.id}#versjonshistorikk`}>
+                      <History className="h-4 w-4" />
+                    </Link>
+                  </Button>
+
                   <Button
                     variant="ghost"
                     size="sm"
@@ -409,7 +425,12 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
                   <div className="flex items-start gap-2 flex-1 min-w-0">
                     <FileText className={`h-5 w-5 shrink-0 mt-0.5 ${needsAttention ? "text-destructive" : "text-muted-foreground"}`} />
                     <div className="min-w-0">
-                      <h3 className={`font-medium line-clamp-2 ${needsAttention ? "text-destructive" : ""}`}>{doc.title}</h3>
+                      <Link
+                        href={`/dashboard/documents/${doc.id}#versjonshistorikk`}
+                        className={`font-medium line-clamp-2 hover:underline ${needsAttention ? "text-destructive" : ""}`}
+                      >
+                        {doc.title}
+                      </Link>
                       {needsAttention && (
                         <Badge variant="destructive" className="mt-1 text-xs">
                           {t("attention")}
@@ -499,11 +520,17 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
 
                 <div className="flex flex-col gap-2 pt-2 border-t">
                   <div className="flex gap-2">
+                    <Button variant="outline" size="sm" className="flex-1 bg-transparent" asChild>
+                      <Link href={`/dashboard/documents/${doc.id}#versjonshistorikk`}>
+                        <History className="h-4 w-4 mr-2" />
+                        {t("actions.history")}
+                      </Link>
+                    </Button>
                     <Button
                       variant="outline"
                       size="sm"
                       onClick={() => handleDownload(doc.id)}
-                      className="flex-1"
+                      className="flex-1 bg-transparent"
                     >
                       <Download className="h-4 w-4 mr-2" />
                       {t("actions.download")}

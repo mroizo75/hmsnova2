@@ -39,7 +39,7 @@ export function NewVersionForm({ document }: NewVersionFormProps) {
           description: t("toasts.uploaded.description"),
           className: "bg-blue-50 border-blue-200",
         });
-        router.push("/dashboard/documents");
+        router.push(`/dashboard/documents/${document.id}#versjonshistorikk`);
         router.refresh();
       } else {
         toast({

@@ -29,13 +29,12 @@ export function approvalNotificationUserIds(input: {
 }): string[] {
   const ids = new Set<string>();
   if (input.ownerId) {
-    ids.add(input.ownerId);
+    if (input.ownerId !== input.actorUserId) ids.add(input.ownerId);
   } else {
     for (const id of input.approverUserIds) {
-      if (id) ids.add(id);
+      if (id && id !== input.actorUserId) ids.add(id);
     }
   }
-  if (input.actorUserId) ids.add(input.actorUserId);
   return [...ids];
 }
 

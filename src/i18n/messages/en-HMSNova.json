@@ -4385,7 +4385,8 @@
     "version": "Version {version}",
     "actions": {
       "edit": "Edit",
-      "download": "Download"
+      "download": "Download",
+      "history": "Version history"
     },
     "status": {
       "title": "Status",
@@ -4418,6 +4419,12 @@
     },
     "history": {
       "title": "Version history",
+      "description": "Revision comment and file for each version. Earlier versions can be downloaded here.",
+      "comment": "Revision comment",
+      "current": "Current",
+      "download": "Download",
+      "uploadedBy": "Uploaded by {name}",
+      "empty": "No versions have been stored yet.",
       "latest": "Latest {count} versions",
       "onlyLastFive": "Showing only the 5 latest versions"
     },
@@ -5478,6 +5485,7 @@
       "edit": "Edit document",
       "approve": "Approve document",
       "newVersion": "Upload new version",
+      "history": "Version history",
       "delete": "Delete"
     },
     "kind": {
@@ -5765,7 +5773,7 @@
     "toasts": {
       "uploaded": {
         "title": "🔄 New version uploaded",
-        "description": "Document must be approved again before use"
+        "description": "The document must be approved again. The revision comment and earlier versions are in the version history."
       },
       "uploadFailed": {
         "title": "Upload failed",

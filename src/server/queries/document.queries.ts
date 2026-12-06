@@ -74,7 +74,6 @@ export async function fetchDocumentDetail(id: string) {
       template: true,
       versions: {
         orderBy: { createdAt: "desc" },
-        take: 5,
       },
       signatures: {
         include: {

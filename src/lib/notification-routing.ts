@@ -68,6 +68,8 @@ const immediateEmailTypes = new Set<NotificationType>([
   "LAW_CHANGE_ALERT",
   "ROUTINE_CHANGED",
   "SJA_SUBMITTED",
+  "HANDBOOK_APPROVAL_REQUESTED",
+  "HANDBOOK_NEW_VERSION",
 ]);
 
 export function isNotificationTypeEnabledForUser(

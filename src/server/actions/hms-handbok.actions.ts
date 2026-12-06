@@ -874,6 +874,62 @@ async function getLegalRequirementsForHandbook(
 
 // ── Versjonskontroll ────────────────────────────────────────────────────────
 
+type HandbookSectionCopy = {
+  id: string;
+  parentId: string | null;
+  sectionKey: string;
+  sectionNumber: string;
+  title: string;
+  content: string;
+  legalRef: string | null;
+  category: string | null;
+  sortOrder: number;
+  isEnabled?: boolean;
+  externalRef?: string | null;
+  moduleLink: string | null;
+};
+
+/** Kopier kapitler til en ny versjon og behold forelder-koblingen via sectionKey. */
+async function copyHandbookSections(targetVersionId: string, sections: HandbookSectionCopy[]) {
+  if (sections.length === 0) return;
+
+  await prisma.handbookSection.createMany({
+    data: sections.map((section) => ({
+      versionId: targetVersionId,
+      parentId: null,
+      sectionKey: section.sectionKey,
+      sectionNumber: section.sectionNumber,
+      title: section.title,
+      content: section.content,
+      legalRef: section.legalRef,
+      category: canonicalHandbookCategory(section.sectionKey) ?? section.category ?? "HMS",
+      sortOrder: section.sortOrder,
+      isEnabled: section.isEnabled ?? true,
+      externalRef: section.externalRef ?? null,
+      moduleLink: section.moduleLink,
+    })),
+  });
+
+  const created = await prisma.handbookSection.findMany({
+    where: { versionId: targetVersionId },
+    select: { id: true, sectionKey: true },
+  });
+  const newIdByKey = new Map(created.map((section) => [section.sectionKey, section.id]));
+  const oldKeyById = new Map(sections.map((section) => [section.id, section.sectionKey]));
+
+  for (const section of sections) {
+    if (!section.parentId) continue;
+    const parentKey = oldKeyById.get(section.parentId);
+    const newId = newIdByKey.get(section.sectionKey);
+    const newParentId = parentKey ? newIdByKey.get(parentKey) : undefined;
+    if (!newId || !newParentId) continue;
+    await prisma.handbookSection.update({
+      where: { id: newId },
+      data: { parentId: newParentId },
+    });
+  }
+}
+
 const createDraftSchema = z.object({ tenantId: z.string().min(1), changeNote: z.string().optional() });
 
 export async function createNewDraft(
@@ -915,26 +971,12 @@ export async function createNewDraft(
         status: "DRAFT",
         changeNote: changeNote ?? null,
         basedOnVersionId: currentVersion?.id ?? null,
+        createdById: session.user.id,
       },
     });
 
     if (currentVersion?.sections && currentVersion.sections.length > 0) {
-      await prisma.handbookSection.createMany({
-        data: currentVersion.sections.map((s) => ({
-          versionId: newVersion.id,
-          parentId: null,
-          sectionKey: s.sectionKey,
-          sectionNumber: s.sectionNumber,
-          title: s.title,
-          content: s.content,
-          legalRef: s.legalRef,
-          category: canonicalHandbookCategory(s.sectionKey) ?? s.category ?? "HMS",
-          sortOrder: s.sortOrder,
-          isEnabled: s.isEnabled,
-          externalRef: s.externalRef,
-          moduleLink: s.moduleLink,
-        })),
-      });
+      await copyHandbookSections(newVersion.id, currentVersion.sections);
     }
 
     AuditLog.log(tenantId, session.user.id, "HANDBOOK_DRAFT_CREATED", "HandbookVersion", newVersion.id, { version: nextVersion }).catch(() => {});
@@ -1265,7 +1307,7 @@ export async function submitForApproval(
 
     await prisma.handbookVersion.update({
       where: { id: versionId },
-      data: { status: "PENDING_APPROVAL" },
+      data: { status: "PENDING_APPROVAL", rejectedNote: null },
     });
 
     AuditLog.log(version.handbook.tenantId, session.user.id, "HANDBOOK_SUBMITTED_FOR_APPROVAL", "HandbookVersion", versionId, { version: version.version }).catch(() => {});
@@ -1342,11 +1384,11 @@ export async function approveVersion(
 
     AuditLog.log(version.handbook.tenantId, session.user.id, "HANDBOOK_VERSION_APPROVED", "HandbookVersion", versionId, { version: version.version }).catch(() => {});
 
-    notifyUsersByRoles(version.handbook.tenantId, ["EMPLOYEE", "VERNEOMBUD", "HMS", "HMS_KOORDINATOR", "ADMIN"], {
+    notifyUsersByRoles(version.handbook.tenantId, ["ANSATT", "VERNEOMBUD", "HMS", "HMS_KOORDINATOR", "ADMIN"], {
       type: "HANDBOOK_NEW_VERSION",
-      title: "Ny HMS Håndbok-versjon publisert",
-      message: `Versjon ${version.version} er godkjent – vennligst les og signer`,
-      link: "/dashboard/hms-handbok",
+      title: "Ny HMS-håndbok er publisert",
+      message: `Versjon ${version.version} er godkjent. Les og signer den gjeldende håndboken.`,
+      link: "/ansatt/handbok",
     }).catch(() => {});
 
     revalidatePath("/dashboard/hms-handbok");
@@ -1591,20 +1633,7 @@ async function applyHandbookTemplateToTenant(input: {
         where: { versionId: currentVersion.id },
       });
       if (existingSections.length > 0) {
-        await prisma.handbookSection.createMany({
-          data: existingSections.map((s) => ({
-            versionId: draftVersion!.id,
-            sectionKey: s.sectionKey,
-            sectionNumber: s.sectionNumber,
-            title: s.title,
-            content: s.content,
-            legalRef: s.legalRef,
-            category: canonicalHandbookCategory(s.sectionKey) ?? s.category ?? "HMS",
-            sortOrder: s.sortOrder,
-            moduleLink: s.moduleLink,
-            parentId: null,
-          })),
-        });
+        await copyHandbookSections(draftVersion.id, existingSections);
 
         draftVersion = await prisma.handbookVersion.findUniqueOrThrow({
           where: { id: draftVersion.id },

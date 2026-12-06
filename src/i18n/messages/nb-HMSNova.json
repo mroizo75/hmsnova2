@@ -4385,7 +4385,8 @@
     "version": "Versjon {version}",
     "actions": {
       "edit": "Rediger",
-      "download": "Last ned"
+      "download": "Last ned",
+      "history": "Versjonshistorikk"
     },
     "status": {
       "title": "Status",
@@ -4418,6 +4419,12 @@
     },
     "history": {
       "title": "Versjonshistorikk",
+      "description": "Revisjonskommentar og fil for hver versjon. Tidligere versjoner lastes ned her.",
+      "comment": "Revisjonskommentar",
+      "current": "Gjeldende",
+      "download": "Last ned",
+      "uploadedBy": "Lastet opp av {name}",
+      "empty": "Ingen versjoner er lagret ennå.",
       "latest": "Siste {count} versjoner",
       "onlyLastFive": "Viser kun de 5 siste versjonene"
     },
@@ -5122,6 +5129,7 @@
       "edit": "Rediger dokument",
       "approve": "Godkjenn dokument",
       "newVersion": "Last opp ny versjon",
+      "history": "Versjonshistorikk",
       "delete": "Slett"
     },
     "kind": {
@@ -5409,7 +5417,7 @@
     "toasts": {
       "uploaded": {
         "title": "🔄 Ny versjon lastet opp",
-        "description": "Dokumentet må godkjennes på nytt før det kan brukes"
+        "description": "Dokumentet må godkjennes på nytt. Revisjonskommentaren og tidligere versjoner ligger i versjonshistorikken."
       },
       "uploadFailed": {
         "title": "Opplasting feilet",
