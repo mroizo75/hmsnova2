@@ -34,6 +34,17 @@ export function netWorkedHours(fromHour: number, toHour: number, lunchMinutes: n
   return Math.max(0, Math.round(net * 100) / 100);
 }
 
+/** Timer utover ordinær tid. De skal ikke ligge som overtid på prosjektet. */
+export function ordinaryProjectSplit(segments: SplitSegment[]): { billed: SplitSegment[]; creditHours: number } {
+  let credit = 0;
+  const billed = segments.map((segment) => {
+    if (segment.timeType === "NORMAL") return segment;
+    credit += segment.hours;
+    return { ...segment, hours: 0 };
+  });
+  return { billed, creditHours: Math.round(credit * 100) / 100 };
+}
+
 export function weekdayNormHours(rules: DayRules): number {
   const lunchHours = rules.lunchMinutes / 60;
   return Math.max(0, Math.round((rules.dayEndHour - rules.dayStartHour - lunchHours) * 100) / 100);

@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserPlus, Trash2, Shield, User, AlertCircle, ChevronLeft, ChevronRight, Search, Upload, FileSpreadsheet, HelpCircle, Pencil, Check, X } from "lucide-react";
+import { employeeContactLabel } from "@/lib/competence-directory";
 import {
   inviteUser,
   updateUserRole,
@@ -887,7 +888,7 @@ export function UserManagement({
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell>{userTenant.user.email}</TableCell>
+                      <TableCell>{employeeContactLabel(userTenant.user.email)}</TableCell>
                       <TableCell>
                         {isAdmin && editingEmployeeNumber === userTenant.userId ? (
                           <div className="flex items-center gap-1">

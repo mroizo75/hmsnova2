@@ -29,9 +29,21 @@ export async function GET(request: NextRequest) {
     if (fromLat == null || fromLon == null || toLat == null || toLon == null) {
       return NextResponse.json({ success: false, error: "Ugyldige koordinater" }, { status: 400 });
     }
+    const via = (params.get("via") ?? "")
+      .split("|")
+      .map((pair) => {
+        const [lat, lon] = pair.split(",");
+        const parsedLat = coord(lat ?? null, 90);
+        const parsedLon = coord(lon ?? null, 180);
+        if (parsedLat == null || parsedLon == null) return null;
+        return { lat: parsedLat, lon: parsedLon };
+      })
+      .filter((point): point is { lat: number; lon: number } => point != null);
     const route = await routeTimesheetKm({
       from: { lat: fromLat, lon: fromLon },
       to: { lat: toLat, lon: toLon },
+      via,
+      roundTrip: params.get("roundTrip") === "1",
     });
     return NextResponse.json(route);
   }

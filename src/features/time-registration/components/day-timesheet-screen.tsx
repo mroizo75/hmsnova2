@@ -83,6 +83,10 @@ export function DayTimesheetScreen({
   const [fromPoint, setFromPoint] = useState<{ lat: number; lon: number } | null>(null);
   const [toPoint, setToPoint] = useState<{ lat: number; lon: number } | null>(null);
   const [routePoints, setRoutePoints] = useState<Array<{ lat: number; lon: number }>>([]);
+  const [roundTrip, setRoundTrip] = useState(false);
+  const [stops, setStops] = useState<
+    Array<{ key: string; address: string; point: { lat: number; lon: number } | null; hits: AddressHit[]; note: "empty" | "error" | null }>
+  >([]);
   const [syncingProjects, setSyncingProjects] = useState(false);
   const noticeRef = useRef<HTMLDivElement>(null);
   const addressTimers = useRef<{ from?: ReturnType<typeof setTimeout>; to?: ReturnType<typeof setTimeout> }>({});
@@ -170,13 +174,17 @@ export function DayTimesheetScreen({
 
   useEffect(() => {
     if (!fromPoint || !toPoint || kmTouched.current) return;
+    if (stops.some((stop) => stop.address.trim() && !stop.point)) return;
     let cancelled = false;
+    const via = stops.flatMap((stop) => (stop.point ? [`${stop.point.lat},${stop.point.lon}`] : []));
     const params = new URLSearchParams({
       kind: "route",
       fromLat: String(fromPoint.lat),
       fromLon: String(fromPoint.lon),
       toLat: String(toPoint.lat),
       toLon: String(toPoint.lon),
+      ...(via.length > 0 ? { via: via.join("|") } : {}),
+      ...(roundTrip ? { roundTrip: "1" } : {}),
     });
     fetch(`/api/time-registration/live?${params}`)
       .then((response) => response.json())
@@ -189,7 +197,7 @@ export function DayTimesheetScreen({
     return () => {
       cancelled = true;
     };
-  }, [fromPoint, toPoint]);
+  }, [fromPoint, toPoint, roundTrip, stops]);
 
   useEffect(() => {
     if (!active) return;
@@ -423,7 +431,18 @@ export function DayTimesheetScreen({
           onSaved={() => reloadDay()}
         />
       ) : (
-      <form onSubmit={onSubmit} noValidate className="space-y-4">
+      <form
+        onSubmit={onSubmit}
+        noValidate
+        className="space-y-4"
+        onKeyDown={(event) => {
+          if (event.key !== "Enter") return;
+          const target = event.target;
+          if (target instanceof HTMLTextAreaElement || target instanceof HTMLButtonElement) return;
+          event.preventDefault();
+          toast({ title: t("enterFinish") });
+        }}
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-1">
             <Label>{t("from")}</Label>
@@ -613,6 +632,87 @@ export function DayTimesheetScreen({
                 setToSearchNote(null);
               }}
             />
+            <div className="flex flex-wrap gap-2">
+              <Button
+                type="button"
+                size="sm"
+                variant={roundTrip ? "default" : "outline"}
+                className={roundTrip ? "" : "bg-transparent"}
+                onClick={() => {
+                  kmTouched.current = false;
+                  setRoundTrip((current) => !current);
+                }}
+              >
+                {t("roundTrip")}
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                className="bg-transparent"
+                onClick={() =>
+                  setStops((current) => [
+                    ...current,
+                    { key: `${Date.now()}`, address: "", point: null, hits: [], note: null },
+                  ])
+                }
+              >
+                {t("addStop")}
+              </Button>
+            </div>
+            {stops.map((stop) => (
+              <div key={stop.key} className="space-y-1">
+                <AddressField
+                  label={t("addStop")}
+                  value={stop.address}
+                  hits={stop.hits}
+                  note={stop.note ? t(stop.note === "empty" ? "addressSearchEmpty" : "addressSearchFailed") : null}
+                  onChange={(value) => {
+                    kmTouched.current = false;
+                    setStops((current) =>
+                      current.map((row) => (row.key === stop.key ? { ...row, address: value, point: null, note: null } : row))
+                    );
+                    const query = value.trim();
+                    if (query.length < 3) return;
+                    const params = new URLSearchParams({ kind: "addresses", q: query });
+                    fetch(`/api/time-registration/live?${params}`)
+                      .then((response) => response.json())
+                      .then((hits: AddressHit[]) => {
+                        setStops((current) =>
+                          current.map((row) =>
+                            row.key === stop.key
+                              ? { ...row, hits: Array.isArray(hits) ? hits : [], note: Array.isArray(hits) && hits.length === 0 ? "empty" : null }
+                              : row
+                          )
+                        );
+                      })
+                      .catch(() => {
+                        setStops((current) => current.map((row) => (row.key === stop.key ? { ...row, note: "error" } : row)));
+                      });
+                  }}
+                  onPick={(hit) => {
+                    kmTouched.current = false;
+                    setStops((current) =>
+                      current.map((row) =>
+                        row.key === stop.key ? { ...row, address: hit.label, point: { lat: hit.lat, lon: hit.lon }, hits: [], note: null } : row
+                      )
+                    );
+                  }}
+                />
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="bg-transparent"
+                  onClick={() => {
+                    kmTouched.current = false;
+                    setStops((current) => current.filter((row) => row.key !== stop.key));
+                  }}
+                >
+                  {t("removeStop")}
+                </Button>
+              </div>
+            ))}
             {fromPoint && toPoint && (
               <RouteMap from={fromPoint} to={toPoint} path={routePoints} label={t("travelMap")} />
             )}

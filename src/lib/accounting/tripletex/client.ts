@@ -291,15 +291,22 @@ export class TripletexClient {
   }
 
   async requestBuffer(path: string): Promise<{ bytes: Uint8Array; contentType: string } | null> {
-    const token = await this.getSessionToken();
-    const url = path.startsWith("http") ? path : `${this.activeBaseUrl()}${path.startsWith("/") ? "" : "/"}${path}`;
-    const res = await this.fetchImpl(url, {
-      headers: {
-        Authorization: authHeader(token),
-        Accept: "*/*",
-      },
-    });
-    if (res.status === 404) return null;
+    const load = async (sessionToken: string) => {
+      const url = path.startsWith("http") ? path : `${this.activeBaseUrl()}${path.startsWith("/") ? "" : "/"}${path}`;
+      return this.fetchImpl(url, {
+        headers: {
+          Authorization: authHeader(sessionToken),
+          Accept: "*/*",
+        },
+      });
+    };
+    let token = await this.getSessionToken();
+    let res = await load(token);
+    if (res.status === 401) {
+      token = await this.getSessionToken(true);
+      res = await load(token);
+    }
+    if (res.status === 404 || res.status === 405) return null;
     if (!res.ok) {
       const body = await res.text();
       throw new TripletexApiError(`Tripletex API-feil ${res.status}`, res.status, body);

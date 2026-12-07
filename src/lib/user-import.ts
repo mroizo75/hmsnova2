@@ -16,6 +16,10 @@ import {
   type UserImportParseResult,
   type UserImportRow,
 } from "@/lib/user-import-rows";
+import {
+  findCompetenceDirectoryUser,
+  moveDirectoryCompetence,
+} from "@/server/lib/competence-directory-user";
 
 export const MAX_IMPORT_ROWS = 500;
 export const MAX_IMPORT_FILE_SIZE = 2 * 1024 * 1024;
@@ -417,29 +421,44 @@ export async function inviteUserIntoTenant(input: {
     return { success: false, error: "Bedrift ikke funnet" };
   }
 
-  const currentUserCount = await prisma.userTenant.count({ where: { tenantId } });
-  const limits = getSubscriptionLimits(tenant.pricingTier);
-  if (currentUserCount >= limits.maxUsers && limits.maxUsers !== 999) {
-    return {
-      success: false,
-      error: `Maks antall brukere (${limits.maxUsers}) er nådd.`,
-    };
-  }
-
   let existingUser = await prisma.user.findUnique({
     where: { email: normalizedEmail },
   });
 
-  if (existingUser) {
-    const inTenant = await prisma.userTenant.findUnique({
-      where: {
-        userId_tenantId: { userId: existingUser.id, tenantId },
+  const directory = await findCompetenceDirectoryUser(tenantId, data.name);
+  if (directory.status === "many") {
+    return {
+      success: false,
+      error: `${data.name} finnes flere ganger uten invitasjon. Rydd i kompetanseregisteret før invitasjon.`,
+    };
+  }
+  if (!existingUser && directory.status === "one") {
+    existingUser = await prisma.user.update({
+      where: { id: directory.user.id },
+      data: {
+        email: normalizedEmail,
+        name: data.name.trim(),
+        notifyByEmail: true,
       },
     });
-    if (inTenant) {
-      return { success: false, error: `${normalizedEmail} er allerede medlem` };
-    }
+  } else if (existingUser && directory.status === "one" && directory.user.id !== existingUser.id) {
+    await moveDirectoryCompetence(tenantId, directory.user.id, existingUser.id);
+  }
 
+  const inTenant = existingUser
+    ? await prisma.userTenant.findUnique({
+        where: { userId_tenantId: { userId: existingUser.id, tenantId } },
+      })
+    : null;
+
+  if (inTenant && (inTenant.invitationSentAt || existingUser?.password)) {
+    if (directory.status === "one" && existingUser && directory.user.id !== existingUser.id) {
+      return { success: true };
+    }
+    return { success: false, error: `${normalizedEmail} er allerede medlem` };
+  }
+
+  if (existingUser && !inTenant) {
     const existingTenantCount = await prisma.userTenant.count({
       where: { userId: existingUser.id },
     });
@@ -451,6 +470,17 @@ export async function inviteUserIntoTenant(input: {
           error: `${normalizedEmail} er allerede tilknyttet en annen bedrift. En bruker kan kun tilhøre én bedrift.`,
         };
       }
+    }
+  }
+
+  if (!existingUser) {
+    const currentUserCount = await prisma.userTenant.count({ where: { tenantId } });
+    const limits = getSubscriptionLimits(tenant.pricingTier);
+    if (currentUserCount >= limits.maxUsers && limits.maxUsers !== 999) {
+      return {
+        success: false,
+        error: `Maks antall brukere (${limits.maxUsers}) er nådd.`,
+      };
     }
   }
 
@@ -531,12 +561,29 @@ export async function inviteUserIntoTenant(input: {
       });
     }
 
-    await prisma.userTenant.create({
-      data: {
-        userId: existingUser.id,
-        ...membershipData,
-      },
-    });
+    if (inTenant) {
+      await prisma.userTenant.update({
+        where: { userId_tenantId: { userId: existingUser.id, tenantId } },
+        data: {
+          role: membershipData.role,
+          invitationSentAt: membershipData.invitationSentAt,
+          notificationsMuted: false,
+          notifyByEmail: true,
+          displayName: data.name.trim(),
+          ...(employeeNumber ? { employeeNumber } : {}),
+          ...(position ? { position } : {}),
+          ...(departmentId ? { departmentId, department } : {}),
+          ...(managerId ? { managerId } : {}),
+        },
+      });
+    } else {
+      await prisma.userTenant.create({
+        data: {
+          userId: existingUser.id,
+          ...membershipData,
+        },
+      });
+    }
   }
 
   await sendInvitationEmail({

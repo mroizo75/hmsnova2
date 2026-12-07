@@ -6,11 +6,27 @@ export async function drivingDistanceKm(
   return route?.km ?? null;
 }
 
+export type RoutePoint = { lat: number; lon: number };
+
+/** Fra, stopp underveis og til. Tur/retur legger samme vei tilbake. */
+export function routeCoordinates(
+  from: RoutePoint,
+  to: RoutePoint,
+  via: RoutePoint[] = [],
+  roundTrip = false
+): string {
+  const points = [from, ...via, to];
+  if (roundTrip) points.push(...[...via].reverse(), from);
+  return points.map((point) => `${point.lon},${point.lat}`).join(";");
+}
+
 export async function drivingRoute(
-  from: { lat: number; lon: number },
-  to: { lat: number; lon: number }
-): Promise<{ km: number; points: Array<{ lat: number; lon: number }> } | null> {
-  const url = `https://router.project-osrm.org/route/v1/driving/${from.lon},${from.lat};${to.lon},${to.lat}?overview=simplified&geometries=geojson`;
+  from: RoutePoint,
+  to: RoutePoint,
+  via: RoutePoint[] = [],
+  roundTrip = false
+): Promise<{ km: number; points: RoutePoint[] } | null> {
+  const url = `https://router.project-osrm.org/route/v1/driving/${routeCoordinates(from, to, via, roundTrip)}?overview=simplified&geometries=geojson`;
   const res = await fetch(url, { cache: "no-store" });
   if (!res.ok) return null;
   const data = (await res.json()) as {

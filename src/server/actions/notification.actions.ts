@@ -1,7 +1,7 @@
 "use server";
 
 import { prisma } from "@/lib/db";
-import { sendEmail } from "@/lib/email";
+import { enqueueCoalescedNotificationEmail } from "@/lib/notification-email-batch";
 import { getAuthContext } from "@/lib/server-authorization";
 import { NotificationType, Role } from "@prisma/client";
 import { publishNotification } from "@/lib/redis-pubsub";
@@ -24,44 +24,6 @@ interface CreateNotificationInput {
 }
 
 const APP_URL = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXTAUTH_URL || "https://hmsnova.no";
-
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#39;");
-}
-
-async function sendImmediateNotificationEmail(input: {
-  to: string;
-  title: string;
-  message: string;
-  link?: string;
-}) {
-  if (!process.env.RESEND_API_KEY) {
-    return;
-  }
-
-  const safeTitle = escapeHtml(input.title);
-  const safeMessage = escapeHtml(input.message);
-  const fullLink = input.link ? `${APP_URL}${input.link}` : `${APP_URL}/dashboard/notifications`;
-
-  await sendEmail({
-    to: input.to,
-    subject: `HMS Nova: ${safeTitle}`,
-    html: `
-      <h2>${safeTitle}</h2>
-      <p>${safeMessage}</p>
-      <p>
-        <a href="${fullLink}" style="display:inline-block;padding:10px 18px;background:#0f172a;color:#ffffff;text-decoration:none;border-radius:6px;">
-          Åpne varsling
-        </a>
-      </p>
-    `,
-  });
-}
 
 export async function createNotification(input: CreateNotificationInput) {
   try {
@@ -138,16 +100,12 @@ export async function createNotification(input: CreateNotificationInput) {
     }
 
     if (userTenant.user.email && shouldSendImmediateEmailForType(input.type, userTenant)) {
-      try {
-        await sendImmediateNotificationEmail({
-          to: userTenant.user.email,
-          title: input.title,
-          message: input.message,
-          link: input.link,
-        });
-      } catch (emailError) {
-        console.error("Immediate notification email failed:", emailError);
-      }
+      enqueueCoalescedNotificationEmail({
+        to: userTenant.user.email,
+        title: input.title,
+        message: input.message,
+        link: input.link,
+      });
     }
 
     // SMS for kritiske varseltyper — respekterer notifyBySms-preferansen

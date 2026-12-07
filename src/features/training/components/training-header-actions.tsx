@@ -25,8 +25,10 @@ import {
   MoreHorizontal,
   ShieldCheck,
   BarChart3,
+  FileSpreadsheet,
 } from "lucide-react";
 import type { CourseTemplate } from "@prisma/client";
+import { CompetenceImportDialog } from "@/features/training/components/competence-import-dialog";
 
 type ActiveDialog = "single" | "bulk" | "per-employee" | null;
 
@@ -34,14 +36,17 @@ interface TrainingHeaderActionsProps {
   tenantId: string;
   users: Array<{ id: string; name: string | null; email: string }>;
   courseTemplates: CourseTemplate[];
+  canImport?: boolean;
 }
 
 export function TrainingHeaderActions({
   tenantId,
   users,
   courseTemplates,
+  canImport = false,
 }: TrainingHeaderActionsProps) {
   const [activeDialog, setActiveDialog] = useState<ActiveDialog>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   return (
     <div className="flex items-center gap-2">
@@ -139,6 +144,18 @@ export function TrainingHeaderActions({
               <p className="text-xs text-muted-foreground">Mange ansatte, ett kurs</p>
             </div>
           </DropdownMenuItem>
+          {canImport ? (
+            <DropdownMenuItem
+              onSelect={() => setImportOpen(true)}
+              className="flex items-start gap-3 py-2.5 cursor-pointer"
+            >
+              <FileSpreadsheet className="h-4 w-4 mt-0.5 shrink-0" />
+              <div>
+                <p className="font-medium text-sm">Importer fra Excel</p>
+                <p className="text-xs text-muted-foreground">Kvalifikasjonsliste uten invitasjon</p>
+              </div>
+            </DropdownMenuItem>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
 
@@ -164,6 +181,7 @@ export function TrainingHeaderActions({
         open={activeDialog === "bulk"}
         onOpenChange={(v) => setActiveDialog(v ? "bulk" : null)}
       />
+      {canImport ? <CompetenceImportDialog open={importOpen} onOpenChange={setImportOpen} /> : null}
     </div>
   );
 }

@@ -594,6 +594,26 @@ export async function processAccountingJob(jobId: string): Promise<{ ok: boolean
   }
 }
 
+async function copyTemplatePricing(
+  tenantId: string,
+  provider: { copyProjectPricing(sourceExternalId: string, targetExternalId: string): Promise<void> },
+  targetExternalId: string,
+  requested: unknown
+): Promise<void> {
+  const tenantTemplate = await prisma.tenant.findUnique({
+    where: { id: tenantId },
+    select: { tripletexTemplateProjectExternalId: true },
+  });
+  const templateId = String(requested ?? tenantTemplate?.tripletexTemplateProjectExternalId ?? "");
+  if (!templateId || templateId === targetExternalId) return;
+  try {
+    await provider.copyProjectPricing(templateId, targetExternalId);
+  } catch (error: unknown) {
+    const detail = error instanceof Error ? error.message : "ukjent feil";
+    throw new Error(`Prosjektet er opprettet. Timeprisene fra malprosjektet ble ikke kopiert: ${detail}`);
+  }
+}
+
 async function dispatchJob(
   tenantId: string,
   action: OutboxAction,
@@ -614,6 +634,11 @@ async function dispatchJob(
       include: { parent: { select: { externalProjectId: true } } },
     });
     if (!project) return;
+    if (project.externalProjectId) {
+      await copyTemplatePricing(tenantId, provider, project.externalProjectId, data.priceTemplateExternalId);
+      await processFollowUpJobsForProject(tenantId, project.id).catch(() => undefined);
+      return;
+    }
     if (project.parentId && project.parentId !== project.id && !project.parent?.externalProjectId) {
       await ensureProjectSyncedToAccounting(tenantId, project.parentId);
     }
@@ -651,14 +676,7 @@ async function dispatchJob(
         startDate: new Date(`${startDate}T12:00:00`),
       },
     });
-    const tenantTemplate = await prisma.tenant.findUnique({
-      where: { id: tenantId },
-      select: { tripletexTemplateProjectExternalId: true },
-    });
-    const templateId = String(data.priceTemplateExternalId ?? tenantTemplate?.tripletexTemplateProjectExternalId ?? "");
-    if (templateId && templateId !== created.externalId) {
-      await provider.copyProjectPricing(templateId, created.externalId);
-    }
+    await copyTemplatePricing(tenantId, provider, created.externalId, data.priceTemplateExternalId);
     await processFollowUpJobsForProject(tenantId, project.id).catch(() => undefined);
     return;
   }

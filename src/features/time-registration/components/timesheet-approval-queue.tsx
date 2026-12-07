@@ -104,6 +104,7 @@ function ApprovalDayEditor({
     }))
   );
   const [removedIds, setRemovedIds] = useState<string[]>([]);
+  const [creditOrdinary, setCreditOrdinary] = useState(false);
 
   function openEditor() {
     setProjectId(day.projectId);
@@ -125,6 +126,7 @@ function ApprovalDayEditor({
       }))
     );
     setRemovedIds([]);
+    setCreditOrdinary(false);
     setOpen(true);
   }
 
@@ -205,6 +207,18 @@ function ApprovalDayEditor({
               </select>
             </div>
           </div>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={creditOrdinary}
+              onChange={(e) => setCreditOrdinary(e.target.checked)}
+            />
+            <span>
+              <span className="font-medium">{t("creditOrdinary")}</span>
+              <span className="block text-xs text-muted-foreground">{t("creditOrdinaryHelp")}</span>
+            </span>
+          </label>
           {usage.length > 0 && (
             <div className="grid gap-3">
               <p className="text-sm font-medium">{t("usage")}</p>
@@ -307,6 +321,7 @@ function ApprovalDayEditor({
                     toAddress: line.toAddress,
                   })),
                 removeUsageIds: removedIds,
+                creditOrdinarySurplus: creditOrdinary,
               });
               setSaving(false);
               toast({
@@ -651,7 +666,13 @@ export function TimesheetApprovalQueue() {
                           <td className="py-2 pr-3">{day.userName}</td>
                           <td className="py-2 pr-3">
                             {main}
-                            {order && <p className="text-xs text-muted-foreground">{order}</p>}
+                            {order && (
+                              <p className="text-xs text-muted-foreground" title={order}>
+                                {t("productCount", {
+                                  count: day.usage.filter((line) => line.kind === "PRODUCT" || line.kind === "MACHINE").length,
+                                })}
+                              </p>
+                            )}
                           </td>
                           <td className="py-2 pr-3">{sub}</td>
                           <td className="py-2 pr-3 whitespace-nowrap">

@@ -35,6 +35,47 @@ import {
 import { buildTripletexProjectPayload, buildTripletexProjectUpdatePayload } from "./project-payload";
 import { buildTripletexTimesheetPayload } from "./timesheet-payload";
 
+/** TravelExpenseRate har ikke name. Navnet ligger på rateCategory. */
+export const MILEAGE_RATE_FIELDS = "id,rate,rateCategory(id,name)";
+
+const PROJECT_HOURLY_RATE_FIELDS =
+  "id,startDate,hourlyRateModel,fixedRate,projectSpecificRates(hourlyRate,hourlyCostPercentage,activity(id),employee(id))";
+
+type ProjectHourlyRateRow = {
+  id?: number;
+  startDate?: string;
+  hourlyRateModel?: string;
+  fixedRate?: number;
+  projectSpecificRates?: Array<{
+    hourlyRate?: number;
+    hourlyCostPercentage?: number;
+    activity?: { id?: number };
+    employee?: { id?: number } | null;
+  }>;
+};
+
+export function mileageRateLabel(row: { id?: number | string | null; rateCategory?: { name?: string | null } | null }): string {
+  const name = row.rateCategory?.name?.trim();
+  if (name) return name;
+  return row.id != null ? `Kjøresats ${row.id}` : "Kjøresats";
+}
+
+async function readPages<T>(client: TripletexClient, path: string, fieldAttempts: string[]): Promise<T[]> {
+  let last: unknown;
+  for (const fields of fieldAttempts) {
+    try {
+      return await paginatedGet<T>(client, path, fields);
+    } catch (error: unknown) {
+      if (error instanceof TripletexApiError && (error.status === 400 || error.status === 422)) {
+        last = error;
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw last instanceof Error ? last : new Error("Tripletex avviste feltlisten");
+}
+
 type TxId = { id?: number };
 type TxCustomer = TxId & {
   name?: string;
@@ -360,13 +401,13 @@ export class TripletexAdapter implements AccountingProvider {
   async listDepartments(): Promise<AccountingDepartmentDto[]> {
     let rows: Array<TxId & { name?: string; departmentNumber?: string; number?: string; isInactive?: boolean }>;
     try {
-      rows = await paginatedGet(
-        this.client,
-        "/department",
-        "id,name,isInactive"
-      );
+      rows = await readPages(this.client, "/department", [
+        "id,name,departmentNumber,isInactive",
+        "id,name,isInactive",
+        "id,name",
+      ]);
     } catch (error: unknown) {
-      if (error instanceof TripletexApiError && (error.status === 400 || error.status === 404)) return [];
+      if (error instanceof TripletexApiError && error.status === 404) return [];
       throw error;
     }
     return rows
@@ -622,29 +663,37 @@ export class TripletexAdapter implements AccountingProvider {
   }
 
   async getProductImage(externalId: string): Promise<{ bytes: Uint8Array; contentType: string } | null> {
-    const product = await this.getProduct(externalId);
-    if (!product?.imageDocumentId) return null;
-    try {
-      const document = await this.client.requestBuffer(`/document/${product.imageDocumentId}/content`);
-      if (!document) return null;
-      return { bytes: document.bytes, contentType: imageContentType(document.bytes, document.contentType) };
-    } catch (error: unknown) {
-      if (!(error instanceof TripletexApiError)) throw error;
-      return null;
+    const product = await this.getProduct(externalId).catch(() => null);
+    const paths = [
+      product?.imageDocumentId ? `/document/${product.imageDocumentId}/content` : null,
+      product?.imageDocumentId ? `/document/${product.imageDocumentId}/content?download=true` : null,
+      `/product/${externalId}/image`,
+    ].filter((path): path is string => Boolean(path));
+    for (const path of paths) {
+      try {
+        const document = await this.client.requestBuffer(path);
+        if (!document || document.bytes.length < 8 || document.bytes[0] === 0x7b) continue;
+        const contentType = imageContentType(document.bytes, document.contentType);
+        if (contentType === "application/octet-stream") continue;
+        return { bytes: document.bytes, contentType };
+      } catch (error: unknown) {
+        if (!(error instanceof TripletexApiError)) throw error;
+      }
     }
+    return null;
   }
 
   async listMileageRateTypes(): Promise<Array<{ externalId: string; name: string }>> {
-    const rows = await paginatedGet<TxId & { name?: string; description?: string }>(
-      this.client,
-      "/travelExpense/rate",
-      "id,name,description"
-    );
+    const rows = await readPages<TxId & { rateCategory?: { name?: string | null } | null }>(this.client, "/travelExpense/rate", [
+      MILEAGE_RATE_FIELDS,
+      "id,rate,rateCategory(id)",
+      "id,rate",
+    ]);
     return rows
       .filter((row) => row.id)
       .map((row) => ({
         externalId: idStr(row.id),
-        name: row.name || row.description || "Kjøresats",
+        name: mileageRateLabel(row),
       }));
   }
 
@@ -681,21 +730,20 @@ export class TripletexAdapter implements AccountingProvider {
   async copyProjectPricing(sourceExternalId: string, targetExternalId: string): Promise<void> {
     const targetId = Number(targetExternalId);
     const sourceQuery = encodeURIComponent(sourceExternalId);
-    const [rates, specific, activities, sourceProject] = await Promise.all([
-      paginatedGet<Record<string, unknown>>(
+    const activityFields = ["id,activity(id),startDate,endDate", "id,activity(id),startDate"];
+    const [rates, activities, sourceProject] = await Promise.all([
+      paginatedGet<ProjectHourlyRateRow>(
         this.client,
         `/project/hourlyRates?projectId=${sourceQuery}`,
-        "id,activity(id),employee(id),hourlyRate,hourlyCost,startDate"
+        PROJECT_HOURLY_RATE_FIELDS
       ),
-      paginatedGet<Record<string, unknown>>(
-        this.client,
-        `/project/hourlyRates/projectSpecificRates?projectId=${sourceQuery}`,
-        "id,activity(id),employee(id),hourlyRate,hourlyCost,startDate"
-      ),
-      paginatedGet<Record<string, unknown>>(
-        this.client,
-        `/project/projectActivity?projectId=${sourceQuery}`,
-        "id,activity(id),startDate,endDate"
+      readPages<Record<string, unknown>>(this.client, `/project/projectActivity?projectId=${sourceQuery}`, activityFields).catch(
+        (error: unknown) => {
+          if (error instanceof TripletexApiError && (error.status === 400 || error.status === 404 || error.status === 405)) {
+            return [];
+          }
+          throw error;
+        }
       ),
       this.client.request<TxValue<Record<string, unknown>>>(
         `/project/${sourceExternalId}?fields=markUpOrderLines,markUpFeesEarned`
@@ -721,7 +769,7 @@ export class TripletexAdapter implements AccountingProvider {
 
     const markup = sourceProject.value;
     const hasMarkup = Boolean(markup && (markup.markUpOrderLines != null || markup.markUpFeesEarned != null));
-    if (rates.length === 0 && specific.length === 0 && activities.length === 0 && !hasMarkup && projectPrices.length === 0) {
+    if (rates.length === 0 && activities.length === 0 && !hasMarkup && projectPrices.length === 0) {
       throw new Error("Malprosjektet har ingen timepriser, aktiviteter eller påslag å kopiere");
     }
     if (hasMarkup && markup) {
@@ -737,31 +785,67 @@ export class TripletexAdapter implements AccountingProvider {
     const retarget = (row: Record<string, unknown>) => {
       const next: Record<string, unknown> = { project: { id: targetId } };
       if (row.activity) next.activity = row.activity;
-      if (row.employee) next.employee = row.employee;
-      if (row.hourlyRate != null) next.hourlyRate = row.hourlyRate;
-      if (row.hourlyCost != null) next.hourlyCost = row.hourlyCost;
       if (row.startDate) next.startDate = row.startDate;
       if (row.endDate) next.endDate = row.endDate;
       return next;
     };
 
-    if (rates.length > 0) {
-      await this.client.request("/project/hourlyRates/list", {
-        method: "POST",
-        body: JSON.stringify(rates.map(retarget)),
-      });
-    }
-    if (specific.length > 0) {
-      await this.client.request("/project/hourlyRates/projectSpecificRates/list", {
-        method: "POST",
-        body: JSON.stringify(specific.map(retarget)),
-      });
-    }
-    if (activities.length > 0) {
+    const targetActivities = await readPages<Record<string, unknown>>(
+      this.client,
+      `/project/projectActivity?projectId=${encodeURIComponent(targetExternalId)}`,
+      activityFields
+    ).catch(() => []);
+    const targetRates = await paginatedGet<ProjectHourlyRateRow>(
+      this.client,
+      `/project/hourlyRates?projectId=${encodeURIComponent(targetExternalId)}`,
+      PROJECT_HOURLY_RATE_FIELDS
+    ).catch(() => []);
+    if (activities.length > 0 && targetActivities.length === 0) {
       await this.client.request("/project/projectActivity/list", {
         method: "POST",
         body: JSON.stringify(activities.map(retarget)),
       });
+    }
+    if (rates.length > 0) {
+      let targetRate = targetRates[0];
+      if (!targetRate) {
+        const createdRate = await this.client.request<TxValue<TxId>>("/project/hourlyRates/list", {
+          method: "POST",
+          body: JSON.stringify(
+            rates.map((rate) => ({
+              project: { id: targetId },
+              startDate: rate.startDate,
+              hourlyRateModel: rate.hourlyRateModel,
+              fixedRate: rate.fixedRate ?? 0,
+            }))
+          ),
+        });
+        const createdId = Array.isArray(createdRate) ? undefined : createdRate.value?.id;
+        targetRate = createdId ? { id: createdId } : (await paginatedGet<ProjectHourlyRateRow>(
+          this.client,
+          `/project/hourlyRates?projectId=${encodeURIComponent(targetExternalId)}`,
+          PROJECT_HOURLY_RATE_FIELDS
+        ))[0];
+      }
+      const hourlyRateId = targetRate?.id;
+      if (!hourlyRateId) throw new Error("Tripletex returnerte ikke timepris");
+      const present = new Set((targetRate?.projectSpecificRates ?? []).map((line) => line.activity?.id).filter(Boolean));
+      for (const rate of rates) {
+        for (const line of rate.projectSpecificRates ?? []) {
+          if (!line.activity?.id || line.hourlyRate == null || present.has(line.activity.id)) continue;
+          await this.client.request("/project/hourlyRates/projectSpecificRates", {
+            method: "POST",
+            body: JSON.stringify({
+              projectHourlyRate: { id: hourlyRateId },
+              activity: { id: line.activity.id },
+              ...(line.employee?.id ? { employee: { id: line.employee.id } } : {}),
+              hourlyRate: line.hourlyRate,
+              hourlyCostPercentage: line.hourlyCostPercentage ?? 0,
+            }),
+          });
+          present.add(line.activity.id);
+        }
+      }
     }
     for (const row of projectPrices) {
       const product = row.product as { id?: number } | undefined;

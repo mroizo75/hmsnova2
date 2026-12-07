@@ -13,6 +13,7 @@ import { hashWebhookSecret } from "@/lib/accounting/security";
 import { assertTripletexCompanyAvailable } from "@/lib/accounting/webhook-auth";
 import { getAuthContext, requirePermission } from "@/lib/server-authorization";
 import { getAccountingProvider, getTripletexAdapterForToken, isAccountingEnabled } from "@/lib/accounting/factory";
+import { upsertDepartments } from "@/lib/accounting/cache";
 import { isFikenOAuthConfigured } from "@/lib/accounting/fiken/env";
 import { enqueueAccountingJob, ensureDefaultKmProducts, ensureDefaultTimesheetActivities, pullAccountingMaster, refreshAccountingCatalogIfStale } from "@/lib/accounting/sync";
 import { activityIdForTimeType } from "@/lib/accounting/timesheet";
@@ -505,6 +506,23 @@ export async function listCachedProducts(query?: string) {
   return filterProductsByAndQuery(products, query ?? "").slice(0, 80);
 }
 
+async function loadFieldDepartments(tenantId: string) {
+  const read = () =>
+    prisma.accountingDepartment.findMany({
+      where: { tenantId },
+      select: { externalId: true, name: true },
+      orderBy: { name: "asc" },
+    });
+  const cached = await read();
+  if (cached.length > 0) return cached;
+  const provider = await getAccountingProvider(tenantId);
+  if (!provider) return cached;
+  const rows = await provider.listDepartments().catch(() => []);
+  if (rows.length === 0) return cached;
+  await upsertDepartments(tenantId, rows);
+  return read();
+}
+
 export async function listFieldJobOptions() {
   const ctx = await getAuthContext();
   if (!ctx) return { managers: [], templates: [], departments: [], defaultTemplateId: null as string | null };
@@ -520,11 +538,7 @@ export async function listFieldJobOptions() {
       orderBy: { name: "asc" },
       take: 200,
     }),
-    prisma.accountingDepartment.findMany({
-      where: { tenantId: ctx.tenantId },
-      select: { externalId: true, name: true },
-      orderBy: { name: "asc" },
-    }),
+    loadFieldDepartments(ctx.tenantId),
     prisma.tenant.findUnique({
       where: { id: ctx.tenantId },
       select: { tripletexTemplateProjectExternalId: true },

@@ -26,6 +26,7 @@ import { CertificateFileDrop } from "@/features/training/components/certificate-
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Search, CheckCircle2 } from "lucide-react";
 import type { CourseTemplate } from "@prisma/client";
+import { employeeContactLabel } from "@/lib/competence-directory";
 
 interface TrainingFormProps {
   tenantId: string;
@@ -55,7 +56,8 @@ export function TrainingForm({ tenantId, users, courseTemplates, trigger, open: 
     return users.filter(
       (u) =>
         u.name?.toLowerCase().includes(q) ||
-        u.email.toLowerCase().includes(q),
+        u.email.toLowerCase().includes(q) ||
+        employeeContactLabel(u.email).toLowerCase().includes(q),
     );
   }, [users, userSearch]);
 
@@ -237,7 +239,7 @@ export function TrainingForm({ tenantId, users, courseTemplates, trigger, open: 
                         >
                           <div className="font-medium truncate">{u.name || u.email}</div>
                           {u.name && (
-                            <div className="text-xs text-muted-foreground truncate">{u.email}</div>
+                            <div className="text-xs text-muted-foreground truncate">{employeeContactLabel(u.email)}</div>
                           )}
                         </button>
                       ))

@@ -52,6 +52,7 @@ import {
 import { EditTrainingDialog } from "@/features/training/components/edit-training-dialog";
 import type { Training } from "@prisma/client";
 import { hasProofDocs } from "@/features/training/lib/proof-doc-keys";
+import { employeeContactLabel } from "@/lib/competence-directory";
 
 type SortField = "title" | "employee" | "completedAt" | "validUntil" | "status";
 type SortDir = "asc" | "desc";
@@ -144,7 +145,8 @@ export function TrainingList({ trainings, tenantUsers = [], requiredCourseKeysBy
         training.title.toLowerCase().includes(q) ||
         training.provider.toLowerCase().includes(q) ||
         (training.user?.name?.toLowerCase().includes(q) || false) ||
-        training.user?.email.toLowerCase().includes(q);
+        training.user?.email.toLowerCase().includes(q) ||
+        employeeContactLabel(training.user?.email).toLowerCase().includes(q);
 
       if (!matchesSearch) return false;
       if (statusFilter === "all") return true;
@@ -230,7 +232,8 @@ export function TrainingList({ trainings, tenantUsers = [], requiredCourseKeysBy
         const q = searchTerm.toLowerCase();
         return (
           e.user.name?.toLowerCase().includes(q) ||
-          e.user.email.toLowerCase().includes(q)
+          e.user.email.toLowerCase().includes(q) ||
+          employeeContactLabel(e.user.email).toLowerCase().includes(q)
         );
       })
       .sort((a, b) => {
@@ -416,7 +419,7 @@ export function TrainingList({ trainings, tenantUsers = [], requiredCourseKeysBy
                               {training.user?.name || "Ukjent"}
                             </div>
                             <div className="text-sm text-muted-foreground">
-                              {training.user?.email}
+                              {employeeContactLabel(training.user?.email)}
                             </div>
                           </div>
                         </TableCell>
@@ -589,7 +592,7 @@ export function TrainingList({ trainings, tenantUsers = [], requiredCourseKeysBy
                         <TableCell>
                           <div>
                             <div className="font-medium">{emp.user.name || "Ukjent"}</div>
-                            <div className="text-sm text-muted-foreground">{emp.user.email}</div>
+                            <div className="text-sm text-muted-foreground">{employeeContactLabel(emp.user.email)}</div>
                           </div>
                         </TableCell>
                         <TableCell className="text-center">
@@ -652,7 +655,7 @@ export function TrainingList({ trainings, tenantUsers = [], requiredCourseKeysBy
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <h3 className="font-medium">{emp.user.name || "Ukjent"}</h3>
-                          <p className="text-sm text-muted-foreground">{emp.user.email}</p>
+                          <p className="text-sm text-muted-foreground">{employeeContactLabel(emp.user.email)}</p>
                         </div>
                         {hasProblems ? (
                           <XCircle className="h-5 w-5 shrink-0 text-red-600" />

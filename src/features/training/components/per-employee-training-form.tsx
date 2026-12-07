@@ -22,6 +22,8 @@ import {
 } from "@/components/ui/dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { createEmployeeTrainings } from "@/server/actions/training.actions";
+import { readCompetenceFromCv } from "@/server/actions/cv-competence.actions";
+import { employeeContactLabel } from "@/lib/competence-directory";
 import {
   courseKeyForEmployeeRow,
   employeeCourseRowIssue,
@@ -41,6 +43,7 @@ import {
   CheckCircle2,
   Loader2,
   Search,
+  FileUp,
 } from "lucide-react";
 import type { CourseTemplate } from "@prisma/client";
 
@@ -94,6 +97,7 @@ export function PerEmployeeTrainingForm({
   const setOpen = onOpenChange ?? setInternalOpen;
   const [step, setStep] = useState<Step>(1);
   const [loading, setLoading] = useState(false);
+  const [readingCv, setReadingCv] = useState(false);
 
   const [selectedUserId, setSelectedUserId] = useState("");
   const [userSearch, setUserSearch] = useState("");
@@ -105,7 +109,9 @@ export function PerEmployeeTrainingForm({
   const filteredUsers = users.filter((u) => {
     const q = userSearch.toLowerCase();
     return (
-      u.name?.toLowerCase().includes(q) || u.email.toLowerCase().includes(q)
+      u.name?.toLowerCase().includes(q) ||
+      u.email.toLowerCase().includes(q) ||
+      employeeContactLabel(u.email).toLowerCase().includes(q)
     );
   });
 
@@ -170,6 +176,44 @@ export function PerEmployeeTrainingForm({
     if (!res.ok) return null;
     const json = await res.json();
     return json.key ?? null;
+  };
+
+  const readCv = async (file: File) => {
+    setReadingCv(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const result = await readCompetenceFromCv(formData);
+      if (!result.success) {
+        toast({
+          variant: "destructive",
+          title: "CV-en ble ikke lest",
+          description: "error" in result ? result.error : "CV-en ble ikke lest",
+        });
+        return;
+      }
+      const filled = rows.filter((row) => !isBlankEmployeeCourseRow(row));
+      const imported: CourseRow[] = result.qualifications.map((item, index) => ({
+        rowId: `${baseId}-cv-${counter + index}`,
+        courseKey: "custom",
+        title: item.title,
+        provider: item.provider,
+        completedAt: item.completedAt ?? "",
+        validUntil: item.validUntil ?? "",
+        isRequired: false,
+        file: null,
+      }));
+      setRows([...filled, ...imported]);
+      setCounter((value) => value + imported.length);
+      toast({
+        title: "CV lest",
+        description: `${imported.length} kvalifikasjoner er fylt inn. Kontroller dem før du lagrer.`,
+      });
+    } catch {
+      toast({ variant: "destructive", title: "CV-en ble ikke lest", description: "Noe gikk galt." });
+    } finally {
+      setReadingCv(false);
+    }
   };
 
   const handleSubmit = async () => {
@@ -305,7 +349,7 @@ export function PerEmployeeTrainingForm({
                   <div className="flex-1 min-w-0">
                     <p className="text-sm font-medium truncate">{u.name || u.email}</p>
                     {u.name && (
-                      <p className="text-xs text-muted-foreground truncate">{u.email}</p>
+                      <p className="text-xs text-muted-foreground truncate">{employeeContactLabel(u.email)}</p>
                     )}
                   </div>
                   {selectedUserId === u.id && (
@@ -325,24 +369,54 @@ export function PerEmployeeTrainingForm({
         {/* ─── STEP 2: Legg til kurs ─── */}
         {step === 2 && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <p className="text-sm text-muted-foreground">
                 Kurs for{" "}
                 <span className="font-semibold text-foreground">
                   {selectedUser?.name || selectedUser?.email}
                 </span>
               </p>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={addRow}
-                disabled={loading}
-              >
-                <Plus className="mr-1 h-4 w-4" />
-                Legg til kurs
-              </Button>
+              <div className="flex items-center gap-2">
+                <label className="inline-flex">
+                  <input
+                    type="file"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    className="sr-only"
+                    disabled={loading || readingCv}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = "";
+                      if (file) void readCv(file);
+                    }}
+                  />
+                  <span
+                    className={`inline-flex h-8 cursor-pointer items-center rounded-md border border-border bg-transparent px-3 text-sm font-medium text-foreground hover:bg-muted ${
+                      loading || readingCv ? "pointer-events-none opacity-50" : ""
+                    }`}
+                  >
+                    {readingCv ? (
+                      <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                    ) : (
+                      <FileUp className="mr-1 h-4 w-4" />
+                    )}
+                    {readingCv ? "Leser CV..." : "Les CV"}
+                  </span>
+                </label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={addRow}
+                  disabled={loading || readingCv}
+                >
+                  <Plus className="mr-1 h-4 w-4" />
+                  Legg til kurs
+                </Button>
+              </div>
             </div>
+            <p className="text-xs text-muted-foreground">
+              PDF eller Word. CV-en lagres ikke. Utdanning, kurs og sertifikater fylles inn som utkast og må kontrolleres.
+            </p>
 
             <div className="space-y-3 max-h-[420px] overflow-y-auto pr-1">
               {rows.map((row, idx) => {

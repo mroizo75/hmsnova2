@@ -83,6 +83,12 @@ export default async function TrainingPage({
           tenantId={tenantId}
           users={tenantUsers}
           courseTemplates={courseTemplates}
+          canImport={
+            selectedMembership.role === "ADMIN" ||
+            selectedMembership.role === "HR" ||
+            selectedMembership.role === "HMS" ||
+            selectedMembership.role === "HMS_KOORDINATOR"
+          }
         />
       </div>
 

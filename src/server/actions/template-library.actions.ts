@@ -4,6 +4,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { getGlobalRoutineTemplateLibrary } from "@/lib/routine-template-library";
+import { ensureGlobalRoutineTemplateLibrarySeeded } from "@/server/actions/routine-library.actions";
 import { getGlobalFormTemplateLibrary } from "@/lib/form-template-library";
 import { BOARDING_TEMPLATE_LIBRARY } from "@/lib/boarding-template-library";
 import { getHrDocumentTemplateLibrary } from "@/lib/hr-document-template-library";
@@ -123,6 +124,7 @@ export async function seedHrDocumentTemplates() {
 
 export async function fetchGlobalTemplatesForTenant() {
   const context = await requirePermission("canReadDocuments");
+  await ensureGlobalRoutineTemplateLibrarySeeded();
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: context.tenantId },

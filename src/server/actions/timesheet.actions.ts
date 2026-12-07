@@ -13,10 +13,10 @@ import {
 } from "@/lib/accounting/sync-copy";
 import { activityIdForTimeType } from "@/lib/accounting/timesheet";
 import { canEnqueueTimesheetSync, isTimesheetEditableByEmployee } from "@/lib/time/approval";
-import { clocksOverlap, splitDayHours, type DayRules } from "@/lib/time/split-day";
+import { clocksOverlap, ordinaryProjectSplit, splitDayHours, type DayRules } from "@/lib/time/split-day";
 import { assignmentCoversDate } from "@/lib/time/resource-overlap";
 import { applyTimeBankFactor, assertTimeBankBalance, nextTimeBankBalance, pickTimeBankFactor } from "@/lib/time/timebank";
-import { filterProductsByAndQuery, groupIdsWithDescendants, hasProductSearch, tokenizeProductQuery, uniqueProductCategories } from "@/lib/time/product-search";
+import { filterProductsByAndQuery, groupIdsWithDescendants, hasProductSearch, isMachineProduct, tokenizeProductQuery, uniqueProductCategories } from "@/lib/time/product-search";
 import { overtimeAllowed, payCategoryLabel } from "@/lib/time/pay-category";
 import { drivingRoute } from "@/lib/time/driving-distance";
 import { buildKmRegistration, type CarKind } from "@/lib/time/km-product";
@@ -314,7 +314,7 @@ export async function getDayTimesheetContext(dateIso: string, projectId?: string
 
 export async function searchTimesheetProducts(
   query: string,
-  options?: { groupExternalId?: string | null; kind?: "PRODUCT" | "MACHINE" }
+  options?: { groupExternalId?: string | null; kind?: "PRODUCT" | "MACHINE" | "BOTH" }
 ) {
   const ctx = await getAuthContext();
   if (!ctx) return [];
@@ -374,11 +374,15 @@ export async function searchTimesheetProducts(
     orderBy: [{ number: "asc" }, { name: "asc" }],
     take: 80,
   });
-  const { isMachineProduct } = await import("@/lib/time/product-search");
   const filtered = products.filter((product) =>
     options?.kind === "MACHINE" ? isMachineProduct(product) : options?.kind === "PRODUCT" ? !isMachineProduct(product) : true
   );
-  return filterProductsByAndQuery(filtered, query).slice(0, 40);
+  return filterProductsByAndQuery(filtered, query)
+    .slice(0, 40)
+    .map((product) => ({
+      ...product,
+      kind: isMachineProduct(product) ? ("MACHINE" as const) : ("PRODUCT" as const),
+    }));
 }
 
 export async function searchGeonorgeAddresses(query: string) {
@@ -454,11 +458,13 @@ export async function syncTimesheetProjectsNow() {
 export async function routeTimesheetKm(input: {
   from: { lat: number; lon: number };
   to: { lat: number; lon: number };
+  via?: Array<{ lat: number; lon: number }>;
+  roundTrip?: boolean;
 }) {
   const ctx = await getAuthContext();
   if (!ctx) return { success: false as const, error: "Ikke autentisert" };
   try {
-    const route = await drivingRoute(input.from, input.to);
+    const route = await drivingRoute(input.from, input.to, input.via ?? [], Boolean(input.roundTrip));
     if (!route) return { success: false as const, error: "Fant ikke kjøreavstand" };
     return { success: true as const, data: { km: route.km, points: route.points } };
   } catch (error: unknown) {
@@ -834,6 +840,8 @@ export async function reviseApprovalDay(input: {
   salaryTypeId?: string | null;
   usage?: Array<{ id: string; quantity: number; fromAddress?: string; toAddress?: string }>;
   removeUsageIds?: string[];
+  /** Kun ordinære timer avtalt på prosjektet. Resten blir timer til gode, ikke overtid. */
+  creditOrdinarySurplus?: boolean;
 }) {
   try {
     const ctx = await requirePermission("canApproveTimesheet");
@@ -861,7 +869,7 @@ export async function reviseApprovalDay(input: {
       where: { userId_tenantId: { userId: first.userId, tenantId: ctx.tenantId } },
       select: { payCategory: true, overtimeEligible: true },
     });
-    const segments = splitDayHours({
+    const splitInput = {
       date: first.date,
       clockFrom,
       clockTo,
@@ -877,7 +885,10 @@ export async function reviseApprovalDay(input: {
         payCategory: membership?.payCategory,
         overtimeEligible: membership?.overtimeEligible,
       }),
-    });
+    };
+    const calculated = splitDayHours(splitInput);
+    const surplus = input.creditOrdinarySurplus ? ordinaryProjectSplit(calculated) : null;
+    const segments = surplus ? surplus.billed : calculated;
     for (const entry of entries) {
       const segment = segments.find((row) => row.timeType === entry.timeType);
       await prisma.timeEntry.update({
@@ -895,6 +906,40 @@ export async function reviseApprovalDay(input: {
           editedAt: new Date(),
         },
       });
+    }
+    if (surplus && surplus.creditHours > 0) {
+      const already = await prisma.timeBankLedger.findFirst({
+        where: { tenantId: ctx.tenantId, userId: first.userId, timeEntryId: first.id, kind: "EARN" },
+      });
+      if (!already) {
+        const last = await prisma.timeBankLedger.findFirst({
+          where: { tenantId: ctx.tenantId, userId: first.userId, status: "APPROVED" },
+          orderBy: { createdAt: "desc" },
+        });
+        const balance = nextTimeBankBalance(last?.balanceAfter ?? 0, "EARN", surplus.creditHours);
+        const limits = await prisma.tenant.findUnique({
+          where: { id: ctx.tenantId },
+          select: { timeBankMaxBalance: true, timeBankMinBalance: true },
+        });
+        const check = assertTimeBankBalance(balance, {
+          min: limits?.timeBankMinBalance,
+          max: limits?.timeBankMaxBalance,
+        });
+        if (check.ok) {
+          await prisma.timeBankLedger.create({
+            data: {
+              tenantId: ctx.tenantId,
+              userId: first.userId,
+              kind: "EARN",
+              status: "APPROVED",
+              hours: surplus.creditHours,
+              balanceAfter: balance,
+              timeEntryId: first.id,
+              reason: "Timer til gode. Kun ordinære timer er avtalt på prosjektet.",
+            },
+          });
+        }
+      }
     }
     if (input.removeUsageIds && input.removeUsageIds.length > 0) {
       await prisma.projectUsageLine.deleteMany({

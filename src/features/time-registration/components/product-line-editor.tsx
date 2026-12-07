@@ -15,6 +15,7 @@ export type ProductHit = {
   unit: string | null;
   priceExclVat: number | null;
   imageDocumentId: string | null;
+  kind?: "PRODUCT" | "MACHINE";
 };
 
 export type PendingProductLine = {
@@ -47,10 +48,11 @@ export function ProductLineEditor({
   const [hits, setHits] = useState<ProductHit[]>([]);
   const [qtyByProduct, setQtyByProduct] = useState<Record<string, string>>({});
   const [preview, setPreview] = useState<{ id: string; name: string; number: string | null } | null>(null);
+  const [bothKinds, setBothKinds] = useState(false);
 
   useEffect(() => {
     const handle = setTimeout(() => {
-      searchTimesheetProducts(query, { groupExternalId: groupId || null, kind }).then((rows) => {
+      searchTimesheetProducts(query, { groupExternalId: groupId || null, kind: bothKinds ? "BOTH" : kind }).then((rows) => {
         setHits(
           rows.map((row) => ({
             externalId: row.externalId,
@@ -59,12 +61,13 @@ export function ProductLineEditor({
             unit: row.unit,
             priceExclVat: row.priceExclVat,
             imageDocumentId: row.imageDocumentId,
+            kind: row.kind,
           }))
         );
       });
     }, 200);
     return () => clearTimeout(handle);
-  }, [query, groupId, kind]);
+  }, [query, groupId, kind, bothKinds]);
 
   function add(product: ProductHit) {
     const quantity = Number((qtyByProduct[product.externalId] ?? "1").replace(",", "."));
@@ -72,7 +75,7 @@ export function ProductLineEditor({
     onChange([
       ...lines,
       {
-        kind,
+        kind: product.kind ?? kind,
         productExternalId: product.externalId,
         quantity,
         name: product.name,
@@ -96,20 +99,41 @@ export function ProductLineEditor({
             size="sm"
             variant={kind === value ? "default" : "outline"}
             className={kind === value ? "" : "bg-transparent"}
-            onClick={() => setKind(value)}
+            onClick={() => {
+              setKind(value);
+              setBothKinds(false);
+            }}
           >
             {value === "MACHINE" ? <Wrench className="mr-1 h-4 w-4" /> : <Package className="mr-1 h-4 w-4" />}
             {t(`kind.${value}`)}
           </Button>
         ))}
       </div>
-      {groups.length > 0 && (
-        <>
+      <div className="flex gap-2">
         <Input
           value={groupQuery}
           onChange={(e) => setGroupQuery(e.target.value)}
           placeholder={t("groupSearch")}
         />
+        <Button
+          type="button"
+          variant="outline"
+          className="bg-transparent"
+          onClick={() => {
+            const needle = groupQuery.trim().toLowerCase();
+            const match = needle
+              ? groups.find((group) => group.name.toLowerCase().includes(needle))
+              : null;
+            if (match) setGroupId(match.externalId);
+            setQuery(groupQuery.trim());
+            setBothKinds(true);
+          }}
+        >
+          {t("groupSearchButton")}
+        </Button>
+      </div>
+      {groups.length > 0 && (
+        <>
         <select
           className="h-10 w-full rounded-md border bg-transparent px-3 text-sm"
           value={groupId}
@@ -151,12 +175,14 @@ export function ProductLineEditor({
               id={product.externalId}
               name={product.name}
               number={product.number}
-              hasImage={Boolean(product.imageDocumentId)}
               size="lg"
               onOpen={setPreview}
             />
             <div className="min-w-0 flex-1 text-sm">
-              <p className="truncate font-medium">{product.name}</p>
+              <p className="truncate font-medium">
+                {product.name}
+                {bothKinds && product.kind ? ` · ${t(`kind.${product.kind}`)}` : ""}
+              </p>
               <p className="text-xs text-muted-foreground">
                 {[product.number, product.unit, product.priceExclVat != null ? `${product.priceExclVat} kr` : null]
                   .filter(Boolean)
@@ -189,7 +215,6 @@ export function ProductLineEditor({
             id={line.productExternalId}
             name={line.name}
             number={line.number}
-            hasImage={Boolean(line.imageDocumentId)}
             size="sm"
             onOpen={setPreview}
           />
@@ -232,21 +257,19 @@ function ProductIcon({
   id,
   name,
   number,
-  hasImage,
   size,
   onOpen,
 }: {
   id: string;
   name: string;
   number: string | null;
-  hasImage: boolean;
   size: "sm" | "lg";
   onOpen: (product: { id: string; name: string; number: string | null }) => void;
 }) {
   const t = useTranslations("timesheet");
   const [failed, setFailed] = useState(false);
   const box = size === "lg" ? "h-20 w-20" : "h-10 w-10";
-  if (!hasImage || failed) return <Package className={`${box} shrink-0 text-muted-foreground`} />;
+  if (failed) return <Package className={`${box} shrink-0 text-muted-foreground`} />;
   return (
     <button
       type="button"
