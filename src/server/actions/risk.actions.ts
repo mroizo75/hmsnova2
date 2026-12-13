@@ -25,6 +25,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 
 function formatActionError(error: unknown, fallback: string): string {
@@ -649,6 +650,8 @@ export async function addRiskAssessmentItem(input: z.input<typeof addRiskAssessm
     const existingControls = (validatedInput.eksisterendeKontroller ?? "").trim() || null;
 
     const normalizedMeasures = normalizeAiMeasures(validatedInput.suggestedMeasures);
+    const underWork = Boolean(validatedInput.aiSuggestedTitle) || normalizedMeasures.length > 0;
+    const followUp = underWork ? riskUnderWork() : null;
 
     const risk = await prisma.$transaction(async (tx) => {
       const createdRisk = await tx.risk.create({
@@ -663,11 +666,15 @@ export async function addRiskAssessmentItem(input: z.input<typeof addRiskAssessm
           consequence,
           score,
           ownerId: validatedInput.ownerId,
-          status: "OPEN",
+          status: followUp?.status ?? "OPEN",
           category: validatedInput.category,
-          assessmentDate: validatedInput.assessmentDate ? new Date(validatedInput.assessmentDate) : null,
-          nextReviewDate: validatedInput.nextReviewDate ? new Date(validatedInput.nextReviewDate) : null,
-          controlFrequency: validatedInput.nextReviewDate ? "ANNUAL" : undefined,
+          assessmentDate: validatedInput.assessmentDate
+            ? new Date(validatedInput.assessmentDate)
+            : followUp?.assessmentDate ?? null,
+          nextReviewDate: validatedInput.nextReviewDate
+            ? new Date(validatedInput.nextReviewDate)
+            : followUp?.nextReviewDate ?? null,
+          controlFrequency: followUp || validatedInput.nextReviewDate ? "ANNUAL" : undefined,
         },
       });
 
@@ -967,6 +974,7 @@ export async function applyAiRiskSuggestions(input: {
 
         const severity = mapAiSeverityToValues(suggestion.severity);
         const suggestedMeasures = normalizeAiMeasures(suggestion.suggestedMeasures);
+        const followUp = riskUnderWork();
         const createdRisk = await tx.risk.create({
           data: {
             tenantId,
@@ -985,6 +993,10 @@ export async function applyAiRiskSuggestions(input: {
               suggestion.existingControls?.trim() ||
               "Vurder tiltak via SJA, vernerunde og opplæringsplan.",
             riskStatement: suggestion.riskStatement?.trim() || title,
+            status: followUp.status,
+            assessmentDate: followUp.assessmentDate,
+            nextReviewDate: followUp.nextReviewDate,
+            controlFrequency: followUp.controlFrequency,
           },
         });
 

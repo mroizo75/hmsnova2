@@ -9,6 +9,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 import { ensureCurrentRiskAssessment } from "@/server/actions/risk-source.actions";
 
@@ -73,6 +74,8 @@ export async function POST(request: NextRequest) {
     const assessment = chemicalId
       ? await ensureCurrentRiskAssessment(tenantId, user.id)
       : null;
+    const hasMeasures = Array.isArray(suggestedControls) && suggestedControls.length > 0;
+    const followUp = hasMeasures ? riskUnderWork() : null;
 
     // Opprett risiko
     const risk = await prisma.risk.create({
@@ -86,8 +89,10 @@ export async function POST(request: NextRequest) {
         consequence,
         score,
         ownerId: user.id,
-        status: "OPEN",
-        assessmentDate: chemicalId ? new Date() : undefined,
+        status: followUp?.status ?? "OPEN",
+        assessmentDate: followUp?.assessmentDate ?? (chemicalId ? new Date() : undefined),
+        nextReviewDate: followUp?.nextReviewDate,
+        controlFrequency: followUp?.controlFrequency,
       },
     });
 

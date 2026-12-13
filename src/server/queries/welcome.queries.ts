@@ -10,7 +10,7 @@ export async function fetchWelcomeData() {
 
   const tenant = await prisma.tenant.findUnique({
     where: { id: session.user.tenantId },
-    select: { name: true, startpakkeCompleted: true },
+    select: { name: true, startpakkeCompleted: true, industry: true },
   });
 
   if (!tenant) return null;
@@ -18,6 +18,7 @@ export async function fetchWelcomeData() {
   return JSON.parse(JSON.stringify({
     tenantId: session.user.tenantId,
     tenantName: tenant.name ?? "Din bedrift",
+    industry: tenant.industry,
     startpakkeCompleted: tenant.startpakkeCompleted,
   }));
 }

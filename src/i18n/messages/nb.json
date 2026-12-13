@@ -815,7 +815,7 @@
   "riskForm": {
     "status": {
       "OPEN": "Identifisert",
-      "MITIGATING": "Tiltak iverksatt",
+      "MITIGATING": "Under arbeid",
       "ACCEPTED": "Akseptert",
       "CLOSED": "Lukket"
     },

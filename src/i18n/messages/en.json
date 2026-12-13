@@ -815,7 +815,7 @@
   "riskForm": {
     "status": {
       "OPEN": "Identified",
-      "MITIGATING": "Mitigation in progress",
+      "MITIGATING": "In progress",
       "ACCEPTED": "Accepted",
       "CLOSED": "Closed"
     },

@@ -25,12 +25,12 @@ import { createTenant } from "@/server/actions/tenant.actions";
 import { useToast } from "@/hooks/use-toast";
 import {
   PRICING_PLANS,
-  SUPPORTED_INDUSTRIES,
   calculatePricingTier,
   getPricingPlan,
   ONBOARDING_STEPS,
   COMPETITIVE_ADVANTAGES,
 } from "@/lib/pricing";
+import { assignableIndustryOptions } from "@/lib/industry-packages";
 import {
   Building2,
   Users,
@@ -307,7 +307,7 @@ export function TenantOnboardingForm({ salesRep }: TenantOnboardingFormProps) {
                     <SelectValue placeholder="Velg bransje" />
                   </SelectTrigger>
                   <SelectContent>
-                    {SUPPORTED_INDUSTRIES.map((industry) => (
+                    {assignableIndustryOptions().map((industry) => (
                       <SelectItem key={industry.value} value={industry.value}>
                         <div className="flex items-center justify-between w-full">
                           <span>{industry.label}</span>

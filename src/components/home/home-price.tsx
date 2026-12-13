@@ -38,7 +38,7 @@ export function HomePrice({ featureCount }: { featureCount: number }) {
           <span>
             <span className="block text-sm font-semibold">Legg til AI-assistent</span>
             <span className="block text-xs text-white/60">
-              +{AI_ADDON_NET_MONTHLY_NOK} kr/mnd · risikovurdering, tiltak og tekster
+              +{AI_ADDON_NET_MONTHLY_NOK} kr/mnd · utkast til risikovurdering, SJA og avvik
               {aiOn ? " · på" : " · av"}
             </span>
           </span>

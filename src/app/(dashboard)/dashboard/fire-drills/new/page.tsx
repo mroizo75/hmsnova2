@@ -17,7 +17,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { ArrowLeft, Building2, FileText, Flame, Save, Sparkles } from "lucide-react";
+import { ArrowLeft, FileText, Save, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { FIRE_DRILL_TYPE_LABELS } from "@/features/fire-drills/schemas/fire-drill.schema";
 import type { FireDrillType } from "@/features/fire-drills/schemas/fire-drill.schema";
@@ -194,37 +194,40 @@ export default function NewFireDrillPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/dashboard/fire-drills">
-            <ArrowLeft className="mr-1 h-4 w-4" />
-            Tilbake
-          </Link>
-        </Button>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-red-100">
-          <Flame className="h-5 w-5 text-red-600" />
+    <div className="space-y-6">
+      <div className="page-header">
+        <div className="flex min-w-0 items-center gap-4">
+          <Button variant="ghost" size="icon" asChild>
+            <Link href="/dashboard/fire-drills" aria-label="Tilbake til brannøvelser">
+              <ArrowLeft className="h-4 w-4" />
+            </Link>
+          </Button>
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Planlegg brannøvelse</h1>
+            <p className="text-muted-foreground">
+              Forskrift om brannforebygging § 12 — systematisk sikkerhetsarbeid
+            </p>
+          </div>
         </div>
-        <div>
-          <h1 className="text-2xl font-bold">Planlegg brannøvelse</h1>
-          <p className="text-sm text-muted-foreground">
-            Forskrift om brannforebygging § 12 — systematisk sikkerhetsarbeid
-          </p>
+        <div className="page-header-actions">
+          <Button
+            type="button"
+            variant="outline"
+            className="bg-transparent"
+            onClick={() => void fillWithAi()}
+            disabled={aiLoading}
+          >
+            <Sparkles className="mr-2 h-4 w-4" />
+            {aiLoading ? "Skriver utkast…" : "Fyll inn med AI"}
+          </Button>
         </div>
-        <Button type="button" variant="outline" className="ml-auto bg-transparent" onClick={() => void fillWithAi()} disabled={aiLoading}>
-          <Sparkles className="mr-2 h-4 w-4" />
-          {aiLoading ? "Skriver utkast…" : "Fyll inn med AI"}
-        </Button>
       </div>
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Grunnleggende info */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Øvelsesdetaljer</CardTitle>
+            <CardTitle>Øvelsesdetaljer</CardTitle>
             <CardDescription>Grunnleggende informasjon om øvelsen</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -241,7 +244,7 @@ export default function NewFireDrillPage() {
               />
             </div>
 
-            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="drillType">
                   Type øvelse <span className="text-destructive">*</span>
@@ -290,9 +293,7 @@ export default function NewFireDrillPage() {
                   required
                 />
               </div>
-            </div>
 
-            <div className="grid gap-4 sm:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="responsibleId">
                   Øvingsleder <span className="text-destructive">*</span>
@@ -409,7 +410,7 @@ export default function NewFireDrillPage() {
         {/* Mål og scenario — § 12 */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Mål og scenario</CardTitle>
+            <CardTitle>Mål og scenario</CardTitle>
             <CardDescription>
               § 12b/c/d: Definer hva som skal øves og hvorfor — brukes til evaluering
             </CardDescription>
@@ -432,7 +433,7 @@ export default function NewFireDrillPage() {
               </p>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-2">
+            <div className="grid gap-4 md:grid-cols-2">
               <div className="space-y-2">
                 <Label htmlFor="scenario">Scenario-beskrivelse</Label>
                 <Textarea
@@ -464,10 +465,7 @@ export default function NewFireDrillPage() {
         {/* Delte lokaler — § 4 tredje ledd */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              Deler lokaler med andre virksomheter
-            </CardTitle>
+            <CardTitle>Deler lokaler med andre virksomheter</CardTitle>
             <CardDescription>
               § 4 tredje ledd: Eieren av byggverket skal sikre at all bruk samordnes. Dokumenter
               koordineringen hvis virksomheten deler bygg med andre.
@@ -496,7 +494,7 @@ export default function NewFireDrillPage() {
                   Delt bygg krever samordning — dokumenter dette her (§ 4)
                 </p>
 
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid gap-4 md:grid-cols-2">
                   <div className="space-y-2">
                     <Label htmlFor="buildingOwnerName">
                       Byggeier / samordningsansvarlig
@@ -579,7 +577,7 @@ export default function NewFireDrillPage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-3">
+        <div className="flex justify-end gap-4">
           <Button type="button" variant="outline" asChild>
             <Link href="/dashboard/fire-drills">Avbryt</Link>
           </Button>

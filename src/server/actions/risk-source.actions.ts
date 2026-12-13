@@ -10,6 +10,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 import { chemicalRiskProfile, clampMatrix, clipText } from "@/features/risks/lib/source-risk";
 import { getActionContext } from "./action-context";
@@ -165,6 +166,7 @@ export async function addSourceToRiskAssessment(input: {
 
     const assessment = await ensureCurrentRiskAssessment(tenantId, user.id);
     const dueAt = riskAssessmentMeasureDueAt();
+    const followUp = draft.measure ? riskUnderWork() : null;
     const risk = await prisma.$transaction(async (tx) => {
       const created = await tx.risk.create({
         data: {
@@ -180,8 +182,10 @@ export async function addSourceToRiskAssessment(input: {
           score: draft.likelihood * draft.consequence,
           ownerId: draft.ownerId,
           category: draft.category,
-          status: "OPEN",
-          assessmentDate: new Date(),
+          status: followUp?.status ?? "OPEN",
+          assessmentDate: followUp?.assessmentDate ?? new Date(),
+          nextReviewDate: followUp?.nextReviewDate,
+          controlFrequency: followUp?.controlFrequency,
           kpiId: draft.kpiId,
           environmentalAspectId: draft.aspectId,
           createdBy: user.id,

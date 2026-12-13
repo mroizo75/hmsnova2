@@ -113,6 +113,20 @@ export function riskAssessmentMeasureDueAt(now = new Date()): Date {
 }
 
 /**
+ * Risiko med tiltak, eller en risiko opprettet med AI, er under arbeid.
+ * Neste revisjon er ett år fram (IK-HMS § 5 nr. 6), så datoen ikke må fylles inn for hånd.
+ */
+export function riskUnderWork(now = new Date()) {
+  const assessmentDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+  return {
+    status: "MITIGATING" as const,
+    assessmentDate,
+    nextReviewDate: riskAssessmentMeasureDueAt(now),
+    controlFrequency: RISK_ASSESSMENT_MEASURE_FREQUENCY,
+  };
+}
+
+/**
  * Flytter en frist ett eller to år frem i UTC, slik at datoen ikke skifter med tidssone.
  * Er fristen fortsatt passert etterpå, settes den samme antall år fra i dag.
  * IK-HMS § 5 nr. 6: tiltaket er fortsatt åpent og skal følges opp.
@@ -149,7 +163,7 @@ export function isMeasureOverdue(dueAt: Date, status: ActionStatus): boolean {
 export function getMeasureStatusLabel(status: ActionStatus): string {
   const labels: Record<ActionStatus, string> = {
     PENDING: "Ikke startet",
-    IN_PROGRESS: "Pågår",
+    IN_PROGRESS: "Under arbeid",
     DONE: "Fullført",
     OVERDUE: "Forfalt",
   };

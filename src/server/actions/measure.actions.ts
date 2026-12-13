@@ -11,6 +11,7 @@ import {
   postponeMeasureDueAt,
   resolveMeasureFollowUp,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
   updateMeasureSchema,
 } from "@/features/measures/schemas/measure.schema";
 import { resolveIncidentStage } from "@/lib/incident-stage";
@@ -192,9 +193,19 @@ export async function createMeasure(input: any) {
     
     // Oppdater risikostatus hvis tiltaket er knyttet til en risiko
     if (validated.riskId) {
+      const linkedRisk = await prisma.risk.findFirst({
+        where: { id: validated.riskId, tenantId },
+        select: { status: true, nextReviewDate: true, assessmentDate: true },
+      });
+      const followUp = riskUnderWork();
       await prisma.risk.update({
         where: { id: validated.riskId },
-        data: { status: "MITIGATING" },
+        data: {
+          status: linkedRisk?.status === "CLOSED" ? "CLOSED" : followUp.status,
+          controlFrequency: followUp.controlFrequency,
+          ...(linkedRisk?.nextReviewDate ? {} : { nextReviewDate: followUp.nextReviewDate }),
+          ...(linkedRisk?.assessmentDate ? {} : { assessmentDate: followUp.assessmentDate }),
+        },
       });
     }
 

@@ -17,7 +17,7 @@ import { updateTenant } from "@/server/actions/tenant.actions";
 import { useToast } from "@/hooks/use-toast";
 import { Loader2 } from "lucide-react";
 import {
-  SUPPORTED_INDUSTRIES,
+  assignableIndustryOptions,
   getIndustryLabel,
   normalizeIndustryValue,
 } from "@/lib/industry-packages";
@@ -217,7 +217,7 @@ export function EditTenantForm({ tenant }: EditTenantFormProps) {
               <SelectValue placeholder="Velg bransje" />
             </SelectTrigger>
             <SelectContent>
-              {SUPPORTED_INDUSTRIES.map((industry) => (
+              {assignableIndustryOptions().map((industry) => (
                 <SelectItem key={industry.value} value={industry.value}>
                   {industry.label}
                 </SelectItem>

@@ -31,14 +31,14 @@ const CATEGORY_LABELS: Record<string, string> = {
 
 const RISK_STATUS_LABELS: Record<string, string> = {
   OPEN: "Åpen",
-  MITIGATING: "Under tiltak",
+  MITIGATING: "Under arbeid",
   ACCEPTED: "Akseptert",
   CLOSED: "Lukket",
 };
 
 const MEASURE_STATUS_LABELS: Record<string, string> = {
   PENDING: "Ikke startet",
-  IN_PROGRESS: "Pågår",
+  IN_PROGRESS: "Under arbeid",
   DONE: "Utført",
   OVERDUE: "Forfalt",
 };

@@ -1,3 +1,5 @@
+import { FRIMURERLOGE_MENU } from "@/lib/frimurerloge-package";
+
 /**
  * Grunnleggende HMS-moduler som ALLTID vises i enkel meny, uansett bransje.
  * Dette er minimumssettet som dekker AML § 3-1 og IK-HMS § 5.
@@ -271,6 +273,13 @@ export const BRANSJE_MODULES: Record<
       "/dashboard/hr",
       "/dashboard/fravaer",
     ],
+  },
+
+  // Kun superadmin kan sette bransjen. Skjules i offentlig registrering.
+  frimurerloge: {
+    label: "Frimurerloge",
+    description: "Loge og ordenshus, med embetsverk, husdrift, kjøkken og renhold",
+    modules: [...FRIMURERLOGE_MENU],
   },
 
   // ── Annet ─────────────────────────────────────────────────────────────

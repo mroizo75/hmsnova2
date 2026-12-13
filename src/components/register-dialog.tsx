@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   Dialog,
@@ -27,6 +27,7 @@ import { Mail, Phone, User, MapPin, Building2, CheckCircle2, Loader2, Code } fro
 import { submitRegistrationRequest } from "@/server/actions/registration.actions";
 import { validateOrgNumber } from "@/server/actions/brreg.actions";
 import { AGRICULTURE_FARM_TYPES, SUPPORTED_INDUSTRIES } from "@/lib/industry-packages";
+import { AiAddonChoice } from "@/features/registration/components/ai-addon-choice";
 import { ContractAcceptanceFields } from "@/features/registration/components/contract-acceptance-fields";
 
 interface RegisterDialogProps {
@@ -54,6 +55,11 @@ export function RegisterDialog({ trigger, children, onOpenChange, aiAddon = fals
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedAngrerrett, setAcceptedAngrerrett] = useState(false);
   const [acceptedBinding, setAcceptedBinding] = useState(false);
+  const [wantsAi, setWantsAi] = useState(aiAddon);
+
+  useEffect(() => {
+    if (open) setWantsAi(aiAddon);
+  }, [open, aiAddon]);
   const [formData, setFormData] = useState({
     companyName: "",
     orgNumber: "",
@@ -161,13 +167,11 @@ export function RegisterDialog({ trigger, children, onOpenChange, aiAddon = fals
           <DialogTitle className="text-lg sm:text-xl md:text-2xl">Registrer bedrift</DialogTitle>
           <DialogDescription id="register-description" className="text-xs sm:text-sm">
             Fyll ut skjemaet og opprett konto. 14 dagers angrefrist, deretter 12 måneders binding.
-            {aiAddon ? " AI-assistenten slås på med en gang og koster 49 kr/mnd eks. mva i tillegg." : ""}
           </DialogDescription>
         </DialogHeader>
         
         <ScrollArea className="max-h-[calc(90vh-140px)] px-3 sm:px-4 md:px-6 pb-3 sm:pb-4 md:pb-6">
           <form onSubmit={handleSubmit} className="space-y-3 sm:space-y-4 md:space-y-5">
-            {aiAddon ? <input type="hidden" name="aiAddon" value="true" /> : null}
             {/* Organisasjonsnummer - FØRST for Brreg-validering */}
             <div className="space-y-2">
               <Label htmlFor="orgNumber" className="text-xs sm:text-sm font-medium">
@@ -475,6 +479,10 @@ export function RegisterDialog({ trigger, children, onOpenChange, aiAddon = fals
               </div>
             )}
 
+            <div className="mx-1">
+              <AiAddonChoice checked={wantsAi} onCheckedChange={setWantsAi} />
+            </div>
+
             {/* Avtaleaksept */}
             <div className="mx-1">
               <ContractAcceptanceFields
@@ -522,7 +530,7 @@ export function RegisterDialog({ trigger, children, onOpenChange, aiAddon = fals
                 ) : !acceptedTerms || !acceptedAngrerrett || !acceptedBinding ? (
                   "Godta avtalene for å fortsette"
                 ) : (
-                  "Registrer bedrift"
+                  wantsAi ? "Registrer bedrift med AI" : "Registrer bedrift"
                 )}
               </Button>
             </div>

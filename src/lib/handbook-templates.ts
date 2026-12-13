@@ -10,6 +10,8 @@
  * {{verneombud}}, {{brannvernleder}}, {{adresse}}, {{bransje}}
  */
 
+import { lodgeHandbookSection } from "@/lib/frimurerloge-handbook";
+
 export type HandbookTemplateSectionContent = {
   sectionKey: string;
   content: string;
@@ -872,7 +874,7 @@ export function buildIndustryTemplate(
     UNIVERSAL_CONTENT,
   ).map(([key, content]) => ({
     sectionKey: key,
-    content: overrides[key] ?? content,
+    content: minimumHandbookSectionHtml(key, industryKey) ?? overrides[key] ?? content,
   }));
 
   return {
@@ -930,6 +932,8 @@ export function minimumHandbookSectionHtml(
   sectionKey: string,
   industryKey?: string | null,
 ): string | null {
+  const lodge = lodgeHandbookSection(sectionKey, industryKey);
+  if (lodge) return lodge.content;
   const override = industryKey ? INDUSTRY_OVERRIDES[industryKey]?.[sectionKey] : undefined;
   return override ?? UNIVERSAL_CONTENT[sectionKey] ?? null;
 }
@@ -982,6 +986,7 @@ export function getAvailableTemplates(): Array<{
     { key: "manufacturing", label: "Industri og produksjon" },
     { key: "retail", label: "Handel og service" },
     { key: "education", label: "Utdanning" },
+    { key: "frimurerloge", label: "Frimurerloge" },
     { key: "other", label: "Generell mal" },
   ];
 

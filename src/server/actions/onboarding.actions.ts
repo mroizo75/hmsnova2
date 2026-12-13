@@ -13,6 +13,7 @@ import { createOnboardingInvoice } from "@/server/actions/invoice.actions";
 import { standardSoftwareSubscription } from "@/lib/subscription";
 import { provisionIndustryPackage } from "@/server/actions/industry-provision.actions";
 import { BASE_SIMPLE_MODULES, BRANSJE_MODULES, menuHrefsForSetup } from "@/lib/bransje-modules";
+import { isAdminOnlyIndustry, normalizeIndustryValue } from "@/lib/industry-packages";
 import { DASHBOARD_NAV_CONFIG } from "@/lib/dashboard-nav-config";
 import { serializeWorkshopTypes } from "@/lib/automotive-workshop-types";
 import { menuPathsToWidgetIds } from "@/lib/menu-widget-sync";
@@ -83,11 +84,24 @@ export async function completeStartpakkeSetup(
   input: z.infer<typeof completeStartpakkeSchema>
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { tenantId, bransje, subIndustry } = completeStartpakkeSchema.parse(input);
+    const parsed = completeStartpakkeSchema.parse(input);
+    const tenantId = parsed.tenantId;
+    let bransje = parsed.bransje;
+    const subIndustry = parsed.subIndustry;
 
     const session = await getServerSession(authOptions);
     if (!session?.user?.id || session.user.tenantId !== tenantId) {
       return { success: false, error: "Ikke autorisert" };
+    }
+
+    const currentTenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { industry: true },
+    });
+    if (isAdminOnlyIndustry(currentTenant?.industry)) {
+      bransje = normalizeIndustryValue(currentTenant?.industry);
+    } else if (isAdminOnlyIndustry(bransje)) {
+      return { success: false, error: "Denne bransjen kan bare settes av superadmin" };
     }
 
     const permissions = getPermissions(session.user.role as Role, session.user.extraRoles);

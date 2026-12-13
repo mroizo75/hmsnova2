@@ -27,7 +27,7 @@ import Link from "next/link";
 
 const statusLabels: Record<string, string> = {
   OPEN: "Identifisert",
-  MITIGATING: "Tiltak iverksatt",
+  MITIGATING: "Under arbeid",
   ACCEPTED: "Akseptert",
   CLOSED: "Lukket",
 };

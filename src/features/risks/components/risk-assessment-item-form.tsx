@@ -37,6 +37,16 @@ const WORKPLACE_CATEGORY_OPTIONS: Array<{ value: RiskCategory; label: string }> 
   { value: "ENVIRONMENTAL", label: "Miljø" },
 ];
 
+function localDateInput(date: Date): string {
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${date.getFullYear()}-${month}-${day}`;
+}
+
+function addOneYear(date: Date): Date {
+  return new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
+}
+
 const AI_RISK_TYPE_OPTIONS = [
   "Arbeid i høyden",
   "Maskiner og utstyr",
@@ -75,14 +85,8 @@ export function RiskAssessmentItemForm({
   const [title, setTitle] = useState("");
   const [level, setLevel] = useState<"LOW" | "MEDIUM" | "HIGH" | "CRITICAL">("LOW");
   const [category, setCategory] = useState<RiskCategory>("PSYCHOSOCIAL");
-  const [assessmentDate, setAssessmentDate] = useState(() =>
-    new Date().toISOString().slice(0, 10)
-  );
-  const [nextReviewDate, setNextReviewDate] = useState(() => {
-    const d = new Date();
-    d.setFullYear(d.getFullYear() + 1);
-    return d.toISOString().slice(0, 10);
-  });
+  const [assessmentDate, setAssessmentDate] = useState(() => localDateInput(new Date()));
+  const [nextReviewDate, setNextReviewDate] = useState(() => localDateInput(addOneYear(new Date())));
   const [beskrivelse, setBeskrivelse] = useState("");
   const [konsekvens, setKonsekvens] = useState("");
   const [eksisterendeKontroller, setEksisterendeKontroller] = useState("");
@@ -272,6 +276,7 @@ export function RiskAssessmentItemForm({
                 onChange={(e) => setNextReviewDate(e.target.value)}
                 disabled={loading}
               />
+              <p className="text-xs text-muted-foreground">Ett år fram. Status blir under arbeid når punktet lages med AI eller tiltak.</p>
             </div>
           </div>
           <div className="space-y-2">

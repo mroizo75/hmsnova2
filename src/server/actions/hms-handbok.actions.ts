@@ -18,6 +18,11 @@ import {
   minimumHandbookSectionHtml,
   replaceTemplateVariables,
 } from "@/lib/handbook-templates";
+import {
+  isFrimurerlogeIndustry,
+  isReplaceableLodgeDraft,
+  lodgeHandbookSection,
+} from "@/lib/frimurerloge-handbook";
 import { BRANSJE_MODULES } from "@/lib/bransje-modules";
 import { canonicalHandbookCategory, type HandbookPart } from "@/lib/handbook-parts";
 import {
@@ -448,42 +453,47 @@ async function ensureMissingDefaultSections(versionId: string, tenantId: string)
   const variables = handbookSeedVariables(tenant);
   const industry = tenant?.industry ?? null;
 
+  const seeded = (section: {
+    sectionKey: string;
+    title: string;
+    content: string;
+    legalRef: string;
+    moduleLink: string | null;
+  }) => {
+    const lodge = lodgeHandbookSection(section.sectionKey, industry);
+    const html = lodge?.content ?? minimumHandbookSectionHtml(section.sectionKey, industry) ?? section.content;
+    return {
+      title: lodge?.title ?? section.title,
+      content: replaceTemplateVariables(html, variables),
+      legalRef: lodge?.legalRef ?? section.legalRef,
+      moduleLink: lodge && lodge.moduleLink !== undefined ? lodge.moduleLink : section.moduleLink,
+    };
+  };
+
   const missing = [
     ...DEFAULT_KS_SECTIONS.map((s) => ({
       versionId,
       sectionKey: s.sectionKey,
       sectionNumber: s.sectionNumber,
-      title: s.title,
-      content: replaceTemplateVariables(s.content, variables),
-      legalRef: s.legalRef,
       category: "KS",
       sortOrder: s.sortOrder,
-      moduleLink: s.moduleLink,
+      ...seeded(s),
     })),
     ...DEFAULT_SECTIONS.map((s) => ({
       versionId,
       sectionKey: s.sectionKey,
       sectionNumber: s.sectionNumber,
-      title: s.title,
-      content: replaceTemplateVariables(
-        minimumHandbookSectionHtml(s.sectionKey, industry) ?? s.content,
-        variables,
-      ),
-      legalRef: s.legalRef,
       category: canonicalHandbookCategory(s.sectionKey) ?? "HMS",
       sortOrder: s.sortOrder,
-      moduleLink: s.moduleLink,
+      ...seeded(s),
     })),
     ...DEFAULT_HR_SECTIONS.map((s) => ({
       versionId,
       sectionKey: s.sectionKey,
       sectionNumber: s.sectionNumber,
-      title: s.title,
-      content: replaceTemplateVariables(s.content, variables),
-      legalRef: s.legalRef,
       category: "HR",
       sortOrder: s.sortOrder,
-      moduleLink: s.moduleLink,
+      ...seeded(s),
     })),
   ].filter((s) => !keys.has(s.sectionKey));
 
@@ -515,15 +525,6 @@ async function syncHandbookPartCategories(versionId: string) {
 
 /** Erstatter urørt plassholdertekst med minstekrav. Egen tekst beholdes. */
 async function upgradeUntouchedHandbookStubs(versionId: string, tenantId: string) {
-  const sections = await prisma.handbookSection.findMany({
-    where: { versionId },
-    select: { id: true, sectionKey: true, content: true },
-  });
-  const stubs = sections.filter((section) =>
-    isUntouchedHandbookStub(section.sectionKey, section.content),
-  );
-  if (stubs.length === 0) return;
-
   const tenant = await prisma.tenant.findUnique({
     where: { id: tenantId },
     select: {
@@ -536,16 +537,39 @@ async function upgradeUntouchedHandbookStubs(versionId: string, tenantId: string
       contactPerson: true,
     },
   });
-  const variables = handbookSeedVariables(tenant);
   const industry = tenant?.industry ?? null;
+  const lodgeIndustry = isFrimurerlogeIndustry(industry);
+
+  const sections = await prisma.handbookSection.findMany({
+    where: { versionId },
+    select: { id: true, sectionKey: true, content: true },
+  });
+  const stubs = sections.filter(
+    (section) =>
+      isUntouchedHandbookStub(section.sectionKey, section.content) ||
+      (lodgeIndustry && isReplaceableLodgeDraft(section.content)),
+  );
+  if (stubs.length === 0) return;
+
+  const variables = handbookSeedVariables(tenant);
 
   await Promise.all(
     stubs.map((section) => {
-      const html = minimumHandbookSectionHtml(section.sectionKey, industry);
+      const lodge = lodgeHandbookSection(section.sectionKey, industry);
+      const html = lodge?.content ?? minimumHandbookSectionHtml(section.sectionKey, industry);
       if (!html) return Promise.resolve();
       return prisma.handbookSection.update({
         where: { id: section.id },
-        data: { content: replaceTemplateVariables(html, variables) },
+        data: {
+          content: replaceTemplateVariables(html, variables),
+          ...(lodge
+            ? {
+                title: lodge.title,
+                legalRef: lodge.legalRef,
+                ...(lodge.moduleLink !== undefined ? { moduleLink: lodge.moduleLink } : {}),
+              }
+            : {}),
+        },
       });
     }),
   );

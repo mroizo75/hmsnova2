@@ -3,6 +3,12 @@
 import { ZodError, z } from "zod";
 import { prisma } from "@/lib/db";
 import { getIndustryPackage } from "@/lib/industry-packages";
+import {
+  FRIMURERLOGE_DEPARTMENTS,
+  FRIMURERLOGE_INDUSTRY,
+  FRIMURERLOGE_ORG,
+  type FrimurerOrgNode,
+} from "@/lib/frimurerloge-package";
 import { matchesIndustryScope } from "@/lib/industry-scope";
 import {
   itemMatchesSelectedWorkshopTypes,
@@ -75,6 +81,10 @@ export async function provisionIndustryPackage(
         skipped: true,
         message: "Ingen bransjepakke definert for tenant",
       };
+    }
+
+    if (packageConfig.industry === FRIMURERLOGE_INDUSTRY) {
+      await seedFrimurerlogeStructure(tenantId);
     }
 
     const ownerCandidate = await prisma.userTenant.findFirst({
@@ -497,6 +507,53 @@ async function provisionRoutinesForTenant(
       });
     }
   }
+}
+
+/** IK-HMS § 5 nr. 5: felles organisering. Eksisterende avdelinger og orgkart beholdes. */
+async function seedFrimurerlogeStructure(tenantId: string): Promise<void> {
+  const existingDepartments = await prisma.department.findMany({
+    where: { tenantId },
+    select: { name: true },
+  });
+  const names = new Set(existingDepartments.map((department) => department.name));
+  for (const department of FRIMURERLOGE_DEPARTMENTS) {
+    if (names.has(department.name)) continue;
+    await prisma.department.create({
+      data: {
+        tenantId,
+        name: department.name,
+        code: department.code,
+        sortOrder: department.sortOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  const orgCount = await prisma.orgChartNode.count({ where: { tenantId } });
+  if (orgCount > 0) return;
+
+  async function createNode(node: FrimurerOrgNode, parentId: string | null, sortOrder: number) {
+    const created = await prisma.orgChartNode.create({
+      data: {
+        tenantId,
+        parentId,
+        title: node.title,
+        department: node.department,
+        kind: "PERSON",
+        sortOrder,
+      },
+      select: { id: true },
+    });
+    for (const [index, child] of (node.children ?? []).entries()) {
+      await createNode(child, created.id, index);
+    }
+  }
+
+  await createNode(FRIMURERLOGE_ORG, null, 0);
+  await prisma.tenant.update({
+    where: { id: tenantId },
+    data: { orgChartManual: true },
+  });
 }
 
 /**

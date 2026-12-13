@@ -8,6 +8,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 import { generateAIResponse } from "@/lib/ai";
 import { convertDocumentToPDF, extractTextFromPDF } from "@/lib/adobe-pdf";
@@ -249,6 +250,7 @@ export async function confirmRiskAssessmentImport(
 
     for (const row of validated.rows) {
       const riskText = fitRiskTitle(row.title, row.description);
+      const followUp = row.measures.length > 0 ? riskUnderWork(now) : null;
       const risk = await tx.risk.create({
         data: {
           tenantId: auth.tenantId,
@@ -269,7 +271,10 @@ export async function confirmRiskAssessmentImport(
               ? row.residualLikelihood * row.residualConsequence
               : null,
           ownerId: validated.ownerId,
-          assessmentDate: now,
+          status: followUp?.status ?? "OPEN",
+          assessmentDate: followUp?.assessmentDate ?? now,
+          nextReviewDate: followUp?.nextReviewDate,
+          controlFrequency: followUp?.controlFrequency,
           createdBy: auth.userId,
         },
       });

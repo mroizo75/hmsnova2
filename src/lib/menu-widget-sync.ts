@@ -49,6 +49,7 @@ const PATH_TO_WIDGET: Record<string, string> = {
   "/dashboard/personalarkiv": "personnel-archive",
   "/dashboard/hr": "hr",
   "/dashboard/projects": "projects",
+  "/dashboard/oppdrag": "assignments",
   "/dashboard/risk-register": "risk-register",
   "/dashboard/management-reviews": "management-reviews",
   "/dashboard/juridisk-register": "legal-register",

@@ -1,4 +1,5 @@
 import { automotivePackage } from "@/lib/automotive-package";
+import { frimurerlogePackage } from "@/lib/frimurerloge-package";
 import { buildLibraryIndustryPackages } from "@/lib/industry-risk-library";
 
 export interface SupportedIndustryOption {
@@ -126,6 +127,11 @@ export const SUPPORTED_INDUSTRIES: ReadonlyArray<SupportedIndustryOption> = [
   { value: "other", label: "Annet", templates: 8 },
 ];
 
+/** Vises ikke i offentlig registrering. Bare superadmin kan sette bransjen på en bedrift. */
+export const ADMIN_ONLY_INDUSTRIES: ReadonlyArray<SupportedIndustryOption> = [
+  { value: "frimurerloge", label: "Frimurerloge (DNFO)", templates: 18 },
+];
+
 const INDUSTRY_ALIASES: Readonly<Record<string, string>> = {
   bygg: "construction",
   "bygg og anlegg": "construction",
@@ -223,6 +229,11 @@ const INDUSTRY_ALIASES: Readonly<Record<string, string>> = {
   karosseri: "automotive",
   automester: "automotive",
   "bilverksted og kjøretøy": "automotive",
+  frimurerloge: "frimurerloge",
+  frimurer: "frimurerloge",
+  "frimurer loge": "frimurerloge",
+  dnfo: "frimurerloge",
+  "den norske frimurerorden": "frimurerloge",
 };
 
 export const AGRICULTURE_FARM_TYPES: ReadonlyArray<{ value: string; label: string }> = [
@@ -1584,6 +1595,7 @@ const CORE_INDUSTRY_PACKAGES: Readonly<Record<string, IndustryPackage>> = {
   marine: marinePackage,
   hospitality: hospitalityPackage,
   automotive: automotivePackage,
+  frimurerloge: frimurerlogePackage,
 };
 
 export const INDUSTRY_PACKAGES: Readonly<Record<string, IndustryPackage>> = {
@@ -1602,7 +1614,9 @@ export function getIndustryPackage(industry: string | null | undefined): Industr
 
 export function getIndustryLabel(industry: string): string {
   const normalizedIndustry = normalizeIndustryValue(industry);
-  const option = SUPPORTED_INDUSTRIES.find((item) => item.value === normalizedIndustry);
+  const option = [...SUPPORTED_INDUSTRIES, ...ADMIN_ONLY_INDUSTRIES].find(
+    (item) => item.value === normalizedIndustry,
+  );
   return option?.label ?? industry;
 }
 
@@ -1612,6 +1626,21 @@ export function isSupportedIndustry(industry: string | null | undefined): boolea
   }
   const normalizedIndustry = normalizeIndustryValue(industry);
   return SUPPORTED_INDUSTRIES.some((item) => item.value === normalizedIndustry);
+}
+
+export function isAdminOnlyIndustry(industry: string | null | undefined): boolean {
+  if (!industry) return false;
+  const normalizedIndustry = normalizeIndustryValue(industry);
+  return ADMIN_ONLY_INDUSTRIES.some((item) => item.value === normalizedIndustry);
+}
+
+/** Offentlige bransjer pluss bransjer bare superadmin kan tildele. */
+export function isAssignableIndustry(industry: string | null | undefined): boolean {
+  return isSupportedIndustry(industry) || isAdminOnlyIndustry(industry);
+}
+
+export function assignableIndustryOptions(): ReadonlyArray<SupportedIndustryOption> {
+  return [...SUPPORTED_INDUSTRIES, ...ADMIN_ONLY_INDUSTRIES];
 }
 
 export function normalizeIndustryValue(industry: string | null | undefined): string {

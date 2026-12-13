@@ -21,6 +21,7 @@ import { CheckCircle2, ArrowLeft, Building2, Mail, Phone, User, MapPin } from "l
 import { useRouter } from "next/navigation";
 import { getConsultantInvitePreview, submitRegistrationRequest } from "@/server/actions/registration.actions";
 import { AGRICULTURE_FARM_TYPES, SUPPORTED_INDUSTRIES } from "@/lib/industry-packages";
+import { AiAddonChoice } from "@/features/registration/components/ai-addon-choice";
 import { ContractAcceptanceFields } from "@/features/registration/components/contract-acceptance-fields";
 
 export default function RegistrerBedriftPage() {
@@ -32,6 +33,7 @@ export default function RegistrerBedriftPage() {
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedAngrerrett, setAcceptedAngrerrett] = useState(false);
   const [acceptedBinding, setAcceptedBinding] = useState(false);
+  const [wantsAi, setWantsAi] = useState(false);
   const consultantCode = useSearchParams().get("konsulent")?.trim() ?? "";
   const [consultantName, setConsultantName] = useState<string | null>(null);
   const [inviteInvalid, setInviteInvalid] = useState(false);
@@ -384,6 +386,8 @@ export default function RegistrerBedriftPage() {
                   />
                 </div>
 
+                <AiAddonChoice checked={wantsAi} onCheckedChange={setWantsAi} />
+
                 {/* Avtaledokumenter */}
                 <div className="space-y-4 border-t pt-6">
                   <ContractAcceptanceFields
@@ -411,7 +415,7 @@ export default function RegistrerBedriftPage() {
                     className="flex-1"
                     disabled={isSubmitting || !acceptedTerms || !acceptedAngrerrett || !acceptedBinding}
                   >
-                    {isSubmitting ? "Oppretter konto..." : "Opprett konto"}
+                    {isSubmitting ? "Oppretter konto..." : wantsAi ? "Opprett konto med AI" : "Opprett konto"}
                   </Button>
                   <Link href="/" className="flex-1">
                     <Button type="button" variant="outline" size="lg" className="w-full">

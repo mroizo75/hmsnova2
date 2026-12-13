@@ -13,7 +13,8 @@ import { ensureTenantHandbook } from "@/server/actions/hms-handbok.actions";
 import {
   getIndustryPackage,
   getIndustryLabel,
-  isSupportedIndustry,
+  isAdminOnlyIndustry,
+  isAssignableIndustry,
   normalizeIndustryValue,
 } from "@/lib/industry-packages";
 import { isMocDefaultIndustry } from "@/lib/moc-industry";
@@ -29,6 +30,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 
 // Valideringsskjemaer
@@ -47,7 +49,7 @@ const updateTenantSchema = z.object({
   industry: z
     .string()
     .optional()
-    .refine((value) => !value || isSupportedIndustry(value), "Ugyldig bransje"),
+    .refine((value) => !value || isAssignableIndustry(value), "Ugyldig bransje"),
   notes: z.string().optional(),
   hmsAnnualPlanEnabled: z.boolean().optional(),
   managementReviewFrequencyMonths: z
@@ -83,7 +85,7 @@ const createTenantSchema = z.object({
   industry: z
     .string()
     .optional()
-    .refine((value) => !value || isSupportedIndustry(value), "Ugyldig bransje"),
+    .refine((value) => !value || isAssignableIndustry(value), "Ugyldig bransje"),
   notes: z.string().optional(),
   pricingTier: z.enum(["MICRO", "SMALL", "MEDIUM", "LARGE"]),
   salesRep: z.string().optional(),
@@ -437,6 +439,7 @@ export async function generateAiRiskSuggestionsForTenant(tenantId: string) {
 
         const severityValues = mapAiSeverityToValues(suggestion.severity);
         const suggestedMeasures = normalizeAiMeasures(suggestion.suggestedMeasures);
+        const followUp = riskUnderWork();
         const createdRisk = await tx.risk.create({
           data: {
             tenantId,
@@ -453,6 +456,10 @@ export async function generateAiRiskSuggestionsForTenant(tenantId: string) {
               suggestion.existingControls?.trim() ||
               "Vurder tiltak via SJA, vernerunde og opplæringsplan.",
             riskStatement: suggestion.riskStatement?.trim() || suggestionTitle,
+            status: followUp.status,
+            assessmentDate: followUp.assessmentDate,
+            nextReviewDate: followUp.nextReviewDate,
+            controlFrequency: followUp.controlFrequency,
           },
         });
 
@@ -704,6 +711,7 @@ export async function applyAiRiskSuggestionsForTenant(input: {
 
         const severityValues = mapAiSeverityToValues(suggestion.severity);
         const suggestedMeasures = normalizeAiMeasures(suggestion.suggestedMeasures);
+        const followUp = riskUnderWork();
         const createdRisk = await tx.risk.create({
           data: {
             tenantId: validated.tenantId,
@@ -720,6 +728,10 @@ export async function applyAiRiskSuggestionsForTenant(input: {
               suggestion.existingControls?.trim() ||
               "Vurder tiltak via SJA, vernerunde og opplæringsplan.",
             riskStatement: suggestion.riskStatement?.trim() || suggestionTitle,
+            status: followUp.status,
+            assessmentDate: followUp.assessmentDate,
+            nextReviewDate: followUp.nextReviewDate,
+            controlFrequency: followUp.controlFrequency,
           },
         });
 
@@ -1590,6 +1602,13 @@ export async function toggleTenantStatus(tenantId: string, newStatus: "ACTIVE" |
  */
 export async function createTenant(input: z.infer<typeof createTenantSchema>) {
   try {
+    if (isAdminOnlyIndustry(input.industry)) {
+      const superAdmin = await requireSuperAdmin();
+      if (!superAdmin) {
+        return { success: false, error: "Denne bransjen kan bare opprettes av superadmin" };
+      }
+    }
+
     const validated = createTenantSchema.parse(input);
 
     // Generer slug fra navn

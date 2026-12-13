@@ -51,6 +51,7 @@ import {
   HeartHandshake,
   GitBranch,
   Wrench,
+  Briefcase,
 } from "lucide-react";
 import { BRANSJE_MODULES } from "@/lib/bransje-modules";
 import { menuPathsToWidgetIds } from "@/lib/menu-widget-sync";
@@ -728,6 +729,18 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     bgColor: "bg-cyan-50",
     borderColor: "border-cyan-200",
     permission: "incidents",
+  },
+  {
+    id: "assignments",
+    label: "Oppdrag",
+    description: "Hvem som er ute hos hvilken innleier, og om kompetanse og innføring er på plass",
+    icon: Briefcase,
+    href: "/dashboard/oppdrag",
+    category: "personal",
+    color: "text-blue-600",
+    bgColor: "bg-blue-50",
+    borderColor: "border-blue-200",
+    permission: "assignments",
   },
 
   // Spesial-widgeter (dashboard-spesifikke)

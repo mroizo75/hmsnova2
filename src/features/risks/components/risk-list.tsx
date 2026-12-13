@@ -30,7 +30,7 @@ interface RiskListProps {
 // ISO 45001/31000-aligned status for risikovurdering
 const statusLabels: Record<string, string> = {
   OPEN: "Identifisert",
-  MITIGATING: "Tiltak iverksatt",
+  MITIGATING: "Under arbeid",
   ACCEPTED: "Akseptert",
   CLOSED: "Lukket",
 };

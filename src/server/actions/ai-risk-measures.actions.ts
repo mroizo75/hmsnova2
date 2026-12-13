@@ -18,6 +18,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
+  riskUnderWork,
 } from "@/features/measures/schemas/measure.schema";
 
 function formatActionError(error: unknown, fallback: string): string {
@@ -167,7 +168,7 @@ export async function approveAiRiskMeasures(input: z.input<typeof approveSchema>
     const [risk, responsible] = await Promise.all([
       prisma.risk.findFirst({
         where: { id: validated.riskId, tenantId },
-        select: { id: true, status: true },
+        select: { id: true, status: true, nextReviewDate: true, assessmentDate: true },
       }),
       prisma.user.findFirst({
         where: { id: validated.responsibleId, tenants: { some: { tenantId } } },
@@ -201,10 +202,14 @@ export async function approveAiRiskMeasures(input: z.input<typeof approveSchema>
         rows.push(row);
       }
 
+      const followUp = riskUnderWork();
       await tx.risk.update({
         where: { id: risk.id },
         data: {
-          ...(risk.status === "OPEN" || risk.status === "ACCEPTED" ? { status: "MITIGATING" as const } : {}),
+          status: risk.status === "CLOSED" ? "CLOSED" : followUp.status,
+          controlFrequency: followUp.controlFrequency,
+          ...(risk.nextReviewDate ? {} : { nextReviewDate: followUp.nextReviewDate }),
+          ...(risk.assessmentDate ? {} : { assessmentDate: followUp.assessmentDate }),
           residualLikelihood: validated.residualLikelihood,
           residualConsequence: validated.residualConsequence,
           residualScore: validated.residualLikelihood * validated.residualConsequence,

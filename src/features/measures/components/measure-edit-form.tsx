@@ -38,7 +38,7 @@ const frequencyOptions: Array<{ value: ControlFrequency | typeof NO_MEASURE_FOLL
 
 const statusOptions: Array<{ value: ActionStatus; label: string }> = [
   { value: "PENDING", label: "Ikke startet" },
-  { value: "IN_PROGRESS", label: "Pågår" },
+  { value: "IN_PROGRESS", label: "Under arbeid" },
   { value: "DONE", label: "Fullført" },
 ];
 

@@ -210,7 +210,7 @@ export default async function AnsattDashboard() {
                     </p>
                   </div>
                   <Badge variant="outline" className="bg-white">
-                    {measure.status === "IN_PROGRESS" ? "Pågår" : "Ikke startet"}
+                    {measure.status === "IN_PROGRESS" ? "Under arbeid" : "Ikke startet"}
                   </Badge>
                 </Link>
               ))}

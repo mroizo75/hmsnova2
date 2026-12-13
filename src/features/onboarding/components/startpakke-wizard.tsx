@@ -40,6 +40,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { completeStartpakkeSetup, skipStartpakke } from "@/server/actions/onboarding.actions";
 import { BRANSJE_MODULES } from "@/lib/bransje-modules";
+import { isAdminOnlyIndustry, normalizeIndustryValue } from "@/lib/industry-packages";
 import { AUTOMOTIVE_WORKSHOP_TYPES } from "@/lib/automotive-workshop-types";
 
 type Bransje = string;
@@ -102,6 +103,7 @@ const MODULE_LABELS: Record<string, string> = {
   "/dashboard/hr": "HR",
   "/dashboard/fravaer": "Fravær og ferie",
   "/dashboard/annual-hms-plan": "Årlig HMS-plan",
+  "/dashboard/goals": "HMS-mål",
   "/dashboard/settings": "Innstillinger",
 };
 
@@ -119,11 +121,20 @@ const DEFAULT_AUTOMOTIVE_TYPES = ["mekanisk", "elbil"];
 interface StartpakkeWizardProps {
   tenantId: string;
   tenantName: string;
+  lockedIndustry?: string | null;
 }
 
-export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps) {
-  const [step, setStep] = useState<WizardStep>(1);
-  const [selectedBransje, setSelectedBransje] = useState<Bransje | null>(null);
+function bransjeLabel(id: string): string {
+  if (normalizeIndustryValue(id) === "frimurerloge") return "Frimurerloge";
+  return BRANSJE_OPTIONS.find((item) => item.id === id)?.label ?? id;
+}
+
+export function StartpakkeWizard({ tenantId, tenantName, lockedIndustry }: StartpakkeWizardProps) {
+  const lockedBransje = isAdminOnlyIndustry(lockedIndustry)
+    ? normalizeIndustryValue(lockedIndustry)
+    : null;
+  const [step, setStep] = useState<WizardStep>(lockedBransje ? 3 : 1);
+  const [selectedBransje, setSelectedBransje] = useState<Bransje | null>(lockedBransje);
   const [selectedTypes, setSelectedTypes] = useState<string[]>(DEFAULT_AUTOMOTIVE_TYPES);
   const [loading, setLoading] = useState(false);
   const [skipping, setSkipping] = useState(false);
@@ -194,7 +205,9 @@ export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps
             <span className="text-xl font-bold">HMS Nova</span>
           </div>
           <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground flex-wrap">
-            <span className={step === 1 ? "text-primary font-medium" : ""}>1. Velg bransje</span>
+            <span className={step === 1 ? "text-primary font-medium" : ""}>
+              {lockedBransje ? "Ordenens oppsett" : "1. Velg bransje"}
+            </span>
             {isAutomotive || step === 2 ? (
               <>
                 <ChevronRight className="h-3 w-3" />
@@ -211,7 +224,7 @@ export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps
           </div>
         </div>
 
-        {step === 1 && (
+        {step === 1 && !lockedBransje && (
           <Card>
             <CardHeader>
               <CardTitle className="text-xl">Hva slags virksomhet driver du?</CardTitle>
@@ -319,7 +332,7 @@ export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps
               <CardTitle className="text-xl">Din startpakke er klar</CardTitle>
               <CardDescription>
                 Disse modulene aktiveres i menyen for{" "}
-                <strong>{BRANSJE_OPTIONS.find((b) => b.id === selectedBransje)?.label}</strong>.
+                <strong>{bransjeLabel(selectedBransje)}</strong>.
                 {" "}
                 Styringssystemet får standardkapitler for kvalitet, HMS og personal. Det er et utgangspunkt dere må tilpasse, ikke ferdig dokumentasjon.
               </CardDescription>
@@ -390,7 +403,16 @@ export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps
                 </p>
               )}
 
+              {lockedBransje && (
+                <p className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-3">
+                  Oppsettet følger Ordenens HMS-struktur for loge og ordenshus. Roller, risiko og rutiner kan tilpasses lokale forhold etterpå.
+                </p>
+              )}
+
               <div className="flex items-center justify-between pt-2">
+                {lockedBransje ? (
+                  <span />
+                ) : (
                 <Button
                   variant="outline"
                   onClick={() => setStep(isAutomotive ? 2 : 1)}
@@ -399,6 +421,7 @@ export function StartpakkeWizard({ tenantId, tenantName }: StartpakkeWizardProps
                   <ChevronLeft className="h-4 w-4" />
                   Tilbake
                 </Button>
+                )}
                 <Button onClick={handleComplete} disabled={loading} className="gap-2">
                   {loading && <Loader2 className="h-4 w-4 animate-spin" />}
                   Start HMS Nova

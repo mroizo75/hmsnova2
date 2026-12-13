@@ -23,6 +23,7 @@ export function WelcomeContent({ initialData }: WelcomeContentProps) {
     <StartpakkeWizard
       tenantId={data.tenantId}
       tenantName={data.tenantName}
+      lockedIndustry={data.industry}
     />
   );
 }
