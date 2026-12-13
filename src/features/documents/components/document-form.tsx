@@ -188,7 +188,19 @@ export function DocumentForm({ tenantId, owners, templates }: DocumentFormProps)
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="documentNumber">{t("fields.documentNumber")}</Label>
+              <Input
+                id="documentNumber"
+                name="documentNumber"
+                placeholder={t("placeholders.documentNumber")}
+                maxLength={40}
+                disabled={loading}
+              />
+              <p className="text-xs text-muted-foreground">{t("documentNumberHelp")}</p>
+            </div>
+            <div className="space-y-2">
             <Label htmlFor="title">{t("fields.title")}</Label>
             <Input
               id="title"
@@ -197,6 +209,7 @@ export function DocumentForm({ tenantId, owners, templates }: DocumentFormProps)
               required
               disabled={loading}
             />
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">

@@ -7,6 +7,7 @@ export type ApprovalOwner = {
 export type PendingApprovalDocument = {
   id: string;
   title: string;
+  documentNumber?: string | null;
   kind: string;
   version: string;
   owner: ApprovalOwner | null;

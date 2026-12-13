@@ -18,7 +18,7 @@ import { generateRiskAnalysis, generateRiskAssessmentItemDraft } from "@/lib/ai"
 import { logAiFeedback } from "@/lib/ai-feedback";
 import { getIndustryLabel, isSupportedIndustry } from "@/lib/industry-packages";
 import { mapAiSeverityToValues, mapAiCategoryToRiskCategory, normalizeAiMeasures } from "@/lib/risk-ai-mapping";
-import { z } from "zod";
+import { ZodError, z } from "zod";
 import { getPermissions } from "@/lib/permissions";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
 import {
@@ -26,6 +26,14 @@ import {
   RISK_ASSESSMENT_MEASURE_FREQUENCY,
   riskAssessmentMeasureDueAt,
 } from "@/features/measures/schemas/measure.schema";
+
+function formatActionError(error: unknown, fallback: string): string {
+  if (error instanceof ZodError) {
+    return error.issues.map((issue) => issue.message).join(". ");
+  }
+  if (error instanceof Error) return error.message;
+  return fallback;
+}
 
 const sanitizeString = (value?: string | null) => {
   if (!value) return null;
@@ -234,9 +242,9 @@ export async function createRisk(input: any) {
     revalidatePath("/dashboard/risks");
     triggerRealtimeEvent(tenantId, "risk-updated");
     return { success: true, data: risk };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Create risk error:", error);
-    return { success: false, error: error.message || "Kunne ikke opprette risiko" };
+    return { success: false, error: formatActionError(error, "Kunne ikke opprette risiko") };
   }
 }
 
@@ -340,9 +348,9 @@ export async function updateRisk(input: any) {
     revalidatePath(`/dashboard/risks/${risk.id}`);
     triggerRealtimeEvent(tenantId, "risk-updated");
     return { success: true, data: risk };
-  } catch (error: any) {
+  } catch (error: unknown) {
     console.error("Update risk error:", error);
-    return { success: false, error: error.message || "Kunne ikke oppdatere risiko" };
+    return { success: false, error: formatActionError(error, "Kunne ikke oppdatere risiko") };
   }
 }
 

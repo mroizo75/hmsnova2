@@ -3,6 +3,7 @@
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
+import { measureListSourceWhere } from "@/features/measures/lib/measure-source";
 
 export async function fetchMeasures(source?: string) {
   const session = await getServerSession(authOptions);
@@ -29,19 +30,10 @@ export async function fetchMeasures(source?: string) {
 
   const tenantId = selectedMembership.tenantId;
 
-  const sourceFilter: Record<string, object> = {
-    risk: { riskId: { not: null } },
-    incident: { incidentId: { not: null } },
-    audit: { auditId: { not: null } },
-    goal: { goalId: { not: null } },
-    inspection: { inspectionFindings: { some: {} } },
-    meeting: { decisionMeasures: { some: {} } },
-  };
-
   const measures = await prisma.measure.findMany({
     where: {
       tenantId,
-      ...(source && sourceFilter[source] ? sourceFilter[source] : {}),
+      ...measureListSourceWhere(source),
     },
     include: {
       risk: { select: { id: true, title: true } },

@@ -23,6 +23,7 @@ import { generateRiskAnalysis, invalidateAiEnabledCache } from "@/lib/ai";
 import { mapAiSeverityToValues, mapAiCategoryToRiskCategory, normalizeAiMeasures } from "@/lib/risk-ai-mapping";
 import { brregClient } from "@/lib/brreg";
 import { getSubIndustryFromNace } from "@/lib/nace-mapping";
+import { copyTenantSetup, nextAvailableSlug, slugFromTenantName } from "@/lib/duplicate-tenant";
 import { AuditLog } from "@/lib/audit-log";
 import {
   AI_RISK_MEASURE_STATUS,
@@ -1686,6 +1687,242 @@ export async function createTenant(input: z.infer<typeof createTenantSchema>) {
       return { success: false, error: error.issues[0].message };
     }
     return { success: false, error: "Kunne ikke opprette bedrift" };
+  }
+}
+
+const duplicateTenantSchema = z.object({
+  sourceTenantId: z.string().min(1),
+  name: z.string().trim().min(2, "Bedriftsnavn må være minst 2 tegn"),
+  orgNumber: z.string().trim().optional(),
+  city: z.string().trim().optional(),
+  adminName: z.string().trim().min(2, "Navn på admin må være minst 2 tegn"),
+  adminEmail: z.string().trim().email("Ugyldig e-postadresse").transform((value) => value.toLowerCase()),
+});
+
+function generateSetupPassword(): string {
+  const upper = "ABCDEFGHJKLMNPQRSTUVWXYZ";
+  const lower = "abcdefghjkmnpqrstuvwxyz";
+  const digits = "23456789";
+  const special = "!@#$%&*";
+  const all = upper + lower + digits + special;
+  const chars = [
+    upper[Math.floor(Math.random() * upper.length)],
+    lower[Math.floor(Math.random() * lower.length)],
+    digits[Math.floor(Math.random() * digits.length)],
+    special[Math.floor(Math.random() * special.length)],
+  ];
+  for (let i = chars.length; i < 12; i += 1) {
+    chars.push(all[Math.floor(Math.random() * all.length)]);
+  }
+  return chars.sort(() => Math.random() - 0.5).join("");
+}
+
+function emptyToUndefined(value: string | undefined): string | undefined {
+  const trimmed = value?.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+/**
+ * Dupliser HMS-oppsettet til en ny bedrift.
+ * Brukere, avvik, signaturer og faktura følger ikke med (GDPR art. 5).
+ * Den nye virksomheten godkjenner selv risikovurderingen (IK-HMS § 5 nr. 6).
+ */
+export async function duplicateTenant(input: z.infer<typeof duplicateTenantSchema>) {
+  try {
+    const superAdmin = await requireSuperAdmin();
+    if (!superAdmin) {
+      return { success: false as const, error: "Kun superadmin kan duplisere bedrifter" };
+    }
+
+    const validated = duplicateTenantSchema.parse(input);
+    const orgNumber = emptyToUndefined(validated.orgNumber);
+    const city = emptyToUndefined(validated.city);
+
+    const source = await prisma.tenant.findUnique({
+      where: { id: validated.sourceTenantId },
+    });
+    if (!source) {
+      return { success: false as const, error: "Bedriften som skal kopieres finnes ikke" };
+    }
+    if (source.name.trim().toLowerCase() === validated.name.toLowerCase()) {
+      return { success: false as const, error: "Den nye bedriften må ha et annet navn enn malen" };
+    }
+
+    const baseSlug = slugFromTenantName(validated.name);
+    const existingSlugs = await prisma.tenant.findMany({
+      where: { slug: { startsWith: baseSlug } },
+      select: { slug: true },
+    });
+    const slug = nextAvailableSlug(baseSlug, new Set(existingSlugs.map((row) => row.slug)));
+
+    const existingUser = await prisma.user.findUnique({
+      where: { email: validated.adminEmail },
+      select: { id: true },
+    });
+    const passwordHash = existingUser ? null : await bcrypt.hash(generateSetupPassword(), 10);
+
+    const created = await prisma.$transaction(
+      async (tx) => {
+        const tenant = await tx.tenant.create({
+          data: {
+            name: validated.name,
+            slug,
+            orgNumber,
+            city,
+            contactPerson: validated.adminName,
+            contactEmail: validated.adminEmail,
+            employeeCount: source.employeeCount,
+            pricingTier: source.pricingTier,
+            industry: source.industry,
+            subIndustry: source.subIndustry,
+            salesRep: source.salesRep,
+            notes: `Standard kopiert fra «${source.name}».`,
+            status: "TRIAL",
+            onboardingStatus: "ADMIN_CREATED",
+            registrationType: "STANDARD",
+            trialEndsAt: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000),
+            logoUrl: source.logoUrl,
+            hmsAnnualPlanEnabled: source.hmsAnnualPlanEnabled,
+            hmsAnnualPlanConfig: source.hmsAnnualPlanConfig ?? undefined,
+            managementReviewFrequencyMonths: source.managementReviewFrequencyMonths,
+            trainingReminderDaysBefore: source.trainingReminderDaysBefore,
+            startpakkeCompleted: source.startpakkeCompleted,
+            setupGuideHidden: source.setupGuideHidden,
+            tavleBannerDismissed: source.tavleBannerDismissed,
+            serviceOfferDismissed: source.serviceOfferDismissed,
+            orgChartManual: source.orgChartManual,
+            simpleMenuItems: source.simpleMenuItems ?? undefined,
+            dashboardLocked: source.dashboardLocked,
+            lockedDashboardConfig: source.lockedDashboardConfig ?? undefined,
+            moduleVisibilityConfig: source.moduleVisibilityConfig ?? undefined,
+            ruhModuleEnabled: source.ruhModuleEnabled,
+            sjaApprovalRequired: source.sjaApprovalRequired,
+            mocModuleEnabled: source.mocModuleEnabled,
+            timeRegistrationEnabled: source.timeRegistrationEnabled,
+            timeRegistrationVisibleToEmployees: source.timeRegistrationVisibleToEmployees,
+            employeesCanCreateProjects: source.employeesCanCreateProjects,
+            weeklyHoursNorm: source.weeklyHoursNorm,
+            overtime50Multiplier: source.overtime50Multiplier,
+            overtime40Multiplier: source.overtime40Multiplier,
+            overtime100Multiplier: source.overtime100Multiplier,
+            useOvertime40Percent: source.useOvertime40Percent,
+            defaultKmRate: source.defaultKmRate,
+            kmAllowanceTaxable: source.kmAllowanceTaxable,
+            lunchBreakMinutes: source.lunchBreakMinutes,
+            dayStartHour: source.dayStartHour,
+            dayEndHour: source.dayEndHour,
+            overtime50CapHours: source.overtime50CapHours,
+            saturdayOt50UntilHour: source.saturdayOt50UntilHour,
+            timeCommentPresets: source.timeCommentPresets ?? undefined,
+            timeBankMaxBalance: source.timeBankMaxBalance,
+            timeBankMinBalance: source.timeBankMinBalance,
+            eveningOvertimeFromHour: source.eveningOvertimeFromHour,
+            saturdayOvertime40LimitHours: source.saturdayOvertime40LimitHours,
+            defaultHourlyRate: source.defaultHourlyRate,
+            approximateTaxPercent: source.approximateTaxPercent,
+            constructionDailyCheckAlertsEnabled: source.constructionDailyCheckAlertsEnabled,
+            constructionDailyCheckAlertRole: source.constructionDailyCheckAlertRole,
+            absencePayrollTypes: source.absencePayrollTypes ?? undefined,
+            isTavleOnly: source.isTavleOnly,
+            aiEnabled: source.aiEnabled,
+            aiIncludedInAgreement: source.aiIncludedInAgreement,
+            aiAddonActivatedAt: source.aiEnabled ? new Date() : null,
+            speechToTextEnabled: source.speechToTextEnabled,
+            subscription: {
+              create: standardSoftwareSubscription("TRIAL"),
+            },
+          },
+        });
+
+        const user = existingUser
+          ? await tx.user.findUniqueOrThrow({ where: { id: existingUser.id } })
+          : await tx.user.create({
+              data: {
+                email: validated.adminEmail,
+                name: validated.adminName,
+                password: passwordHash,
+                lastTenantId: tenant.id,
+              },
+            });
+
+        await tx.userTenant.create({
+          data: {
+            userId: user.id,
+            tenantId: tenant.id,
+            role: "ADMIN",
+            displayName: validated.adminName,
+          },
+        });
+
+        const counts = await copyTenantSetup(tx, {
+          sourceTenantId: source.id,
+          targetTenantId: tenant.id,
+          sourceName: source.name,
+          targetName: validated.name,
+          adminUserId: user.id,
+          adminName: validated.adminName,
+        });
+
+        return { tenant, counts, linkedExistingUser: Boolean(existingUser) };
+      },
+      { timeout: 180_000, maxWait: 15_000 },
+    );
+
+    if (orgNumber) {
+      try {
+        const enhet = await brregClient.getEnhet(orgNumber);
+        if (enhet?.naeringskode1) {
+          const naceCode = enhet.naeringskode1.kode;
+          const naceDescription = enhet.naeringskode1.beskrivelse;
+          await prisma.tenant.update({
+            where: { id: created.tenant.id },
+            data: {
+              naceCode,
+              naceDescription,
+            },
+          });
+        }
+      } catch {
+        // NACE-oppslag er ikke kritisk
+      }
+    }
+
+    await AuditLog.log(created.tenant.id, superAdmin.id, "TENANT_DUPLICATED", "Tenant", created.tenant.id, {
+      sourceTenantId: source.id,
+      sourceName: source.name,
+      name: created.tenant.name,
+    });
+
+    revalidatePath("/admin/tenants");
+    revalidatePath(`/admin/tenants/${source.id}`);
+    revalidatePath(`/admin/tenants/${created.tenant.id}`);
+
+    const message = created.linkedExistingUser
+      ? `«${created.tenant.name}» er opprettet med samme oppsett. ${validated.adminEmail} er satt som admin. Passordet er uendret, og ingen e-post er sendt.`
+      : `«${created.tenant.name}» er opprettet med samme oppsett. Send aktivering til ${validated.adminEmail} når logen skal logge inn.`;
+
+    return {
+      success: true as const,
+      data: { id: created.tenant.id, name: created.tenant.name, counts: created.counts },
+      message,
+    };
+  } catch (error) {
+    console.error("Duplicate tenant error:", error);
+    if (error instanceof ZodError) {
+      return { success: false as const, error: error.issues[0].message };
+    }
+    if (
+      typeof error === "object" &&
+      error !== null &&
+      "code" in error &&
+      (error as { code?: string }).code === "P2002"
+    ) {
+      return {
+        success: false as const,
+        error: "Kunne ikke duplisere fordi et felt må være unikt. Prøv et annet bedriftsnavn.",
+      };
+    }
+    return { success: false as const, error: "Kunne ikke duplisere bedriften" };
   }
 }
 

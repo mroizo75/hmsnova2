@@ -842,13 +842,25 @@ export async function reviseApprovalDay(input: {
   removeUsageIds?: string[];
   /** Kun ordinære timer avtalt på prosjektet. Resten blir timer til gode, ikke overtid. */
   creditOrdinarySurplus?: boolean;
+  /** Ordinær tid og overtid redigert hver for seg. */
+  segments?: Array<{
+    timeType: "NORMAL" | "OVERTIME_50" | "OVERTIME_100" | "OVERTIME_40" | "WEEKEND";
+    hours: number;
+    clockFrom: string;
+    clockTo: string;
+  }>;
 }) {
   try {
     const ctx = await requirePermission("canApproveTimesheet");
     const entries = await prisma.timeEntry.findMany({
       where: { tenantId: ctx.tenantId, id: { in: input.entryIds }, approvalStatus: { in: ["SUBMITTED", "SYNC_ERROR"] } },
     });
-    if (entries.length === 0) return { success: false as const, error: "Ingen linjer å endre" };
+    if (entries.length === 0) {
+      return {
+        success: false as const,
+        error: "Timene er ikke lenger til godkjenning. Lukk vinduet og hent listen på nytt.",
+      };
+    }
     const comment = input.comment?.trim();
     const first = entries[0];
     if (!first) return { success: false as const, error: "Ingen linjer å endre" };
@@ -886,28 +898,87 @@ export async function reviseApprovalDay(input: {
         overtimeEligible: membership?.overtimeEligible,
       }),
     };
+    const editedSegments = (input.segments ?? []).filter((segment) => Number.isFinite(segment.hours) && segment.hours >= 0);
     const calculated = splitDayHours(splitInput);
-    const surplus = input.creditOrdinarySurplus ? ordinaryProjectSplit(calculated) : null;
+    const surplus = !editedSegments.length && input.creditOrdinarySurplus ? ordinaryProjectSplit(calculated) : null;
     const segments = surplus ? surplus.billed : calculated;
-    for (const entry of entries) {
-      const segment = segments.find((row) => row.timeType === entry.timeType);
-      await prisma.timeEntry.update({
-        where: { id: entry.id },
-        data: {
-          projectId: input.projectId || entry.projectId,
-          clockFrom,
-          clockTo,
-          lunchMinutes,
-          comment: comment ?? entry.comment,
-          hours: segment?.hours ?? entry.hours,
-          billingActivityId: input.billingActivityId !== undefined ? input.billingActivityId : entry.billingActivityId,
-          salaryTypeId: input.salaryTypeId !== undefined && input.salaryTypeId ? input.salaryTypeId : entry.salaryTypeId,
-          editedById: ctx.userId,
-          editedAt: new Date(),
-        },
-      });
+    const spanFrom = editedSegments[0]?.clockFrom || clockFrom;
+    const spanTo = editedSegments[editedSegments.length - 1]?.clockTo || clockTo;
+    const shared = {
+      projectId: input.projectId || first.projectId,
+      clockFrom: spanFrom,
+      clockTo: spanTo,
+      lunchMinutes,
+      comment: comment ?? first.comment,
+      editedById: ctx.userId,
+      editedAt: new Date(),
+    };
+    if (editedSegments.length > 0) {
+      for (const segment of editedSegments) {
+        const match = entries.find((entry) => entry.timeType === segment.timeType);
+        const hours = input.creditOrdinarySurplus && segment.timeType !== "NORMAL" ? 0 : segment.hours;
+        if (match) {
+          await prisma.timeEntry.update({
+            where: { id: match.id },
+            data: {
+              ...shared,
+              hours,
+              billingActivityId: input.billingActivityId !== undefined ? input.billingActivityId : match.billingActivityId,
+              salaryTypeId: input.salaryTypeId !== undefined && input.salaryTypeId ? input.salaryTypeId : match.salaryTypeId,
+            },
+          });
+        } else if (hours > 0) {
+          await prisma.timeEntry.create({
+            data: {
+              tenantId: ctx.tenantId,
+              projectId: shared.projectId,
+              userId: first.userId,
+              date: first.date,
+              hours,
+              timeType: segment.timeType,
+              clockFrom: spanFrom,
+              clockTo: spanTo,
+              lunchMinutes,
+              comment: shared.comment,
+              billingActivityId: input.billingActivityId !== undefined ? input.billingActivityId : first.billingActivityId,
+              salaryTypeId: input.salaryTypeId || first.salaryTypeId,
+              approvalStatus: first.approvalStatus,
+              syncStatus: "IDLE",
+              editedById: ctx.userId,
+              editedAt: new Date(),
+            },
+          });
+        }
+      }
+      for (const entry of entries) {
+        if (editedSegments.some((segment) => segment.timeType === entry.timeType)) continue;
+        await prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: { ...shared, hours: 0 },
+        });
+      }
+    } else {
+      for (const entry of entries) {
+        const segment = segments.find((row) => row.timeType === entry.timeType);
+        await prisma.timeEntry.update({
+          where: { id: entry.id },
+          data: {
+            ...shared,
+            hours: segment?.hours ?? entry.hours,
+            billingActivityId: input.billingActivityId !== undefined ? input.billingActivityId : entry.billingActivityId,
+            salaryTypeId: input.salaryTypeId !== undefined && input.salaryTypeId ? input.salaryTypeId : entry.salaryTypeId,
+          },
+        });
+      }
     }
-    if (surplus && surplus.creditHours > 0) {
+    const creditedHours = input.creditOrdinarySurplus
+      ? editedSegments.length > 0
+        ? editedSegments
+            .filter((segment) => segment.timeType !== "NORMAL")
+            .reduce((sum, segment) => sum + segment.hours, 0)
+        : surplus?.creditHours ?? 0
+      : 0;
+    if (creditedHours > 0) {
       const already = await prisma.timeBankLedger.findFirst({
         where: { tenantId: ctx.tenantId, userId: first.userId, timeEntryId: first.id, kind: "EARN" },
       });
@@ -916,7 +987,7 @@ export async function reviseApprovalDay(input: {
           where: { tenantId: ctx.tenantId, userId: first.userId, status: "APPROVED" },
           orderBy: { createdAt: "desc" },
         });
-        const balance = nextTimeBankBalance(last?.balanceAfter ?? 0, "EARN", surplus.creditHours);
+        const balance = nextTimeBankBalance(last?.balanceAfter ?? 0, "EARN", creditedHours);
         const limits = await prisma.tenant.findUnique({
           where: { id: ctx.tenantId },
           select: { timeBankMaxBalance: true, timeBankMinBalance: true },
@@ -932,7 +1003,7 @@ export async function reviseApprovalDay(input: {
               userId: first.userId,
               kind: "EARN",
               status: "APPROVED",
-              hours: surplus.creditHours,
+              hours: creditedHours,
               balanceAfter: balance,
               timeEntryId: first.id,
               reason: "Timer til gode. Kun ordinære timer er avtalt på prosjektet.",

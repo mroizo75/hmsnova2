@@ -156,7 +156,7 @@ export async function previewAiRiskMeasures(riskId: string) {
 /**
  * Lagrer tiltakene brukeren har godkjent. Ansvarlig velges av personen
  * (ISO 9001:2015 kap. 10.2). Dato, status og frekvens settes fast:
- * dagens dato, pågår, årlig oppfølging (IK-HMS § 5 nr. 6).
+ * ett år fram, pågår, årlig oppfølging (IK-HMS § 5 nr. 6).
  */
 export async function approveAiRiskMeasures(input: z.input<typeof approveSchema>) {
   try {

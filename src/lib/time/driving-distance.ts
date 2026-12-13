@@ -8,6 +8,23 @@ export async function drivingDistanceKm(
 
 export type RoutePoint = { lat: number; lon: number };
 
+/** Tom parameter er ingen stopp. Et tomt tall er ikke koordinaten 0. */
+export function parseViaParam(value: string | null): RoutePoint[] {
+  const raw = value?.trim() ?? "";
+  if (!raw) return [];
+  const points: RoutePoint[] = [];
+  for (const pair of raw.split("|")) {
+    const [latText, lonText] = pair.split(",");
+    if (!latText?.trim() || !lonText?.trim()) continue;
+    const lat = Number(latText);
+    const lon = Number(lonText);
+    if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+    if (Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+    points.push({ lat, lon });
+  }
+  return points;
+}
+
 /** Fra, stopp underveis og til. Tur/retur legger samme vei tilbake. */
 export function routeCoordinates(
   from: RoutePoint,

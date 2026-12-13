@@ -77,6 +77,7 @@ export function DocumentEditForm({ document, owners, templates, returnTo = "/das
     document.requiresReadConfirmation,
   );
   const [title, setTitle] = useState(document.title);
+  const [documentNumber, setDocumentNumber] = useState(document.documentNumber ?? "");
   const [kind, setKind] = useState(document.kind);
   const [version, setVersion] = useState(document.version);
   const [selectedOwner, setSelectedOwner] = useState(document.ownerId ?? NO_OWNER_VALUE);
@@ -133,6 +134,7 @@ export function DocumentEditForm({ document, owners, templates, returnTo = "/das
       const result = await updateDocument({
         id: document.id,
         title,
+        documentNumber,
         kind,
         version,
         visibleToRoles: selectedRoles.length > 0 ? selectedRoles : null,
@@ -184,7 +186,21 @@ export function DocumentEditForm({ document, owners, templates, returnTo = "/das
       </CardHeader>
       <CardContent>
         <form onSubmit={handleSubmit} className="space-y-6">
-          <div className="space-y-2">
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="space-y-2">
+              <Label htmlFor="documentNumber">{t("fields.documentNumber")}</Label>
+              <Input
+                id="documentNumber"
+                name="documentNumber"
+                value={documentNumber}
+                onChange={(e) => setDocumentNumber(e.target.value)}
+                placeholder={t("placeholders.documentNumber")}
+                maxLength={40}
+                disabled={loading}
+              />
+              <p className="text-xs text-muted-foreground">{t("documentNumberHelp")}</p>
+            </div>
+            <div className="space-y-2">
             <Label htmlFor="title">{t("fields.title")}</Label>
             <Input
               id="title"
@@ -195,6 +211,7 @@ export function DocumentEditForm({ document, owners, templates, returnTo = "/das
               required
               disabled={loading}
             />
+            </div>
           </div>
 
           <div className="grid gap-4 md:grid-cols-2">

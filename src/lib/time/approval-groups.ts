@@ -90,6 +90,7 @@ export type ApprovalDay = {
   lunchMinutes: number;
   payCategoryLabel: string;
   entryIds: string[];
+  lines: Array<{ id: string; timeType: string; hours: number }>;
   activityIds: string[];
   usage: ApprovalUsage[];
 };
@@ -133,10 +134,12 @@ export function groupApprovalDays(entries: ApprovalEntry[], usage: ApprovalUsage
         lunchMinutes: 0,
         payCategoryLabel: entry.payCategoryLabel ?? "",
         entryIds: [],
+        lines: [],
         activityIds: [],
         usage: [],
       } satisfies ApprovalDay);
     current.entryIds.push(entry.id);
+    current.lines.push({ id: entry.id, timeType: entry.timeType, hours: entry.hours });
     if (entry.billingActivityId && !current.activityIds.includes(entry.billingActivityId)) {
       current.activityIds.push(entry.billingActivityId);
     }

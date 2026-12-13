@@ -84,7 +84,8 @@ export default async function DashboardLayout({
       isTavleOnly = tenant?.isTavleOnly ?? false;
       dashboardLocked = (tenant?.dashboardLocked ?? false) && user.role !== "ADMIN";
 
-      if (dashboardLocked && tenant?.lockedDashboardConfig) {
+      // Lagret meny gjelder. Flisene styrer menyen bare når ingen meny er valgt.
+      if (dashboardLocked && simpleMenuItems === null && tenant?.lockedDashboardConfig) {
         const lockedWidgets = tenant.lockedDashboardConfig as Array<{ id: string }>;
         const widgetIds = lockedWidgets.map((w) => w.id);
         simpleMenuItems = aliasDashboardMenuHrefs(widgetIdsToMenuPaths(widgetIds));

@@ -17,7 +17,11 @@ import {
 } from "@/components/ui/select";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { createRisk, updateRisk } from "@/server/actions/risk.actions";
-import { calculateRiskScore } from "@/features/risks/schemas/risk.schema";
+import {
+  RISK_CONTEXT_MIN,
+  RISK_CONTEXT_MIN_MESSAGE,
+  calculateRiskScore,
+} from "@/features/risks/schemas/risk.schema";
 import { useToast } from "@/hooks/use-toast";
 import type {
   ControlFrequency,
@@ -197,9 +201,21 @@ export function RiskForm({
 
     const formData = new FormData(e.currentTarget);
 
+    const context = String(formData.get("context") ?? "").trim();
+    if (context.length < RISK_CONTEXT_MIN) {
+      toast({
+        variant: "destructive",
+        title: t("toasts.error.title"),
+        description: RISK_CONTEXT_MIN_MESSAGE,
+      });
+      document.getElementById("context")?.focus();
+      setLoading(false);
+      return;
+    }
+
     const payload = {
       title: formData.get("title") as string,
-      context: formData.get("context") as string,
+      context,
       likelihood,
       consequence,
       ownerId,
@@ -371,9 +387,11 @@ export function RiskForm({
               placeholder={t("fields.context.placeholder")}
               defaultValue={risk?.context}
               required
+              minLength={RISK_CONTEXT_MIN}
               disabled={loading}
               rows={4}
             />
+            <p className="text-xs text-muted-foreground">{RISK_CONTEXT_MIN_MESSAGE}.</p>
           </div>
           <div className="space-y-2">
             <Label htmlFor="riskStatement">{t("fields.riskStatement.label")}</Label>

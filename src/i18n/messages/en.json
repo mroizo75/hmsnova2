@@ -215,6 +215,7 @@
     "colSubproject": "Subproject",
     "colTime": "Time",
     "colHours": "Hours",
+    "segmentHours": "Hours",
     "colWork": "Work hours",
     "colPause": "Break",
     "colOt50": "Overtime 50%",
@@ -3527,7 +3528,17 @@
       "overdue": "Showing overdue actions that are not completed. The due date has passed.",
       "showAll": "Show all actions",
       "listTitle": "Overdue actions",
-      "empty": "No overdue actions."
+      "empty": "No overdue actions.",
+      "postponeOne": "Move 1 year",
+      "postponeTwo": "Move 2 years",
+      "postponeWorking": "Moving deadlines...",
+      "postponeTitle": "Move the deadline {years} years",
+      "postponeDescription": "The deadline for {count} overdue actions moves {years} years forward. The actions stay open. If a deadline would still be in the past, it is set {years} years from today. The change is stored in the history.",
+      "postponeConfirm": "Move deadline",
+      "postponeCancel": "Cancel",
+      "postponeDone": "{count} actions got a new deadline {years} years ahead.",
+      "postponeNone": "No overdue actions to move.",
+      "postponeError": "Could not move the deadlines"
     },
     "iso": {
       "title": "📋 ISO 9001 Requirements for actions",
@@ -4186,7 +4197,7 @@
         "responsible": "Responsible person",
         "selectResponsible": "Choose responsible person",
         "dueAt": "Deadline",
-        "fixedSchedule": "The deadline is today. Status is set to in progress, and follow-up is annual.",
+        "fixedSchedule": "The deadline is one year from today. Status is set to in progress, and follow-up is annual.",
         "retry": "Get new suggestions",
         "approve": "Approve selected measures",
         "approving": "Saving...",
@@ -5560,6 +5571,7 @@
       "REVISOR": "Auditor"
     },
     "table": {
+      "number": "Document number",
       "title": "Title",
       "type": "Type",
       "version": "Version",
@@ -5624,7 +5636,9 @@
     "global": "Global",
     "templateSelected": "Template selected",
     "defaultChangeComment": "First version created",
+    "documentNumberHelp": "Optional. An empty field gets the next free number, for example PRO-001. The number stays with the document through every version.",
     "fields": {
+      "documentNumber": "Document number",
       "title": "Title *",
       "kind": "Document type *",
       "version": "Version",
@@ -5661,6 +5675,7 @@
       "REVISOR": "Auditor"
     },
     "placeholders": {
+      "documentNumber": "PRO-001",
       "title": "E.g. HSE handbook 2025",
       "kind": "E.g. HSE handbook, Laws and regulations, Procedure",
       "owner": "Select responsible",
@@ -5714,7 +5729,9 @@
     "global": "Global",
     "templateSelected": "Template selected",
     "visibleForAll": "📢 Visible to all roles",
+    "documentNumberHelp": "The number stays with the document. A new version replaces the file, not the number.",
     "fields": {
+      "documentNumber": "Document number",
       "title": "Title *",
       "kind": "Document type *",
       "version": "Version",
@@ -5750,6 +5767,7 @@
       "REVISOR": "Auditor"
     },
     "placeholders": {
+      "documentNumber": "PRO-001",
       "title": "E.g. HSE handbook 2025",
       "kind": "Select type",
       "owner": "Select responsible",

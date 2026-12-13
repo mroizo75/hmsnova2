@@ -22,6 +22,12 @@ import {
   isModuleOwnedDocumentCategory,
 } from "@/lib/document-module-scope";
 import { approvalNotificationUserIds } from "@/lib/document-approvals";
+import { assignMissingDocumentNumbers } from "@/lib/assign-document-numbers";
+import {
+  documentNumberPrefix,
+  nextDocumentNumber,
+  normalizeDocumentNumber,
+} from "@/lib/document-number";
 import { roleMatchFilter } from "@/lib/extra-roles";
 
 function formatActionError(error: unknown, fallback: string): string {
@@ -136,6 +142,39 @@ const parseIntInput = (value?: string | null) => {
   return Number.isFinite(parsed) ? parsed : undefined;
 };
 
+async function resolveDocumentNumber(input: {
+  tenantId: string;
+  kind: string;
+  raw: string | null | undefined;
+  exceptDocumentId?: string;
+}) {
+  const requested = normalizeDocumentNumber(input.raw);
+  let number = requested;
+  if (!number) {
+    const existing = await prisma.document.findMany({
+      where: { tenantId: input.tenantId, documentNumber: { not: null } },
+      select: { documentNumber: true },
+    });
+    number = nextDocumentNumber(
+      existing.flatMap((row) => (row.documentNumber ? [row.documentNumber] : [])),
+      documentNumberPrefix(input.kind),
+    );
+  }
+
+  const clash = await prisma.document.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      documentNumber: number,
+      ...(input.exceptDocumentId ? { id: { not: input.exceptDocumentId } } : {}),
+    },
+    select: { id: true },
+  });
+  if (clash) {
+    throw new Error(`Dokumentnummer ${number} er allerede i bruk`);
+  }
+  return number;
+}
+
 async function assertTenantUser(tenantId: string, userId: string) {
   const member = await prisma.userTenant.findFirst({
     where: { tenantId, userId },
@@ -165,6 +204,8 @@ export async function getDocuments(tenantId: string) {
   try {
     // Sjekk tilgang
     const context = await requirePermission("canReadDocuments");
+
+    await assignMissingDocumentNumbers(tenantId);
 
     const documents = await prisma.document.findMany({
       where: { tenantId, ...distributableDocumentsWhere },
@@ -339,6 +380,11 @@ export async function createDocument(formData: FormData) {
 
     const resolvedEffectiveFrom = validated.effectiveFrom ?? new Date();
     const nextReviewDate = calculateNextReviewDate(resolvedEffectiveFrom, resolvedReviewInterval);
+    const documentNumber = await resolveDocumentNumber({
+      tenantId: validated.tenantId,
+      kind: validated.kind,
+      raw: formData.get("documentNumber") as string | null,
+    });
 
     // Opprett nytt dokument med første versjon
     const document = await prisma.document.create({
@@ -346,6 +392,7 @@ export async function createDocument(formData: FormData) {
         tenantId: validated.tenantId,
         kind: validated.kind,
         title: validated.title,
+        documentNumber,
         slug: baseSlug,
         version: validated.version,
         status: DocStatus.DRAFT, // ALLTID DRAFT først - MÅ godkjennes
@@ -638,6 +685,24 @@ export async function updateDocument(input: any) {
     if (validated.kind) updateData.kind = validated.kind;
     if (validated.status) updateData.status = validated.status;
     if (validated.version) updateData.version = validated.version;
+    if (hasField("documentNumber")) {
+      const requested = normalizeDocumentNumber(validated.documentNumber);
+      if (requested && requested !== document.documentNumber) {
+        updateData.documentNumber = await resolveDocumentNumber({
+          tenantId: document.tenantId,
+          kind: validated.kind || document.kind,
+          raw: requested,
+          exceptDocumentId: document.id,
+        });
+      } else if (!document.documentNumber) {
+        updateData.documentNumber = await resolveDocumentNumber({
+          tenantId: document.tenantId,
+          kind: validated.kind || document.kind,
+          raw: null,
+          exceptDocumentId: document.id,
+        });
+      }
+    }
     if (hasField("visibleToRoles")) {
       updateData.visibleToRoles =
         validated.visibleToRoles && validated.visibleToRoles.length > 0 ? validated.visibleToRoles : null;

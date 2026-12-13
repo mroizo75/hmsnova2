@@ -4178,7 +4178,7 @@
         "responsible": "Ansvarlig person",
         "selectResponsible": "Velg ansvarlig",
         "dueAt": "Frist",
-        "fixedSchedule": "Fristen er dagens dato. Status settes til pågår, og oppfølging er årlig.",
+        "fixedSchedule": "Fristen er ett år fram. Status settes til pågår, og oppfølging er årlig.",
         "retry": "Hent nye forslag",
         "approve": "Godkjenn valgte tiltak",
         "approving": "Lagrer...",

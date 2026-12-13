@@ -118,6 +118,9 @@ export default async function AnsattDocumentDetailPage({ params }: { params: Pro
               <FileText className="h-6 w-6 text-blue-600" />
             </div>
             <div>
+              {document.documentNumber && (
+                <p className="text-sm font-medium text-muted-foreground">{document.documentNumber}</p>
+              )}
               <h1 className="text-3xl font-bold">{document.title}</h1>
               <div className="flex items-center gap-2 mt-1">
                 <Badge variant="outline">{getKindLabel(document.kind)}</Badge>

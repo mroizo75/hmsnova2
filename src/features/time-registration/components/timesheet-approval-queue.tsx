@@ -26,6 +26,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { useToast } from "@/hooks/use-toast";
 import { cn } from "@/lib/utils";
+import { assignSegmentClocks, netWorkedHours, parseClockToHours } from "@/lib/time/split-day";
 import {
   approvalOrderLabel,
   approvalSupplementLabel,
@@ -68,6 +69,28 @@ const SYNC_ACTIONS = [
   "UPSERT_ABSENCE",
 ] as const;
 
+type SegmentDraft = {
+  timeType: "NORMAL" | "OVERTIME_50" | "OVERTIME_100" | "OVERTIME_40" | "WEEKEND";
+  clockFrom: string;
+  clockTo: string;
+  hours: string;
+};
+
+function segmentRows(day: { clockFrom: string | null; clockTo: string | null; lunchMinutes: number; lines: Array<{ timeType: string; hours: number }> }, lunchMinutes: number): SegmentDraft[] {
+  return assignSegmentClocks(day.clockFrom ?? "", day.clockTo ?? "", lunchMinutes, day.lines).flatMap((row) => {
+    if (
+      row.timeType !== "NORMAL" &&
+      row.timeType !== "OVERTIME_50" &&
+      row.timeType !== "OVERTIME_100" &&
+      row.timeType !== "OVERTIME_40" &&
+      row.timeType !== "WEEKEND"
+    ) {
+      return [];
+    }
+    return [{ timeType: row.timeType, clockFrom: row.clockFrom, clockTo: row.clockTo, hours: String(row.hours) }];
+  });
+}
+
 function ApprovalDayEditor({
   day,
   projects,
@@ -105,6 +128,7 @@ function ApprovalDayEditor({
   );
   const [removedIds, setRemovedIds] = useState<string[]>([]);
   const [creditOrdinary, setCreditOrdinary] = useState(false);
+  const [segments, setSegments] = useState<SegmentDraft[]>(() => segmentRows(day, day.lunchMinutes));
 
   function openEditor() {
     setProjectId(day.projectId);
@@ -127,7 +151,43 @@ function ApprovalDayEditor({
     );
     setRemovedIds([]);
     setCreditOrdinary(false);
+    setSegments(segmentRows(day, day.lunchMinutes));
     setOpen(true);
+  }
+
+  function segmentTitle(timeType: SegmentDraft["timeType"]) {
+    if (timeType === "OVERTIME_50" || timeType === "OVERTIME_40") return t("colOt50");
+    if (timeType === "OVERTIME_100" || timeType === "WEEKEND") return t("colOt100");
+    return t("colWork");
+  }
+
+  function changeSegment(index: number, patch: Partial<SegmentDraft>) {
+    setSegments((rows) => {
+      const next = rows.map((row, rowIndex) => (rowIndex === index ? { ...row, ...patch } : row));
+      const current = next[index];
+      if (!current || (!patch.clockFrom && !patch.clockTo)) return next;
+      const from = parseClockToHours(current.clockFrom);
+      const to = parseClockToHours(current.clockTo);
+      const lunchMinutes = current.timeType === "NORMAL" ? Number(lunch) || 0 : 0;
+      if (from != null && to != null) {
+        next[index] = { ...current, hours: String(netWorkedHours(from, to, lunchMinutes)) };
+      }
+      const following = next[index + 1];
+      if (patch.clockTo && following) {
+        const followFrom = parseClockToHours(patch.clockTo);
+        const followTo = parseClockToHours(following.clockTo);
+        const followLunch = following.timeType === "NORMAL" ? Number(lunch) || 0 : 0;
+        next[index + 1] = {
+          ...following,
+          clockFrom: patch.clockTo,
+          hours:
+            followFrom != null && followTo != null
+              ? String(netWorkedHours(followFrom, followTo, followLunch))
+              : following.hours,
+        };
+      }
+      return next;
+    });
   }
 
   return (
@@ -135,7 +195,7 @@ function ApprovalDayEditor({
       <Button type="button" size="sm" variant="outline" className="bg-transparent" onClick={openEditor}>
         {t("editDay")}
       </Button>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("editDay")}</DialogTitle>
           <DialogDescription>
@@ -157,20 +217,64 @@ function ApprovalDayEditor({
               ))}
             </select>
           </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            <div className="grid gap-2">
-              <Label>{t("from")}</Label>
-              <Input type="time" value={clockFrom} onChange={(e) => setClockFrom(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label>{t("to")}</Label>
-              <Input type="time" value={clockTo} onChange={(e) => setClockTo(e.target.value)} />
-            </div>
-            <div className="grid gap-2">
-              <Label>{t("lunch")}</Label>
-              <Input inputMode="numeric" value={lunch} onChange={(e) => setLunch(e.target.value)} />
-            </div>
+          <div className="grid gap-2 sm:max-w-xs">
+            <Label>{t("lunch")}</Label>
+            <Input
+              inputMode="numeric"
+              value={lunch}
+              onChange={(e) => {
+                const value = e.target.value;
+                setLunch(value);
+                setSegments((rows) =>
+                  rows.map((row) => {
+                    if (row.timeType !== "NORMAL") return row;
+                    const from = parseClockToHours(row.clockFrom);
+                    const to = parseClockToHours(row.clockTo);
+                    if (from == null || to == null) return row;
+                    return { ...row, hours: String(netWorkedHours(from, to, Number(value) || 0)) };
+                  })
+                );
+              }}
+            />
           </div>
+          {segments.length > 0 ? (
+            <div className="grid gap-3">
+              {segments.map((segment, index) => (
+                <div key={segment.timeType} className="grid gap-3 rounded-md border p-3">
+                  <p className="text-sm font-medium">{segmentTitle(segment.timeType)}</p>
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div className="grid gap-2">
+                      <Label>{t("from")}</Label>
+                      <Input type="time" value={segment.clockFrom} onChange={(e) => changeSegment(index, { clockFrom: e.target.value })} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>{t("to")}</Label>
+                      <Input type="time" value={segment.clockTo} onChange={(e) => changeSegment(index, { clockTo: e.target.value })} />
+                    </div>
+                    <div className="grid gap-2">
+                      <Label>{t("segmentHours")}</Label>
+                      <Input
+                        inputMode="decimal"
+                        value={segment.hours}
+                        onChange={(e) => changeSegment(index, { hours: e.target.value })}
+                      />
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label>{t("from")}</Label>
+                <Input type="time" value={clockFrom} onChange={(e) => setClockFrom(e.target.value)} />
+              </div>
+              <div className="grid gap-2">
+                <Label>{t("to")}</Label>
+                <Input type="time" value={clockTo} onChange={(e) => setClockTo(e.target.value)} />
+              </div>
+            </div>
+          )}
           <div className="grid gap-2">
             <Label>{t("comment")}</Label>
             <Input value={comment} onChange={(e) => setComment(e.target.value)} />
@@ -306,9 +410,15 @@ function ApprovalDayEditor({
               const res = await reviseApprovalDay({
                 entryIds: day.entryIds,
                 projectId,
-                clockFrom,
-                clockTo,
+                clockFrom: segments[0]?.clockFrom || clockFrom,
+                clockTo: segments[segments.length - 1]?.clockTo || clockTo,
                 lunchMinutes: Number(lunch),
+                segments: segments.map((segment) => ({
+                  timeType: segment.timeType,
+                  hours: Number(segment.hours.replace(",", ".")),
+                  clockFrom: segment.clockFrom,
+                  clockTo: segment.clockTo,
+                })),
                 comment,
                 billingActivityId: activityId || null,
                 salaryTypeId: salaryTypeId || null,

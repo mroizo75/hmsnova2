@@ -1087,6 +1087,9 @@ model Document {
   kind                     DocumentKind
   title                    String
   slug                     String
+  /// ISO 9001:2015 pkt. 7.5.2: dokumentert informasjon skal kunne identifiseres.
+  /// Nummeret er stabilt. Versjon endres for seg når filen byttes.
+  documentNumber           String?      @db.VarChar(40)
   version                  String // Gjeldende versjon (v1.0, v1.1, v2.0)
   status                   DocStatus    @default(DRAFT)
   fileKey                  String       @db.Text // Gjeldende fil
@@ -1126,6 +1129,7 @@ model Document {
   mocLinks                 MocDocumentLink[]
 
   @@unique([tenantId, slug]) // Slug må være unik per tenant
+  @@unique([tenantId, documentNumber])
   @@index([tenantId])
   @@index([status])
   @@index([nextReviewDate])

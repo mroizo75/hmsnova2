@@ -4178,7 +4178,7 @@
         "responsible": "Responsible person",
         "selectResponsible": "Choose responsible person",
         "dueAt": "Deadline",
-        "fixedSchedule": "The deadline is today. Status is set to in progress, and follow-up is annual.",
+        "fixedSchedule": "The deadline is one year from today. Status is set to in progress, and follow-up is annual.",
         "retry": "Get new suggestions",
         "approve": "Approve selected measures",
         "approving": "Saving...",

@@ -32,9 +32,20 @@ function createdTime(value: Date | string): number {
 }
 
 export function compareDocuments<
-  T extends DocumentAttentionInput & { title: string; createdAt: Date | string },
+  T extends DocumentAttentionInput & {
+    title: string;
+    createdAt: Date | string;
+    documentNumber?: string | null;
+  },
 >(a: T, b: T, mode: DocumentSortMode, now = new Date()): number {
   if (mode === "number") {
+    if (!a.documentNumber && b.documentNumber) return 1;
+    if (a.documentNumber && !b.documentNumber) return -1;
+    const byNumber = (a.documentNumber ?? "").localeCompare(b.documentNumber ?? "", "nb", {
+      numeric: true,
+      sensitivity: "base",
+    });
+    if (byNumber !== 0) return byNumber;
     return a.title.localeCompare(b.title, "nb", { numeric: true, sensitivity: "base" });
   }
 

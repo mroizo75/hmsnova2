@@ -47,6 +47,7 @@ export default async function NewVersionPage({ params }: { params: Promise<{ id:
         </Button>
         <h1 className="text-3xl font-bold">Last opp ny versjon</h1>
         <p className="text-muted-foreground">
+          {document.documentNumber ? `${document.documentNumber} · ` : ""}
           {document.title} - Gjeldende versjon: {document.version}
         </p>
       </div>

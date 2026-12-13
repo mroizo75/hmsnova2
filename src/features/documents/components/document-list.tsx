@@ -212,6 +212,7 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
         <Table>
         <TableHeader>
           <TableRow>
+            <TableHead>{t("table.number")}</TableHead>
             <TableHead>{t("table.title")}</TableHead>
             <TableHead>{t("table.type")}</TableHead>
             <TableHead>{t("table.version")}</TableHead>
@@ -231,6 +232,9 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
 
             return (
             <TableRow key={doc.id}>
+              <TableCell className="whitespace-nowrap font-medium">
+                {doc.documentNumber ?? t("dash")}
+              </TableCell>
               <TableCell>
                 <div className="flex items-center gap-2">
                   <FileText className={`h-4 w-4 ${needsAttention ? "text-destructive" : "text-muted-foreground"}`} />
@@ -429,6 +433,7 @@ export function DocumentList({ documents, tenantId, currentUserId, canApprove = 
                         href={`/dashboard/documents/${doc.id}#versjonshistorikk`}
                         className={`font-medium line-clamp-2 hover:underline ${needsAttention ? "text-destructive" : ""}`}
                       >
+                        {doc.documentNumber ? `${doc.documentNumber} · ` : ""}
                         {doc.title}
                       </Link>
                       {needsAttention && (

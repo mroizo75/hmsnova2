@@ -46,6 +46,9 @@ export default async function DocumentDetailPage({ params }: { params: Promise<{
           <div className="flex items-center gap-3">
             <FileText className="h-8 w-8 text-blue-600" />
             <div>
+              {initialData.document.documentNumber && (
+                <p className="text-sm font-medium text-muted-foreground">{initialData.document.documentNumber}</p>
+              )}
               <h1 className="text-3xl font-bold">{initialData.document.title}</h1>
               <p className="text-muted-foreground">{t("version", { version: initialData.document.version })}</p>
             </div>

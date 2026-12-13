@@ -16,6 +16,7 @@ import { EditTenantForm } from "@/features/admin/components/edit-tenant-form";
 import { UpdateAdminEmailForm } from "@/features/admin/components/update-admin-email-form";
 import { ResendActivationForm } from "@/features/admin/components/resend-activation-form";
 import { DeleteTenantDialog } from "@/features/admin/components/delete-tenant-dialog";
+import { DuplicateTenantDialog } from "@/features/admin/components/duplicate-tenant-dialog";
 import { TenantActivityTimeline } from "@/features/admin/components/tenant-activity-timeline";
 import { TenantOfferCard } from "@/features/admin/components/tenant-offer-card";
 import { IndustryPackageActions } from "@/features/admin/components/industry-package-actions";
@@ -385,6 +386,20 @@ async function TenantDetails({
 
         {/* Right column - Actions */}
         <div className="space-y-6">
+          {isSuperAdmin && (
+            <Card>
+              <CardHeader>
+                <CardTitle>Dupliser som standard</CardTitle>
+                <CardDescription>
+                  Lag en ny bedrift med samme oppsett. Den opprettes som prøveperiode, så du aktiverer den selv.
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                <DuplicateTenantDialog sourceTenantId={tenant.id} sourceName={tenant.name} />
+              </CardContent>
+            </Card>
+          )}
+
           {/* Timeline */}
           <Card>
             <CardHeader>

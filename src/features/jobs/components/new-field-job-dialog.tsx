@@ -173,6 +173,7 @@ export function NewFieldJobDialog({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    e.stopPropagation();
     const trimmed = name.trim();
     if (trimmed.length < 2) return;
     if (!templateId) {

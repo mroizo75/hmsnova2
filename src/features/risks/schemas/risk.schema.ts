@@ -7,6 +7,10 @@ import {
   RiskTrend,
 } from "@prisma/client";
 
+/** IK-HMS § 5 nr. 6: faren skal være skriftlig beskrevet, ikke bare en stikkordstittel. */
+export const RISK_CONTEXT_MIN = 10;
+export const RISK_CONTEXT_MIN_MESSAGE = "Beskrivelse må være minst 10 tegn";
+
 /**
  * Schema for creating a new risk assessment
  * Likelihood (1-5) x Consequence (1-5) = Risk Score (1-25)
@@ -14,7 +18,7 @@ import {
 export const createRiskSchema = z.object({
   tenantId: z.string().cuid(),
   title: z.string().min(3, "Tittel må være minst 3 tegn"),
-  context: z.string().min(10, "Beskrivelse må være minst 10 tegn"),
+  context: z.string().trim().min(RISK_CONTEXT_MIN, RISK_CONTEXT_MIN_MESSAGE),
   likelihood: z.number().int().min(1).max(5),
   consequence: z.number().int().min(1).max(5),
   ownerId: z.string().cuid(),
@@ -44,7 +48,7 @@ export const createRiskSchema = z.object({
 export const updateRiskSchema = z.object({
   id: z.string().cuid(),
   title: z.string().min(3).optional(),
-  context: z.string().min(10).optional(),
+  context: z.string().trim().min(RISK_CONTEXT_MIN, RISK_CONTEXT_MIN_MESSAGE).optional(),
   likelihood: z.number().int().min(1).max(5).optional(),
   consequence: z.number().int().min(1).max(5).optional(),
   ownerId: z.string().cuid().optional(),

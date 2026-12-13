@@ -25,7 +25,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { createMeasure } from "@/server/actions/measure.actions";
 import { useToast } from "@/hooks/use-toast";
 import { Plus } from "lucide-react";
-import { NO_MEASURE_FOLLOW_UP } from "@/features/measures/schemas/measure.schema";
+import { NO_MEASURE_FOLLOW_UP, riskAssessmentMeasureDueAt } from "@/features/measures/schemas/measure.schema";
 import type { ControlFrequency, MeasureCategory } from "@prisma/client";
 
 const categoryOptions: Array<{ value: MeasureCategory; label: string }> = [
@@ -288,13 +288,13 @@ export function MeasureForm({
                 required
                 readOnly={Boolean(riskId)}
                 disabled={loading}
-                value={riskId ? localDateInputValue() : dueAt}
+                value={riskId ? localDateInputValue(riskAssessmentMeasureDueAt()) : dueAt}
                 onChange={(event) => setDueAt(event.target.value)}
                 min={noFurtherFollowUp || riskId ? undefined : localDateInputValue()}
               />
               {riskId ? (
                 <p className="text-xs text-muted-foreground">
-                  Tiltak i risikovurderingen får dagens dato, status pågår og årlig oppfølging.
+                  Tiltak i risikovurderingen får frist om ett år, status pågår og årlig oppfølging.
                 </p>
               ) : null}
             </div>

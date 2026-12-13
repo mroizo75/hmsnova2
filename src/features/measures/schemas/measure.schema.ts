@@ -102,9 +102,36 @@ export const AI_RISK_MEASURE_STATUS = "IN_PROGRESS" as const satisfies ActionSta
 /** Oppfølging av tiltak i en risikovurdering er årlig (IK-HMS § 5 nr. 6). */
 export const RISK_ASSESSMENT_MEASURE_FREQUENCY = "ANNUAL" as const satisfies ControlFrequency;
 
-/** Frist settes til dagens dato, midt på dagen, slik at datoen ikke skifter ved tidssone. */
+/**
+ * Første frist er ett år fram, midt på dagen, slik at datoen ikke skifter ved tidssone.
+ * Oppfølging av tiltak i risikovurdering er årlig (IK-HMS § 5 nr. 6).
+ */
 export function riskAssessmentMeasureDueAt(now = new Date()): Date {
-  return new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+  const due = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12, 0, 0, 0);
+  due.setFullYear(due.getFullYear() + 1);
+  return due;
+}
+
+/**
+ * Flytter en frist ett eller to år frem i UTC, slik at datoen ikke skifter med tidssone.
+ * Er fristen fortsatt passert etterpå, settes den samme antall år fra i dag.
+ * IK-HMS § 5 nr. 6: tiltaket er fortsatt åpent og skal følges opp.
+ */
+export function postponeMeasureDueAt(dueAt: Date, years: 1 | 2, now = new Date()): Date {
+  const shifted = new Date(
+    Date.UTC(
+      dueAt.getUTCFullYear() + years,
+      dueAt.getUTCMonth(),
+      dueAt.getUTCDate(),
+      dueAt.getUTCHours(),
+      dueAt.getUTCMinutes(),
+      dueAt.getUTCSeconds(),
+      dueAt.getUTCMilliseconds(),
+    ),
+  );
+  if (shifted.getTime() > now.getTime()) return shifted;
+
+  return new Date(Date.UTC(now.getUTCFullYear() + years, now.getUTCMonth(), now.getUTCDate(), 12, 0, 0, 0));
 }
 
 export function pendingMeasureIds(measures: Array<{ id: string; status: string }>): string[] {

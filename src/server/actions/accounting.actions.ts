@@ -675,6 +675,14 @@ export async function createFieldJob(input: {
           priceTemplateExternalId: input.priceTemplateExternalId || null,
         },
       });
+      const job = await prisma.accountingSyncJob.findFirst({
+        where: { tenantId: ctx.tenantId, entityId: project.id, action: "CREATE_PROJECT" },
+        orderBy: { createdAt: "desc" },
+        select: { lastError: true },
+      });
+      if (job?.lastError) {
+        return { success: false as const, error: job.lastError };
+      }
     }
 
     revalidatePath("/ansatt/jobber");

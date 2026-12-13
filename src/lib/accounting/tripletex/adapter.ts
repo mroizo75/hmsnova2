@@ -833,16 +833,21 @@ export class TripletexAdapter implements AccountingProvider {
       for (const rate of rates) {
         for (const line of rate.projectSpecificRates ?? []) {
           if (!line.activity?.id || line.hourlyRate == null || present.has(line.activity.id)) continue;
-          await this.client.request("/project/hourlyRates/projectSpecificRates", {
-            method: "POST",
-            body: JSON.stringify({
-              projectHourlyRate: { id: hourlyRateId },
-              activity: { id: line.activity.id },
-              ...(line.employee?.id ? { employee: { id: line.employee.id } } : {}),
-              hourlyRate: line.hourlyRate,
-              hourlyCostPercentage: line.hourlyCostPercentage ?? 0,
-            }),
-          });
+          try {
+            await this.client.request("/project/hourlyRates/projectSpecificRates", {
+              method: "POST",
+              body: JSON.stringify({
+                projectHourlyRate: { id: hourlyRateId },
+                activity: { id: line.activity.id },
+                ...(line.employee?.id ? { employee: { id: line.employee.id } } : {}),
+                hourlyRate: line.hourlyRate,
+                hourlyCostPercentage: line.hourlyCostPercentage ?? 0,
+              }),
+            });
+          } catch (error: unknown) {
+            const duplicate = error instanceof TripletexApiError && (error.status === 409 || error.message.includes("Duplicate"));
+            if (!duplicate) throw error;
+          }
           present.add(line.activity.id);
         }
       }
@@ -850,17 +855,23 @@ export class TripletexAdapter implements AccountingProvider {
     for (const row of projectPrices) {
       const product = row.product as { id?: number } | undefined;
       if (!product?.id) continue;
-      await this.client.request("/product/price", {
-        method: "POST",
-        body: JSON.stringify({
-          product: { id: product.id },
-          project: { id: targetId },
-          ...(row.priceExcludingVatCurrency != null
-            ? { priceExcludingVatCurrency: row.priceExcludingVatCurrency }
-            : {}),
-          ...(row.fromDate ? { fromDate: row.fromDate } : {}),
-        }),
-      });
+      try {
+        await this.client.request("/product/price", {
+          method: "POST",
+          body: JSON.stringify({
+            product: { id: product.id },
+            project: { id: targetId },
+            ...(row.priceExcludingVatCurrency != null
+              ? { priceExcludingVatCurrency: row.priceExcludingVatCurrency }
+              : {}),
+            ...(row.fromDate ? { fromDate: row.fromDate } : {}),
+          }),
+        });
+      } catch (error: unknown) {
+        if (!(error instanceof TripletexApiError) || (error.status !== 400 && error.status !== 409 && error.status !== 422)) {
+          throw error;
+        }
+      }
     }
   }
 

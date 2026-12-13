@@ -12,6 +12,7 @@ export const createDocumentSchema = z.object({
   tenantId: z.string().cuid(),
   kind: z.nativeEnum(DocumentKind),
   title: z.string().min(3, "Tittel må være minst 3 tegn"),
+  documentNumber: z.string().max(40).optional().nullable(),
   version: z.string().min(1, "Versjon er påkrevd").default("v1.0"),
   ownerId: z.string().cuid().optional().nullable(),
   templateId: z.string().cuid().optional().nullable(),
@@ -25,6 +26,7 @@ export const createDocumentSchema = z.object({
 export const updateDocumentSchema = z.object({
   id: z.string().cuid(),
   title: z.string().min(3).optional(),
+  documentNumber: z.string().max(40).nullable().optional(),
   kind: z.nativeEnum(DocumentKind).optional(),
   version: z.string().optional(),
   status: z.nativeEnum(DocStatus).optional(),

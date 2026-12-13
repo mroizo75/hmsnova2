@@ -8,6 +8,7 @@ import { useTranslations } from "next-intl";
 import { fetchMeasures } from "@/server/queries/measure.queries";
 import { isOverdueMeasure } from "@/lib/follow-up-filters";
 import { FollowUpFilterNotice } from "@/features/dashboard/components/follow-up-filter-notice";
+import { PostponeOverdueMeasures } from "@/features/measures/components/postpone-overdue-measures";
 
 type MeasureData = NonNullable<Awaited<ReturnType<typeof fetchMeasures>>>;
 
@@ -30,6 +31,7 @@ export function MeasuresContent({ initialData, source, overdueOnly = false }: Me
 
   const { measures, stats } = data;
   const visibleMeasures = overdueOnly ? measures.filter((measure) => isOverdueMeasure(measure)) : measures;
+  const overdueCount = overdueOnly ? visibleMeasures.length : measures.filter((measure) => isOverdueMeasure(measure)).length;
   const clearHref = source ? `/dashboard/actions?source=${source}` : "/dashboard/actions";
 
   return (
@@ -92,8 +94,9 @@ export function MeasuresContent({ initialData, source, overdueOnly = false }: Me
       ) : null}
 
       <Card>
-        <CardHeader>
+        <CardHeader className="flex-row flex-wrap items-center justify-between gap-3 space-y-0">
           <CardTitle>{overdueOnly ? t("followUp.listTitle") : t("list.title")}</CardTitle>
+          <PostponeOverdueMeasures count={overdueCount} source={source} />
         </CardHeader>
         <CardContent>
           {overdueOnly && visibleMeasures.length === 0 ? (

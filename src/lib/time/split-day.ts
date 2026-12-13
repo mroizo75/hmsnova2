@@ -45,6 +45,45 @@ export function ordinaryProjectSplit(segments: SplitSegment[]): { billed: SplitS
   return { billed, creditHours: Math.round(credit * 100) / 100 };
 }
 
+const SEGMENT_RANK: Record<string, number> = {
+  NORMAL: 0,
+  OVERTIME_40: 1,
+  OVERTIME_50: 2,
+  OVERTIME_100: 3,
+  WEEKEND: 4,
+};
+
+/** Klokkeslett for hver timeart, i rekkefølge. Lunsj ligger i den ordinære raden. */
+export function assignSegmentClocks(
+  clockFrom: string,
+  clockTo: string,
+  lunchMinutes: number,
+  segments: Array<{ timeType: string; hours: number }>
+): Array<{ timeType: string; hours: number; clockFrom: string; clockTo: string }> {
+  const start = parseClockToHours(clockFrom);
+  const end = parseClockToHours(clockTo);
+  if (start == null || end == null) return [];
+  const rows = [...segments]
+    .filter((segment) => segment.hours > 0)
+    .sort((a, b) => (SEGMENT_RANK[a.timeType] ?? 9) - (SEGMENT_RANK[b.timeType] ?? 9));
+  let cursor = start;
+  let lunchLeft = Math.max(0, lunchMinutes) / 60;
+  return rows.map((segment, index) => {
+    const from = cursor;
+    const isLast = index === rows.length - 1;
+    const lunchHere = segment.timeType === "NORMAL" ? lunchLeft : 0;
+    if (segment.timeType === "NORMAL") lunchLeft = 0;
+    const span = segment.hours + lunchHere;
+    cursor = isLast ? end : Math.round((from + span) * 100) / 100;
+    return {
+      timeType: segment.timeType,
+      hours: segment.hours,
+      clockFrom: hoursToClock(from),
+      clockTo: hoursToClock(cursor),
+    };
+  });
+}
+
 export function weekdayNormHours(rules: DayRules): number {
   const lunchHours = rules.lunchMinutes / 60;
   return Math.max(0, Math.round((rules.dayEndHour - rules.dayStartHour - lunchHours) * 100) / 100);

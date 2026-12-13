@@ -238,6 +238,8 @@ export function DayTimesheetScreen({
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const submitter = (e.nativeEvent as SubmitEvent).submitter;
+    if (submitter instanceof HTMLElement && submitter.closest("[role='dialog']")) return;
     const km = Number(String(kilometers).replace(",", "."));
     if (kilometers.trim() && (Number.isNaN(km) || km <= 0)) {
       toast({ title: t("error"), description: t("travelKmInvalid"), variant: "destructive" });

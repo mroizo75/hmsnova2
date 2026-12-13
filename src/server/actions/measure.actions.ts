@@ -8,6 +8,7 @@ import {
   AI_RISK_MEASURE_STATUS,
   completeMeasureSchema,
   createMeasureSchema,
+  postponeMeasureDueAt,
   resolveMeasureFollowUp,
   riskAssessmentMeasureDueAt,
   updateMeasureSchema,
@@ -15,7 +16,9 @@ import {
 import { resolveIncidentStage } from "@/lib/incident-stage";
 import { notifyTaskAssigned } from "@/lib/task-assignment-notice";
 import { IncidentStage } from "@prisma/client";
+import { ZodError, z } from "zod";
 import { AuditLog } from "@/lib/audit-log";
+import { MEASURE_LIST_SOURCES, measureListSourceWhere } from "@/features/measures/lib/measure-source";
 
 async function getSessionContext() {
   const tenantContext = await getRequiredTenantContext();
@@ -31,6 +34,19 @@ async function getSessionContext() {
   
   return { user, tenantId: tenantContext.tenantId };
 }
+
+function formatActionError(error: unknown, fallback: string): string {
+  if (error instanceof ZodError) {
+    return error.issues.map((issue) => issue.message).join(". ");
+  }
+  if (error instanceof Error) return error.message;
+  return fallback;
+}
+
+const postponeOverdueMeasuresSchema = z.object({
+  years: z.union([z.literal(1), z.literal(2)]),
+  source: z.enum(MEASURE_LIST_SOURCES).optional(),
+});
 
 const parseOptionalNumber = (value: any) => {
   if (value === undefined || value === null || value === "") return undefined;
@@ -628,6 +644,61 @@ export async function markPendingMeasuresInProgress(input: {
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Kunne ikke oppdatere tiltakene";
     return { success: false as const, error: message };
+  }
+}
+
+/**
+ * Flytter fristen på alle åpne, forfalte tiltak ett eller to år.
+ * Fullførte tiltak endres ikke. IK-HMS § 5 nr. 6: oppfølgingen fortsetter, saken lukkes ikke.
+ */
+export async function postponeOverdueMeasures(input: { years: 1 | 2; source?: string }) {
+  try {
+    const { user, tenantId } = await getSessionContext();
+    const parsed = postponeOverdueMeasuresSchema.parse(input);
+    const now = new Date();
+
+    const overdue = await prisma.measure.findMany({
+      where: {
+        tenantId,
+        status: { not: "DONE" },
+        dueAt: { lt: now },
+        ...measureListSourceWhere(parsed.source),
+      },
+      select: { id: true, dueAt: true, status: true },
+    });
+
+    if (overdue.length === 0) {
+      return { success: true as const, count: 0 };
+    }
+
+    await prisma.$transaction(
+      async (tx) => {
+        for (const measure of overdue) {
+          await tx.measure.update({
+            where: { id: measure.id, tenantId },
+            data: {
+              dueAt: postponeMeasureDueAt(measure.dueAt, parsed.years, now),
+              ...(measure.status === "OVERDUE" ? { status: "IN_PROGRESS" as const } : {}),
+            },
+          });
+        }
+      },
+      { timeout: 30_000 },
+    );
+
+    await AuditLog.log(tenantId, user.id, "MEASURES_DUE_POSTPONED", "Measure", tenantId, {
+      years: parsed.years,
+      source: parsed.source ?? null,
+      count: overdue.length,
+      measureIds: overdue.map((measure) => measure.id),
+    });
+
+    revalidatePath("/dashboard/actions");
+    revalidatePath("/dashboard");
+    triggerRealtimeEvent(tenantId, "measure-updated");
+    return { success: true as const, count: overdue.length };
+  } catch (error: unknown) {
+    return { success: false as const, error: formatActionError(error, "Kunne ikke flytte fristene") };
   }
 }
 

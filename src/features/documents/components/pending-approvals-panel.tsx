@@ -80,7 +80,10 @@ export function PendingApprovalsPanel({
                   return (
                     <li key={document.id} className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:justify-between">
                       <div className="min-w-0">
-                        <p className="font-medium leading-snug">{document.title}</p>
+                        <p className="font-medium leading-snug">
+                          {document.documentNumber ? `${document.documentNumber} · ` : ""}
+                          {document.title}
+                        </p>
                         <p className="text-xs text-muted-foreground">
                           {kindT(`kind.${document.kind}`)} · {document.version}
                         </p>

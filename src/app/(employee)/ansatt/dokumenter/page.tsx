@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { prisma } from "@/lib/db";
 import { distributableDocumentsWhere } from "@/lib/document-module-scope";
+import { assignMissingDocumentNumbers } from "@/lib/assign-document-numbers";
 import { pendingReadConfirmations } from "@/features/documents/lib/read-confirmation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,6 +33,8 @@ export default async function AnsattDokumenter() {
   });
 
   const userRole = userTenant?.role || "ANSATT";
+
+  await assignMissingDocumentNumbers(session.user.tenantId);
 
   // Hent alle godkjente dokumenter for denne tenanten
   const allDocuments = await prisma.document.findMany({
@@ -125,6 +128,7 @@ export default async function AnsattDokumenter() {
                     {/* Info */}
                     <div className="flex-1 min-w-0">
                       <h3 className="font-semibold mb-1 truncate">
+                        {doc.documentNumber ? `${doc.documentNumber} · ` : ""}
                         {doc.title}
                       </h3>
                       

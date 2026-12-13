@@ -27,6 +27,7 @@ import { Slider } from "@/components/ui/slider";
 import { useRefreshAfterSave } from "@/hooks/use-refresh-after-save";
 import { useToast } from "@/hooks/use-toast";
 import { approveAiRiskMeasures, previewAiRiskMeasures } from "@/server/actions/ai-risk-measures.actions";
+import { riskAssessmentMeasureDueAt } from "@/features/measures/schemas/measure.schema";
 
 const MEASURE_CATEGORIES = ["CORRECTIVE", "PREVENTIVE", "IMPROVEMENT", "MITIGATION"] as const;
 type MeasureCategoryValue = (typeof MEASURE_CATEGORIES)[number];
@@ -45,14 +46,11 @@ interface DraftRow {
   suggestedDueDays: number;
 }
 
-function dueDateFromDays(days: number): string {
-  const safeDays = Number.isFinite(days) ? Math.max(0, Math.round(days)) : 0;
-  const date = new Date();
-  date.setHours(0, 0, 0, 0);
-  date.setDate(date.getDate() + safeDays);
-  const month = String(date.getMonth() + 1).padStart(2, "0");
-  const day = String(date.getDate()).padStart(2, "0");
-  return `${date.getFullYear()}-${month}-${day}`;
+function riskMeasureDueInputValue(now = new Date()): string {
+  const due = riskAssessmentMeasureDueAt(now);
+  const month = String(due.getMonth() + 1).padStart(2, "0");
+  const day = String(due.getDate()).padStart(2, "0");
+  return `${due.getFullYear()}-${month}-${day}`;
 }
 
 function isDuplicateMeasureTitle(title: string, existingTitles: readonly string[]): boolean {
@@ -105,7 +103,7 @@ function AiRiskMeasureSuggestionsDialog({
   const [existingTitles, setExistingTitles] = useState<string[]>([]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [responsibleId, setResponsibleId] = useState(users.some((user) => user.id === ownerId) ? ownerId : "");
-  const [dueAt] = useState(dueDateFromDays(0));
+  const [dueAt] = useState(() => riskMeasureDueInputValue());
   const [currentLikelihood, setCurrentLikelihood] = useState(1);
   const [currentConsequence, setCurrentConsequence] = useState(1);
   const [residualLikelihood, setResidualLikelihood] = useState(1);

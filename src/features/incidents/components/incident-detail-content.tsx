@@ -262,6 +262,37 @@ export function IncidentDetailContent({
         />
       ) : null}
 
+      {(incident.relatedRoutine || incident.risk || incident.department) && (
+        <div className="flex flex-col gap-2">
+          {incident.department && (
+            <p className="rounded-xl border px-4 py-3 text-sm">
+              <span className="font-medium">Avdeling</span>
+              <span className="mt-1 block">{incident.department.name}</span>
+            </p>
+          )}
+          {incident.relatedRoutine && (
+            <Link
+              href={`/dashboard/rutiner/${incident.relatedRoutine.id}`}
+              className="block rounded-xl border px-4 py-3 text-sm"
+            >
+              <span className="font-medium">Rutine</span>
+              <span className="mt-1 block">{incident.relatedRoutine.title}</span>
+            </Link>
+          )}
+          {incident.risk && (
+            <Link
+              href={`/dashboard/risks/${incident.risk.id}`}
+              className="block rounded-xl border px-4 py-3 text-sm"
+            >
+              <span className="font-medium">Risiko</span>
+              <span className="mt-1 block">
+                {incident.risk.title} · score {incident.risk.score}
+              </span>
+            </Link>
+          )}
+        </div>
+      )}
+
       {incident.checklistAnswers?.[0] && (
         <Link
           href={`/dashboard/sjekklister/${incident.checklistAnswers[0].run.checklistId}/innsendinger/${incident.checklistAnswers[0].run.id}`}

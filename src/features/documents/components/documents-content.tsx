@@ -57,6 +57,7 @@ export function DocumentsContent({ initialData }: DocumentsContentProps) {
         documents={pending.map((document: any) => ({
           id: document.id,
           title: document.title,
+          documentNumber: document.documentNumber,
           kind: document.kind,
           version: document.version,
           owner: document.owner ?? null,

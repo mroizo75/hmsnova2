@@ -215,6 +215,7 @@
     "colSubproject": "Underprosjekt",
     "colTime": "Tid",
     "colHours": "Timer",
+    "segmentHours": "Timer",
     "colWork": "Arbeidstimer",
     "colPause": "Pause",
     "colOt50": "Overtid 50 %",
@@ -3527,7 +3528,17 @@
       "overdue": "Viser forfalte tiltak som ikke er fullført. Fristen er passert.",
       "showAll": "Vis alle tiltak",
       "listTitle": "Forfalte tiltak",
-      "empty": "Ingen forfalte tiltak."
+      "empty": "Ingen forfalte tiltak.",
+      "postponeOne": "Flytt 1 år",
+      "postponeTwo": "Flytt 2 år",
+      "postponeWorking": "Flytter frister...",
+      "postponeTitle": "Flytt fristen {years} år",
+      "postponeDescription": "Fristen på {count} forfalte tiltak flyttes {years} år frem. Tiltakene lukkes ikke. Ligger en frist fortsatt i fortiden etterpå, settes den {years} år fra i dag. Endringen lagres i historikken.",
+      "postponeConfirm": "Flytt frist",
+      "postponeCancel": "Avbryt",
+      "postponeDone": "{count} tiltak fikk ny frist {years} år frem.",
+      "postponeNone": "Ingen forfalte tiltak å flytte.",
+      "postponeError": "Kunne ikke flytte fristene"
     },
     "iso": {
       "title": "📋 ISO 9001 Krav til tiltak",
@@ -4186,7 +4197,7 @@
         "responsible": "Ansvarlig person",
         "selectResponsible": "Velg ansvarlig",
         "dueAt": "Frist",
-        "fixedSchedule": "Fristen er dagens dato. Status settes til pågår, og oppfølging er årlig.",
+        "fixedSchedule": "Fristen er ett år fram. Status settes til pågår, og oppfølging er årlig.",
         "retry": "Hent nye forslag",
         "approve": "Godkjenn valgte tiltak",
         "approving": "Lagrer...",
@@ -5203,6 +5214,7 @@
       "REVISOR": "Revisor"
     },
     "table": {
+      "number": "Dokumentnummer",
       "title": "Tittel",
       "type": "Type",
       "version": "Versjon",
@@ -5267,7 +5279,9 @@
     "global": "Global",
     "templateSelected": "Mal valgt",
     "defaultChangeComment": "Første versjon opprettet",
+    "documentNumberHelp": "Valgfritt. Tomt felt får neste ledige nummer, for eksempel PRO-001. Nummeret følger dokumentet gjennom alle versjoner.",
     "fields": {
+      "documentNumber": "Dokumentnummer",
       "title": "Tittel *",
       "kind": "Type dokument *",
       "version": "Versjon",
@@ -5304,6 +5318,7 @@
       "REVISOR": "Revisor"
     },
     "placeholders": {
+      "documentNumber": "PRO-001",
       "title": "F.eks. HMS-håndbok 2025",
       "kind": "F.eks. HMS-håndbok, Lover og regler, Prosedyre",
       "owner": "Velg ansvarlig",
@@ -5357,7 +5372,9 @@
     "global": "Global",
     "templateSelected": "Mal valgt",
     "visibleForAll": "📢 Synlig for alle roller",
+    "documentNumberHelp": "Nummeret følger dokumentet. Ny versjon bytter fil, ikke nummer.",
     "fields": {
+      "documentNumber": "Dokumentnummer",
       "title": "Tittel *",
       "kind": "Type dokument *",
       "version": "Versjon",
@@ -5393,6 +5410,7 @@
       "REVISOR": "Revisor"
     },
     "placeholders": {
+      "documentNumber": "PRO-001",
       "title": "F.eks. HMS-håndbok 2025",
       "kind": "Velg type",
       "owner": "Velg ansvarlig",

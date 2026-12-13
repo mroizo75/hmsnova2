@@ -6,6 +6,7 @@ import { authOptions } from "@/lib/auth";
 import { getPermissions, getVisibleNavItems } from "@/lib/permissions";
 import { getSetupGuideProgress } from "@/server/actions/onboarding.actions";
 import { distributableDocumentsWhere } from "@/lib/document-module-scope";
+import { assignMissingDocumentNumbers } from "@/lib/assign-document-numbers";
 import { isDocumentAttention } from "@/lib/document-attention";
 import { incidentListWhere } from "@/server/lib/incident-access";
 import {
@@ -44,6 +45,10 @@ export async function fetchDashboardData() {
   const permissions = getPermissions(selectedMembership.role, selectedMembership.extraRoles);
   const tenantId = selectedMembership.tenantId;
   const userRole = selectedMembership.role;
+
+  if (permissions.canReadDocuments) {
+    await assignMissingDocumentNumbers(tenantId);
+  }
 
   const [documents, risks, incidents, measures, audits, trainings, goals, inspections, forms, routines, pendingDocuments] = await Promise.all([
     permissions.canReadDocuments
@@ -122,6 +127,7 @@ export async function fetchDashboardData() {
           select: {
             id: true,
             title: true,
+            documentNumber: true,
             kind: true,
             version: true,
             owner: { select: { id: true, name: true, email: true } },
