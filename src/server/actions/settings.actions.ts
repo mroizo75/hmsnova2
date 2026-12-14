@@ -7,10 +7,11 @@ import bcrypt from "bcryptjs";
 import { AuditLog } from "@/lib/audit-log";
 import { assertNoManagerCycle } from "@/lib/incident-notification-routing";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
-import { Role } from "@prisma/client";
+import { Prisma, Role } from "@prisma/client";
 import { getInvitableRoles } from "@/lib/permissions";
 import { extraRolesWithSelfHms, membershipRoles, parseExtraRoles, serializeExtraRoles } from "@/lib/extra-roles";
 import { aliasDashboardMenuHrefs } from "@/lib/legal-link-repair";
+import { alignBuiltinWidgetsWithMenu, readStoredWidgets } from "@/lib/menu-widget-sync";
 import {
   importUsersIntoTenant,
   inviteUserIntoTenant,
@@ -159,10 +160,44 @@ export async function updateTenantSimpleMenuItems(hrefs: string[]) {
       return { success: false, error: "Kun administratorer kan endre enkel meny" };
     }
 
-    await prisma.tenant.update({
-      where: { id: tenantId },
-      data: { simpleMenuItems: aliasDashboardMenuHrefs(hrefs) ?? hrefs },
-    });
+    const menuHrefs = aliasDashboardMenuHrefs(hrefs) ?? hrefs;
+    const [configs, tenantRecord] = await Promise.all([
+      prisma.dashboardConfig.findMany({
+        where: { tenantId },
+        select: { userId: true, widgets: true },
+      }),
+      prisma.tenant.findUnique({
+        where: { id: tenantId },
+        select: { dashboardLocked: true, lockedDashboardConfig: true },
+      }),
+    ]);
+
+    const lockedWidgets = tenantRecord?.dashboardLocked
+      ? alignBuiltinWidgetsWithMenu(readStoredWidgets(tenantRecord.lockedDashboardConfig), menuHrefs)
+      : null;
+
+    await prisma.$transaction([
+      prisma.tenant.update({
+        where: { id: tenantId },
+        data: {
+          simpleMenuItems: menuHrefs,
+          ...(lockedWidgets
+            ? { lockedDashboardConfig: lockedWidgets as Prisma.InputJsonValue }
+            : {}),
+        },
+      }),
+      ...configs.map((config) =>
+        prisma.dashboardConfig.update({
+          where: { userId_tenantId: { userId: config.userId, tenantId } },
+          data: {
+            widgets: alignBuiltinWidgetsWithMenu(
+              readStoredWidgets(config.widgets),
+              menuHrefs,
+            ) as Prisma.InputJsonValue,
+          },
+        }),
+      ),
+    ]);
 
     await AuditLog.log(tenantId, user.id, "TENANT_SIMPLE_MENU_UPDATED", "Tenant", tenantId, {
       count: hrefs.length,

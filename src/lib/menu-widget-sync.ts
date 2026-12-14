@@ -4,7 +4,7 @@
  * ved onboarding og tilbakestilling.
  */
 
-import { repairDashboardRoute } from "@/lib/legal-link-repair";
+import { aliasDashboardMenuHrefs, repairDashboardRoute } from "@/lib/legal-link-repair";
 
 const PATH_TO_WIDGET: Record<string, string> = {
   "/dashboard/hms-handbok": "hms-handbok",
@@ -39,12 +39,13 @@ const PATH_TO_WIDGET: Record<string, string> = {
   "/dashboard/feedback": "feedback",
   "/dashboard/complaints": "complaints",
   "/dashboard/time-registration": "absence",
+  "/dashboard/avdelinger": "departments",
   "/dashboard/organisasjonskart": "organization",
   "/dashboard/samsvarserklaringer": "electrical",
   "/dashboard/ruh": "ruh",
   "/dashboard/whistleblowing": "whistleblowing",
   "/dashboard/medarbeidersamtale": "employee-reviews",
-  "/dashboard/fravaer": "absence",
+  "/dashboard/fravaer": "fravaer",
   "/dashboard/onboarding": "boarding",
   "/dashboard/personalarkiv": "personnel-archive",
   "/dashboard/hr": "hr",
@@ -114,4 +115,54 @@ export function widgetIdsToMenuPaths(widgetIds: string[]): string[] {
   }
 
   return paths
+}
+
+export type MenuSyncedWidget = {
+  id: string
+  order: number
+  type?: "builtin" | "custom"
+  customLabel?: string
+  customHref?: string
+  customIconName?: string
+  customColorKey?: string
+}
+
+const WIDGET_CONTROLLED_PATHS = new Set(
+  Object.keys(PATH_TO_WIDGET).map((path) => repairDashboardRoute(path) ?? path),
+)
+
+export function readStoredWidgets(value: unknown): MenuSyncedWidget[] {
+  if (!Array.isArray(value)) return []
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return []
+    const widget = item as MenuSyncedWidget
+    if (typeof widget.id !== "string" || widget.id.trim().length === 0) return []
+    return [widget]
+  })
+}
+
+/** Beholder egendefinerte fliser og rekkefølge, og speiler innebygde fliser mot enkel meny. */
+export function alignBuiltinWidgetsWithMenu<T extends MenuSyncedWidget>(
+  widgets: T[],
+  menuHrefs: string[],
+): T[] {
+  const wanted = menuPathsToWidgetIds(menuHrefs)
+  const wantedSet = new Set(wanted)
+  const custom = widgets.filter((widget) => widget.type === "custom")
+  const kept = widgets.filter((widget) => widget.type !== "custom" && wantedSet.has(widget.id))
+  const keptIds = new Set(kept.map((widget) => widget.id))
+  const added = wanted
+    .filter((id) => !keptIds.has(id))
+    .map((id) => ({ id, order: 0, type: "builtin" as const }))
+  return [...kept, ...added, ...custom].map((widget, order) => ({ ...widget, order })) as T[]
+}
+
+/**
+ * Oppdaterer enkel meny ut fra flisene.
+ * Stier uten flis (innstillinger, hjelp, oversikt) beholdes slik de var.
+ */
+export function alignMenuWithWidgets(widgetIds: string[], previousMenu: string[]): string[] {
+  const previous = aliasDashboardMenuHrefs(previousMenu) ?? []
+  const kept = previous.filter((href) => !WIDGET_CONTROLLED_PATHS.has(repairDashboardRoute(href) ?? href))
+  return aliasDashboardMenuHrefs([...kept, ...widgetIdsToMenuPaths(widgetIds)]) ?? kept
 }

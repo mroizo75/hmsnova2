@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { updateTenantSimpleMenuItems } from "@/server/actions/settings.actions";
 import { useToast } from "@/hooks/use-toast";
@@ -44,22 +43,21 @@ export function SimpleMenuSettings({
     ),
   );
 
-  useEffect(() => {
-    const hrefs =
-      initialSimpleMenuItems && Array.isArray(initialSimpleMenuItems)
-        ? initialSimpleMenuItems
-        : DEFAULT_SIMPLE_MENU_HREFS;
-    setSelected(new Set(hrefs));
-  }, [initialSimpleMenuItems]);
+  const savedKey = (
+    initialSimpleMenuItems && Array.isArray(initialSimpleMenuItems)
+      ? initialSimpleMenuItems
+      : DEFAULT_SIMPLE_MENU_HREFS
+  ).join("\n");
 
-  const toggle = (href: string) => {
+  useEffect(() => {
+    setSelected(new Set(savedKey.length > 0 ? savedKey.split("\n") : []));
+  }, [savedKey]);
+
+  const setHref = (href: string, checked: boolean) => {
     setSelected((prev) => {
       const next = new Set(prev);
-      if (next.has(href)) {
-        next.delete(href);
-      } else {
-        next.add(href);
-      }
+      if (checked) next.add(href);
+      else next.delete(href);
       return next;
     });
   };
@@ -130,19 +128,17 @@ export function SimpleMenuSettings({
                 {group.items.map((item) => (
                   <div
                     key={item.href}
-                    className="flex items-center space-x-2 rounded-lg border p-3"
+                    className="flex cursor-pointer items-center space-x-2 rounded-lg border p-3"
+                    onClick={() => setHref(item.href, !selected.has(item.href))}
                   >
                     <Checkbox
                       id={`simple-${item.href}`}
+                      aria-label={t(item.label)}
                       checked={selected.has(item.href)}
-                      onCheckedChange={() => toggle(item.href)}
+                      onClick={(event) => event.stopPropagation()}
+                      onCheckedChange={(checked) => setHref(item.href, checked === true)}
                     />
-                    <Label
-                      htmlFor={`simple-${item.href}`}
-                      className="flex-1 cursor-pointer text-sm font-normal"
-                    >
-                      {t(item.label)}
-                    </Label>
+                    <span className="flex-1 text-sm">{t(item.label)}</span>
                   </div>
                 ))}
               </div>

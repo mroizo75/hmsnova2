@@ -300,7 +300,7 @@ export const EMPLOYEE_WIDGET_REGISTRY: EmployeeWidgetDefinition[] = [
     color: "text-teal-600",
     bgColor: "bg-teal-100",
     borderColor: "border-teal-300",
-    adminWidgetId: "absence",
+    adminWidgetId: "fravaer",
   },
   {
     id: "emp-boarding",
@@ -406,7 +406,9 @@ export function getEmployeeWidgetsFromLockedConfig(
     .filter((empWidget) => {
       if (!empWidget.adminWidgetId) return true;
       if (ALWAYS_VISIBLE_EMPLOYEE_WIDGET_IDS.has(empWidget.id)) return true;
-      return adminWidgetOrder.has(empWidget.adminWidgetId);
+      if (adminWidgetOrder.has(empWidget.adminWidgetId)) return true;
+      // Eldre flis «absence» var både timer og fravær. Behold ansatt-flisen til menyen lagres på nytt.
+      return empWidget.adminWidgetId === "fravaer" && adminWidgetOrder.has("absence");
     })
     .sort((left, right) => {
       const leftOrder = left.adminWidgetId

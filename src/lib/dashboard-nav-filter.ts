@@ -33,9 +33,6 @@ export function getIndustrySimpleHrefs(industry: string | null | undefined): str
   return BRANSJE_MODULES[key]?.modules ?? [];
 }
 
-/** Skjemaer kan ikke redigeres fra sjekklister eller andre moduler, så inngangen skal alltid ligge i menyen. */
-const PINNED_SIMPLE_MENU_HREFS = new Set(["/dashboard/forms"]);
-
 export function isHrefVisibleInSimpleMode(
   href: string,
   defaultSimple: boolean,
@@ -43,7 +40,6 @@ export function isHrefVisibleInSimpleMode(
   simpleMenuItems: string[] | null,
   industryHrefs: string[],
 ): boolean {
-  if (PINNED_SIMPLE_MENU_HREFS.has(href)) return true;
   // Lagret utvalg er menyen. alwaysShow og bransjepakke gjelder bare før noe er lagret.
   if (simpleMenuItems !== null) return simpleMenuItems.includes(href);
   if (alwaysShow) return true;

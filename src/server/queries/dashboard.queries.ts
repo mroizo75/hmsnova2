@@ -73,7 +73,7 @@ export async function fetchDashboardData() {
       ? prisma.measure.findMany({
           where: {
             tenantId,
-            ...(userRole === "ANSATT" && { assignedToId: user.id }),
+            ...(userRole === "ANSATT" && { responsibleId: user.id }),
           },
         })
       : [],

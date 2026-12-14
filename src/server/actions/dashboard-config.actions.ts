@@ -1,10 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { getDefaultWidgetIdsForIndustry } from "@/features/dashboard/lib/widget-registry";
-import { menuPathsToWidgetIds } from "@/lib/menu-widget-sync";
+import { alignMenuWithWidgets, menuPathsToWidgetIds } from "@/lib/menu-widget-sync";
+import { DEFAULT_SIMPLE_MENU_HREFS } from "@/lib/dashboard-nav-config";
 import {
   DEFAULT_HMS_PULSE_ITEMS,
   ensureMandatoryHmsPulseItems,
@@ -260,7 +262,7 @@ export async function saveDashboardConfig(
 
     const tenantRecord = await prisma.tenant.findUnique({
       where: { id: tenantId },
-      select: { dashboardLocked: true },
+      select: { dashboardLocked: true, simpleMenuItems: true },
     });
 
     const membership = user.tenants.find((t) => t.tenantId === tenantId);
@@ -273,19 +275,33 @@ export async function saveDashboardConfig(
     const normalizedWidgets = normalizeDashboardWidgets(widgets);
     const widgetsJson = normalizedWidgets as unknown as import("@prisma/client").Prisma.InputJsonValue;
 
-    await prisma.dashboardConfig.upsert({
-      where: { userId_tenantId: { userId: user.id, tenantId } },
-      update: { widgets: widgetsJson },
-      create: { userId: user.id, tenantId, widgets: widgetsJson },
-    });
+    const previousMenu = Array.isArray(tenantRecord?.simpleMenuItems)
+      ? (tenantRecord.simpleMenuItems as string[])
+      : DEFAULT_SIMPLE_MENU_HREFS;
+    const nextMenu = alignMenuWithWidgets(
+      normalizedWidgets.filter((widget) => widget.type !== "custom").map((widget) => widget.id),
+      previousMenu,
+    );
 
-    if (tenantRecord?.dashboardLocked && isAdmin) {
-      await prisma.tenant.update({
+    await prisma.$transaction([
+      prisma.dashboardConfig.upsert({
+        where: { userId_tenantId: { userId: user.id, tenantId } },
+        update: { widgets: widgetsJson },
+        create: { userId: user.id, tenantId, widgets: widgetsJson },
+      }),
+      prisma.tenant.update({
         where: { id: tenantId },
-        data: { lockedDashboardConfig: widgetsJson },
-      });
-    }
+        data: {
+          simpleMenuItems: nextMenu,
+          ...(tenantRecord?.dashboardLocked && isAdmin
+            ? { lockedDashboardConfig: widgetsJson }
+            : {}),
+        },
+      }),
+    ]);
 
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/settings");
     return { success: true };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Ukjent feil";

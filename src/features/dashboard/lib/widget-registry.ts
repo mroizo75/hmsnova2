@@ -371,8 +371,8 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
   // Personal & Administrasjon
   {
     id: "absence",
-    label: "Ferie/Fravær",
-    description: "Fravær, ferie og permisjoner",
+    label: "Timeregistrering",
+    description: "Registrer arbeidstid, prosjekt og kjøring",
     icon: CalendarDays,
     href: "/dashboard/time-registration",
     category: "personal",
@@ -585,7 +585,7 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     isAdvanced: true,
   },
   {
-    id: "absence",
+    id: "fravaer",
     label: "Fravær & ferie",
     description: "Registrering og oppfølging av fravær, ferie og permisjon (AML § 5-1)",
     icon: CalendarDays,
@@ -619,6 +619,18 @@ export const WIDGET_REGISTRY: WidgetDefinition[] = [
     bgColor: "bg-slate-50",
     borderColor: "border-slate-200",
     permission: "personnelArchive",
+  },
+  {
+    id: "departments",
+    label: "Avdelinger",
+    description: "Avdelinger, verneområder og organisering (AML § 6-1, § 6-2)",
+    icon: Building2,
+    href: "/dashboard/avdelinger",
+    category: "personal",
+    color: "text-slate-700",
+    bgColor: "bg-slate-50",
+    borderColor: "border-slate-200",
+    permission: "departments",
   },
 
   // Bransje-spesifikke moduler

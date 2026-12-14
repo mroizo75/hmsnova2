@@ -13,7 +13,7 @@ import { FRIMURERLOGE_MENU } from "../src/lib/frimurerloge-package";
 import { provisionIndustryPackage } from "../src/server/actions/industry-provision.actions";
 import { ensureTenantHandbook } from "../src/server/actions/hms-handbok.actions";
 
-const prisma = new PrismaClient();
+export const prisma = new PrismaClient();
 
 const SLUG = "loge-demo";
 const PASSWORD = "LogeDemo2026";
@@ -140,7 +140,7 @@ async function main() {
   console.log("Brannøvelser: " + drills);
 }
 
-async function seedFasit(input: {
+export async function seedFasit(input: {
   tenantId: string;
   omId: string;
   hmsId: string;
@@ -631,11 +631,14 @@ async function membership(
   await prisma.user.update({ where: { id: userId }, data: { lastTenantId: tenantId } });
 }
 
-main()
-  .catch((error) => {
-    console.error(error);
-    process.exit(1);
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+const entry = process.argv[1]?.replaceAll("\\", "/") ?? "";
+if (entry.endsWith("prisma/seed-frimurerloge.ts")) {
+  main()
+    .catch((error) => {
+      console.error(error);
+      process.exit(1);
+    })
+    .finally(async () => {
+      await prisma.$disconnect();
+    });
+}
