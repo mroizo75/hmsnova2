@@ -2,8 +2,8 @@
  * Demologe med utfylt fasit: håndbok, mål, rutiner, vernerunde, brann,
  * el-kontroll, opplæring, stoffkartotek og årshjul.
  *
- * Kjør: npm run db:seed:loge
- * Passord for alle brukere: LogeDemo2026
+ * Kjør: LOGE_DEMO_PASSWORD="..." npm run db:seed:loge
+ * Passordet settes i LOGE_DEMO_PASSWORD og skal ikke ligge i kildekoden.
  * Dette er en demo, ikke en ekte loge. Ikke kjør den i produksjon.
  */
 import "dotenv/config";
@@ -16,7 +16,6 @@ import { ensureTenantHandbook } from "../src/server/actions/hms-handbok.actions"
 export const prisma = new PrismaClient();
 
 const SLUG = "loge-demo";
-const PASSWORD = "LogeDemo2026";
 
 const ROLE_NAMES: Record<string, string> = {
   "Ordførende Mester / ansvarlig leder": "Erik Holm",
@@ -38,7 +37,11 @@ function daysFromNow(days: number): Date {
 }
 
 async function main() {
-  const password = await bcrypt.hash(PASSWORD, 10);
+  const plainPassword = process.env.LOGE_DEMO_PASSWORD ?? "";
+  if (plainPassword.length < 12) {
+    throw new Error("Sett LOGE_DEMO_PASSWORD med minst 12 tegn.");
+  }
+  const password = await bcrypt.hash(plainPassword, 10);
   const existing = await prisma.tenant.findUnique({ where: { slug: SLUG } });
   if (existing) {
     await prisma.tenant.delete({ where: { id: existing.id } });
@@ -128,7 +131,7 @@ async function main() {
 
   console.log("Demologe Nova er klar, med utfylt fasit.");
   console.log("Adresse: http://localhost:3000/login");
-  console.log("Passord for alle: " + PASSWORD);
+  console.log("Passordet er det du satte i LOGE_DEMO_PASSWORD.");
   console.log("Ordførende Mester: om@loge-demo.hmsnova.no");
   console.log("HMS-ansvarlig: hms@loge-demo.hmsnova.no");
   console.log("Vaktmester: vaktmester@loge-demo.hmsnova.no");

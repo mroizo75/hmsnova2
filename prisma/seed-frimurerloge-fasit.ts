@@ -3,7 +3,7 @@
  * Brukes til visningen 4. januar. Rører bare slug loge-fasit.
  *
  * På serveren:
- *   SEED_FRIMURERLOGE_FASIT=1 FRIMURERLOGE_FASIT_PASSWORD="et-langt-passord" npm run db:seed:loge-fasit
+ *   SEED_FRIMURERLOGE_FASIT=1 FRIMURERLOGE_FASIT_PASSWORD="..." npm run db:seed:loge-fasit
  *
  * Finnes logen fra før, stoppes skriptet. Bygg den på nytt med FRIMURERLOGE_FASIT_RESET=1.
  * Passordet skrives ikke i kildekoden og skrives ikke ut.
