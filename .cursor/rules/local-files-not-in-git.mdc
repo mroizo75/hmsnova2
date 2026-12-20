@@ -1,0 +1,12 @@
+---
+description: Lokale doc-, markdown-, test- og tmp-filer skal aldri på git
+alwaysApply: true
+---
+
+# Lokale filer skal ikke på git
+
+Filer vi lager lokalt i `docs/`, `markdown/`, `tests/`, `scripts/`, `_tmp*/`, `tmp/` og andre arbeidsmapper skal aldri committes eller pushes.
+
+Det samme gjelder anbud, tilbud, PDF, Word, Excel, utkast og interne notater.
+
+Når du committer: ikke bruk `git add .` uten å sjekke at slike filer er utenfor. Hvis de allerede er sporet, fjern dem fra git med `git rm --cached` og behold dem lokalt.

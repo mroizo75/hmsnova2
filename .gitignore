@@ -47,32 +47,19 @@ next-env.d.ts
 # prisma
 /src/generated/
 
-# markdown documentation
+# Lokale arbeidsfiler. Skal aldri ut på git.
 /markdown/
-
-# tests (lokale enhetstester)
 /tests/
-!/tests/
-/tests/*
-!/tests/dashboard-nav-config.test.ts
-!/tests/document-module-scope.test.ts
-!/tests/employee-handbook.test.ts
-!/tests/rate-limit.test.ts
-!/tests/rate-limit-coverage.test.ts
-!/tests/time-tripletex.test.ts
-!/tests/sja/
-!/tests/sja/*.test.ts
-!/tests/bcm/
-!/tests/bcm/*.test.ts
-
-# scripts (internal testing and utilities)
 /scripts/
-
-# Arkiv av utdaterte sider. Skal ikke med i git eller i bygget.
-/gammelt/
-
-# documentation (should not be committed)
 /docs/
+/gammelt/
+/_tmp*/
+/tmp/
+/tmp_*/
+*.md
+!/README.md
+!/AGENTS.md
+!/CLAUDE.md
 
 # seed credentials (inneholder passord)
 prisma/nho-reiseliv-credentials.*
