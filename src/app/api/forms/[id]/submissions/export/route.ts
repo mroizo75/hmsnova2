@@ -15,6 +15,7 @@ import { nb } from "date-fns/locale";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
 import { Role } from "@prisma/client";
+import { parseFormFileKeys } from "@/lib/form-file-keys";
 
 // ── Hjelpefunksjoner ──────────────────────────────────────────────────────────
 
@@ -41,7 +42,9 @@ function formatFieldValue(
   rawValue: string | null,
   fileKey: string | null
 ): string {
-  if (fileKey) return `[Fil vedlagt]`;
+  const storedKeys = parseFormFileKeys(fileKey);
+  if (storedKeys.length === 1) return `[Fil vedlagt]`;
+  if (storedKeys.length > 1) return `[${storedKeys.length} filer vedlagt]`;
   if (!rawValue) return "";
 
   switch (fieldType) {

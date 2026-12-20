@@ -2,7 +2,12 @@ import { redirect } from "next/navigation";
 import { ChecklistOverview } from "@/features/checklists/components/checklist-overview";
 import { fetchChecklistOverview } from "@/server/queries/checklist.queries";
 
-export default async function EmployeeChecklistsPage() {
+export default async function EmployeeChecklistsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
+  const { projectId } = await searchParams;
   const data = await fetchChecklistOverview();
   if (!data) redirect("/login");
   if (data.denied) redirect("/ansatt");
@@ -20,6 +25,7 @@ export default async function EmployeeChecklistsPage() {
         recentRuns={data.recentRuns}
         canManage={false}
         basePath="/ansatt/sjekklister"
+        projectId={projectId}
       />
     </div>
   );

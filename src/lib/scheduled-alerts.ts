@@ -12,6 +12,8 @@ import {
 import { addDays, addMonths, subDays, startOfDay, endOfDay, differenceInDays } from "date-fns";
 import { daysUntil, expiryDigestMessage, pickCurrentTrainings } from "@/features/training/lib/current-training";
 import { roleMatchFilter } from "@/lib/extra-roles";
+import { inspectionFillPath } from "@/lib/employee-portal-path";
+import { notificationPathForUser } from "@/lib/notification-path-for-user";
 import { NotificationType, Role } from "@prisma/client";
 
 /**
@@ -539,7 +541,12 @@ async function checkUpcomingInspections(tenantId: string): Promise<AlertResult> 
         type: "INSPECTION_REMINDER",
         title: "🔍 Vernerunde planlagt",
         message: `Vernerunden "${inspection.title}" er planlagt om ${daysUntil} dag${daysUntil !== 1 ? "er" : ""}.`,
-        link: `/dashboard/inspections/${inspection.id}`,
+        link: await notificationPathForUser(
+          tenantId,
+          inspection.conductedBy,
+          inspectionFillPath(inspection.id, false),
+          inspectionFillPath(inspection.id, true),
+        ),
       });
       notifications++;
     }

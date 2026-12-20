@@ -122,6 +122,7 @@ export default async function PublicTavlePage({ params, searchParams }: Props) {
           tenantId: tavle.tenantId,
           projectId: tavle.projectId,
           sections: tavle.sections.map((s) => ({ type: s.type, config: s.config })),
+          publicToken: token,
         })
       : null;
 

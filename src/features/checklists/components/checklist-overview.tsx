@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { Input } from "@/components/ui/input";
 import type { ChecklistOverviewItem, ChecklistRecentRun } from "@/server/queries/checklist.queries";
+import { checklistFillHref } from "@/features/projects/lib/project-shortcuts";
 
 type Filter = "ACTIVE" | "DRAFT" | "ARCHIVED" | "ALL";
 
@@ -28,11 +29,13 @@ export function ChecklistOverview({
   recentRuns,
   canManage,
   basePath,
+  projectId,
 }: {
   items: ChecklistOverviewItem[];
   recentRuns: ChecklistRecentRun[];
   canManage: boolean;
   basePath: "/dashboard/sjekklister" | "/ansatt/sjekklister";
+  projectId?: string;
 }) {
   const [query, setQuery] = useState("");
   const [filter, setFilter] = useState<Filter>("ACTIVE");
@@ -109,7 +112,7 @@ export function ChecklistOverview({
                 <div className="flex shrink-0 flex-wrap gap-2">
                   {item.canFill && item.status !== "DRAFT" && (
                     <Link
-                      href={basePath === "/dashboard/sjekklister" ? `${basePath}/${item.id}/fyll` : `${basePath}/${item.id}`}
+                      href={checklistFillHref(basePath, item.id, projectId)}
                       className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground"
                     >
                       Fyll ut

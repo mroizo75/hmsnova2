@@ -16,9 +16,13 @@ export default async function RiskAssessmentPage({
   const { id } = await params;
   const resolvedSearchParams = searchParams ? await searchParams : {};
   const openAiParam = resolvedSearchParams.openAi;
+  const projectAiParam = resolvedSearchParams.projectAi;
+  const workTypeParam = resolvedSearchParams.workType;
   const aiRiskTypeParam = resolvedSearchParams.aiRiskType;
   const industryContextParam = resolvedSearchParams.industryContext;
   const openAi = Array.isArray(openAiParam) ? openAiParam[0] === "1" : openAiParam === "1";
+  const projectAi = Array.isArray(projectAiParam) ? projectAiParam[0] === "1" : projectAiParam === "1";
+  const initialWorkType = Array.isArray(workTypeParam) ? workTypeParam[0] : workTypeParam;
   const initialAiRiskType = Array.isArray(aiRiskTypeParam) ? aiRiskTypeParam[0] : aiRiskTypeParam;
   const initialIndustryContext = Array.isArray(industryContextParam)
     ? industryContextParam[0]
@@ -68,6 +72,8 @@ export default async function RiskAssessmentPage({
       openAi={openAi}
       initialAiRiskType={initialAiRiskType}
       initialIndustryContext={initialIndustryContext}
+      projectAi={projectAi}
+      initialWorkType={initialWorkType}
     />
   );
 }

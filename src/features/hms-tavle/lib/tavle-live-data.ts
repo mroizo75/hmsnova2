@@ -13,6 +13,13 @@
 
 import { prisma } from "@/lib/db";
 import { ANNUAL_HMS_PLAN_STEPS } from "@/lib/annual-hms-plan-steps";
+import { readPreviewKeys } from "@/features/drawings/lib/drawing-coordinates";
+import {
+  incidentPinStatus,
+  pinStatusLabel,
+  type DrawingPinVisualStatus,
+} from "@/features/drawings/lib/drawing-pin-status";
+import { selectTavleRiskAssessment } from "@/features/hms-tavle/lib/tavle-risk-selection";
 
 export interface TavleSjaItem {
   id: string;
@@ -74,6 +81,27 @@ export interface TavleSectionRef {
   config: unknown;
 }
 
+export interface TavleSjekklisteData {
+  runsLast30Days: number;
+  openChecklistIncidents: number;
+}
+
+export interface TavleDrawingPin {
+  pageNumber: number;
+  x: number;
+  y: number;
+  status: DrawingPinVisualStatus;
+  label: string;
+}
+
+export interface TavleDrawingData {
+  drawingNumber: string;
+  title: string;
+  revision: string;
+  previewUrls: string[];
+  pins: TavleDrawingPin[];
+}
+
 export interface TavleLiveData {
   sja: TavleSjaItem[];
   vernerunde: TavleVernerundeData | null;
@@ -82,6 +110,8 @@ export interface TavleLiveData {
   kpi: TavleKpiData | null;
   avvik: TavleAvvikItem[];
   risiko: TavleRisikoData | null;
+  sjekklister: TavleSjekklisteData | null;
+  tegning: TavleDrawingData | null;
 }
 
 /** Antall dager framover et gyldighetsbevis regnes som «utløper snart». */
@@ -107,8 +137,9 @@ export async function getTavleLiveData(params: {
   tenantId: string;
   projectId: string | null;
   sections: ReadonlyArray<TavleSectionRef>;
+  publicToken?: string;
 }): Promise<TavleLiveData> {
-  const { tenantId, projectId, sections } = params;
+  const { tenantId, projectId, sections, publicToken } = params;
   const trengs = new Set(sections.map((section) => section.type));
   const tomt: TavleLiveData = {
     sja: [],
@@ -118,6 +149,8 @@ export async function getTavleLiveData(params: {
     kpi: null,
     avvik: [],
     risiko: null,
+    sjekklister: null,
+    tegning: null,
   };
 
   const now = new Date();
@@ -129,21 +162,30 @@ export async function getTavleLiveData(params: {
     ? configRecord(risikoSeksjon.config).riskAssessmentId
     : null;
 
-  const [sja, vernerunde, opplaring, aarshjul, kpi, avvik, risiko] = await Promise.all([
-    trengs.has("SJA_AKTIVE") ? hentSja(tenantId, projectId) : Promise.resolve(tomt.sja),
-    trengs.has("VERNERUNDE_STATUS")
-      ? hentVernerunde(tenantId, projectId, now)
-      : Promise.resolve(null),
-    trengs.has("OPPLARING_STATUS") ? hentOpplaring(tenantId, now) : Promise.resolve(null),
-    trengs.has("HMS_PLAN_AARSHJUL") ? hentAarshjul(tenantId, now) : Promise.resolve(null),
-    trengerKpi ? hentKpi(tenantId, projectId, now) : Promise.resolve(null),
-    trengerAvvik ? hentAvvik(tenantId, projectId) : Promise.resolve(tomt.avvik),
-    trengs.has("RISIKOMATRISE") && typeof riskAssessmentId === "string"
-      ? hentRisiko(tenantId, projectId, riskAssessmentId)
-      : Promise.resolve(null),
-  ]);
+  const [sja, vernerunde, opplaring, aarshjul, kpi, avvik, risiko, sjekklister, tegning] =
+    await Promise.all([
+      trengs.has("SJA_AKTIVE") ? hentSja(tenantId, projectId) : Promise.resolve(tomt.sja),
+      trengs.has("VERNERUNDE_STATUS")
+        ? hentVernerunde(tenantId, projectId, now)
+        : Promise.resolve(null),
+      trengs.has("OPPLARING_STATUS") ? hentOpplaring(tenantId, now) : Promise.resolve(null),
+      trengs.has("HMS_PLAN_AARSHJUL") ? hentAarshjul(tenantId, now) : Promise.resolve(null),
+      trengerKpi ? hentKpi(tenantId, projectId, now) : Promise.resolve(null),
+      trengerAvvik ? hentAvvik(tenantId, projectId) : Promise.resolve(tomt.avvik),
+      trengs.has("RISIKOMATRISE")
+        ? hentRisiko(
+            tenantId,
+            projectId,
+            typeof riskAssessmentId === "string" ? riskAssessmentId : null,
+          )
+        : Promise.resolve(null),
+      projectId ? hentSjekklister(tenantId, projectId, now) : Promise.resolve(null),
+      trengs.has("RIGGPLAN") && projectId && publicToken
+        ? hentTegning(tenantId, projectId, publicToken)
+        : Promise.resolve(null),
+    ]);
 
-  return { sja, vernerunde, opplaring, aarshjul, kpi, avvik, risiko };
+  return { sja, vernerunde, opplaring, aarshjul, kpi, avvik, risiko, sjekklister, tegning };
 }
 
 async function hentSja(tenantId: string, projectId: string | null): Promise<TavleSjaItem[]> {
@@ -337,17 +379,114 @@ async function hentAvvik(tenantId: string, projectId: string | null): Promise<Ta
   }));
 }
 
+async function hentSjekklister(
+  tenantId: string,
+  projectId: string,
+  now: Date,
+): Promise<TavleSjekklisteData> {
+  const since = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+  const [runsLast30Days, openChecklistIncidents] = await Promise.all([
+    prisma.checklistRun.count({
+      where: { tenantId, projectId, submittedAt: { gte: since } },
+    }),
+    prisma.incident.count({
+      where: {
+        tenantId,
+        projectId,
+        source: "CHECKLIST",
+        status: { not: "CLOSED" },
+      },
+    }),
+  ]);
+  return { runsLast30Days, openChecklistIncidents };
+}
+
+async function hentTegning(
+  tenantId: string,
+  projectId: string,
+  publicToken: string,
+): Promise<TavleDrawingData | null> {
+  const drawing = await prisma.projectDrawing.findFirst({
+    where: { tenantId, projectId, currentRevisionId: { not: null } },
+    orderBy: { drawingNumber: "asc" },
+    select: {
+      drawingNumber: true,
+      title: true,
+      currentRevision: {
+        select: {
+          id: true,
+          revision: true,
+          previewKeys: true,
+          pins: {
+            select: {
+              pageNumber: true,
+              x: true,
+              y: true,
+              sourceType: true,
+              incident: { select: { status: true } },
+            },
+          },
+        },
+      },
+    },
+  });
+  if (!drawing?.currentRevision) return null;
+
+  const previewUrls = readPreviewKeys(drawing.currentRevision.previewKeys).map(
+    (key) =>
+      `/api/hms-tavle/public/${encodeURIComponent(publicToken)}/drawing?key=${encodeURIComponent(key)}`,
+  );
+  const pins = drawing.currentRevision.pins
+    .filter((pin) => pin.sourceType === "RISK" || pin.incident?.status !== "CLOSED")
+    .map((pin) => {
+      const status =
+        pin.sourceType === "RISK" ? ("RISK" as const) : incidentPinStatus(pin.incident?.status);
+      return {
+        pageNumber: pin.pageNumber,
+        x: pin.x,
+        y: pin.y,
+        status,
+        label: pinStatusLabel(status),
+      };
+    });
+
+  return {
+    drawingNumber: drawing.drawingNumber,
+    title: drawing.title,
+    revision: drawing.currentRevision.revision,
+    previewUrls,
+    pins,
+  };
+}
+
 async function hentRisiko(
   tenantId: string,
   projectId: string | null,
-  riskAssessmentId: string
+  riskAssessmentId: string | null
 ): Promise<TavleRisikoData | null> {
+  const explicit = riskAssessmentId
+    ? await prisma.riskAssessment.findFirst({
+        where: { id: riskAssessmentId, tenantId },
+        select: { id: true, projectId: true },
+      })
+    : null;
+  const projectAssessment = projectId
+    ? await prisma.riskAssessment.findFirst({
+        where: { tenantId, projectId },
+        orderBy: { assessmentYear: "desc" },
+        select: { id: true, projectId: true },
+      })
+    : null;
+  const selected = selectTavleRiskAssessment({
+    projectId,
+    explicitId: riskAssessmentId,
+    explicit,
+    projectAssessment,
+  });
+  if (!selected) return null;
+
   const vurdering = await prisma.riskAssessment.findFirst({
-    where: {
-      id: riskAssessmentId,
-      tenantId,
-      ...(projectId ? { OR: [{ projectId }, { projectId: null }] } : {}),
-    },
+    where: { id: selected.id, tenantId },
     select: {
       id: true,
       title: true,

@@ -5198,7 +5198,10 @@
       "time": "Time",
       "attachments": "Attachments",
       "forms": "Forms",
-      "plan": "Resource plan"
+      "plan": "Resource plan",
+      "checklists": "Checklists",
+      "drawings": "Drawings",
+      "risks": "Risk assessment"
     },
     "actions": {
       "constructionCompliance": "Construction compliance"
@@ -5359,13 +5362,15 @@
       "title": "Inspection details",
       "description": "Fill in the information below to plan the inspection"
     },
-    "projectNotice": "This safety round will be registered on the selected project.",
+    "projectNotice": "This safety round will be registered on the project {name}.",
+    "projectTitlePrefix": "Safety round",
     "loadingUsers": "Loading users...",
     "loadingTemplates": "Loading forms...",
     "noneCategory": "No category",
     "noneSelected": "None selected",
     "fields": {
       "title": "Title",
+      "project": "Project",
       "type": "Type",
       "template": "📋 Template (form builder) *",
       "conductedBy": "Conducted by",
@@ -5417,7 +5422,10 @@
       }
     },
     "errors": {
-      "create": "Could not create inspection"
+      "create": "Could not create inspection",
+      "projectMissing": "The project was not found. Go back to the project and start the safety round again.",
+      "loadUsers": "Could not load users",
+      "loadTemplates": "Could not load safety round forms"
     },
     "noTemplates": {
       "title": "No inspection templates available",

@@ -95,6 +95,7 @@ export const updateRiskAssessmentSchema = z.object({
   reviewedById: z.string().cuid().optional().nullable(),
   reviewedAt: z.coerce.date().optional().nullable(),
   verifyImport: z.boolean().optional(),
+  projectId: z.string().cuid().optional().nullable(),
 });
 
 /** Enkel nivå for risikopunkt i årlig risikovurdering (ISO 45001) */

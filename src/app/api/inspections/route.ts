@@ -5,6 +5,8 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
 import { notifyTaskAssigned } from "@/lib/task-assignment-notice";
+import { inspectionFillPath } from "@/lib/employee-portal-path";
+import { notificationPathForUser } from "@/lib/notification-path-for-user";
 
 const resolveSelectedTenantId = async (userId: string, sessionTenantId?: string | null): Promise<string | null> => {
   if (!sessionTenantId) {
@@ -225,7 +227,12 @@ export async function POST(request: NextRequest) {
         type: "INSPECTION_SCHEDULED",
         title: "Du har fått en vernerunde",
         message: `«${inspection.title}» er tildelt deg og skal gjennomføres ${when}.`,
-        link: `/dashboard/inspections/${inspection.id}`,
+        link: await notificationPathForUser(
+          tenantId,
+          assigneeId,
+          inspectionFillPath(inspection.id, false),
+          inspectionFillPath(inspection.id, true),
+        ),
       });
     }
 

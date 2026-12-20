@@ -1,0 +1,245 @@
+FILE: 05_SSA-L_bilag_DOFFIN_ENDLIG.docx
+PARAS: 141 TABLES: 9
+
+===== PARAGRAPHS =====
+[0|Normal] SSA-L 2026
+[1|Normal] Avtale om løpende tjenestekjøp
+[2|Normal] Digitalt kvalitets- og internkontrollsystem
+[3|Normal] Kunde: Rælingen kommune, org.nr. 952 540 556
+[4|Normal] Leverandør: [FYLL INN VED KONTRAKTSINNGÅELSE]
+[5|Normal] Avtaleperiode: 4 år fra Leveringsdag, med opsjon 2 + 2 år
+[6|Normal] Planlagt kontraktsinngåelse: 8. februar 2027 | Planlagt uke 0: 15. februar 2027
+[8|Heading 1] Avtalegrunnlag
+[9|Normal] Denne kontrakten er utarbeidet for bruk sammen med DFØs «SSA-L generell avtaletekst 2026 (bokmål)». Den generelle avtaleteksten inngår i Avtalen uten at standardteksten gjengis her. Dette dokumentet fyller ut og tilpasser bilag 1–9 til anskaffelsen av digitalt kvalitets- og internkontrollsystem for Rælingen kommune.
+[10|Intense Quote] Ved kunngjøring skal DFØs offisielle «SSA-L generell avtaletekst 2026 (bokmål)» legges ved sammen med dette dokumentet. Leverandørens tilbud skal fylle ut feltene som er merket for leverandøren. Eventuelle avvik skal fremgå uttrykkelig av tilbudsbrevet og bilag 7.
+[11|Heading 2] Partene
+[12|Heading 2] Avtalens dokumenter og rangordning
+[13|Normal] Ved motstrid gjelder følgende rangordning, med mindre annet følger ufravikelig av SSA-Ls generelle avtaletekst:
+[14|List Number] Signert avtaledokument og skriftlige endringsavtaler inngått etter kontraktsinngåelse.
+[15|List Number] Bilag 7 – endringer/tillegg til generell avtaletekst.
+[16|List Number] Bilag 1 – Kundens kravspesifikasjon, inkludert 01_Kravspesifikasjon_DOFFIN_ENDLIG.xlsx, 06_Databehandleravtale_DOFFIN_ENDLIG.docx og sikkerhetskrav.
+[17|List Number] Bilag 4 – tjenestenivå og standardisert kompensasjon.
+[18|List Number] Bilag 3 – plan for etableringsfasen.
+[19|List Number] Bilag 6 – samlet pris og prisbestemmelser, inkludert 03_Prisskjema_DOFFIN_ENDLIG.xlsx.
+[20|List Number] Bilag 5 – administrative bestemmelser.
+[21|List Number] Bilag 2 – Leverandørens beskrivelse av tjenesten og bindende tilbudsbesvarelse.
+[22|List Number] Bilag 9 – vilkår for tredjepartsleveranser.
+[23|List Number] Bilag 8 – endringer av tjenesten etter avtaleinngåelsen.
+[25|Heading 1] Bilag 1 – Kundens kravspesifikasjon
+[26|Normal] Avtalen gjelder løpende levering av et digitalt kvalitets- og internkontrollsystem som skytjeneste, inkludert etablering, konfigurasjon, drift, vedlikehold, support, migrering fra Compilo, integrasjoner, opplæring og avslutningsbistand.
+[27|Heading 2] 1.1 Kontraktsomfang
+[28|List Bullet] Dokumentstyring og styrende dokumentasjon.
+[29|List Bullet] Avvik, uønskede hendelser, småskader og skjermede varslingssaker.
+[30|List Bullet] Rapportering, dashboards og styringsinformasjon.
+[31|List Bullet] Integrasjoner/API, Microsoft Entra ID og overføring til Elements.
+[32|List Bullet] Migrering fra Compilo, opplæring, tjenesteforvaltning og support.
+[33|List Bullet] Dataeksport og avslutningsbistand.
+[34|Heading 2] 1.2 Kravdokumenter
+[35|Normal] Følgende dokumenter inngår i Bilag 1 og er kontraktskrav:
+[36|List Bullet] 01_Kravspesifikasjon_DOFFIN_ENDLIG.xlsx – 37 krav: 18 A-krav, 13 V-krav og 6 Ø-krav. Ø-krav blir bare kontraktsforpliktelser når de uttrykkelig er tilbudt/bestilt.
+[37|List Bullet] Rælingen kommunes databehandleravtale, ferdig utfylt og signert før behandling av personopplysninger starter.
+[38|List Bullet] Sikkerhetskravene i krav 2.1–2.6 og tjenestenivå i Bilag 4.
+[39|List Bullet] 04_Demonstrasjonsscenario_DOFFIN_ENDLIG.docx benyttes som dokumentasjon/verifikasjon av bindende tilbudte egenskaper, men er ikke et selvstendig kravgrunnlag utover tilbudet.
+[40|Heading 2] 1.3 Kravoversikt
+[41|Heading 2] 1.4 Sentrale absolutte kontraktskrav
+[42|List Bullet] A-krav skal være oppfylt senest ved produksjonssetting, med mindre kravet uttrykkelig angir et tidligere tidspunkt.
+[43|List Bullet] Data skal ikke brukes til trening eller videreutvikling av generelle KI-modeller.
+[44|List Bullet] Leverandøren skal oppgi og holde oppdatert oversikt over behandlingssteder og underdatabehandlere.
+[45|List Bullet] Kritiske sikkerhetshendelser som kan berøre kommunens data skal varsles uten ugrunnet opphold og senest innen 4 timer etter bekreftet hendelse.
+[46|List Bullet] Kommunen eier egne data og skal kunne få fullstendig uttrekk i dokumenterte, maskinlesbare formater.
+[47|List Bullet] Ingen data i Compilo slettes før kommunen har godkjent migrering, arkivering eller lovlig kassasjon.
+[49|Heading 1] Bilag 2 – Leverandørens beskrivelse av tjenesten
+[50|Normal] Bilaget fylles ut av Leverandøren som del av tilbudet. Leverandørens beskrivelse er bindende i den utstrekning den ikke er tatt uttrykkelig forbehold om, og gjelder sammen med kravspesifikasjonen.
+[51|Heading 2] 2.1 Tilbudt tjeneste
+[52|Intense Quote] [LEVERANDØREN FYLLER INN] Produktnavn, versjon/tjenestenavn, leveransemodell, hostingregion og hovedkomponenter.
+[53|Heading 2] 2.2 Oppfyllelse av krav
+[54|Intense Quote] [LEVERANDØREN FYLLER INN] Henvisning til leverandørens utfylte 01_Kravspesifikasjon_DOFFIN_ENDLIG.xlsx og eventuelle utdypende beskrivelser.
+[55|Heading 2] 2.3 Arkitektur og integrasjoner
+[56|Intense Quote] [LEVERANDØREN FYLLER INN] Beskriv Entra ID, API, Elements, dataflyt, autentisering og avhengigheter.
+[57|Heading 2] 2.4 Informasjonssikkerhet og personvern
+[58|Intense Quote] [LEVERANDØREN FYLLER INN] Beskriv sertifiseringer, kryptering, logging, backup, hendelseshåndtering, RPO/RTO, behandlingssteder og underdatabehandlere.
+[59|Heading 2] 2.5 Migrering og opplæring
+[60|Intense Quote] [LEVERANDØREN FYLLER INN] Beskriv migreringsmetode, testmigrering, datakvalitet, avviksbehandling, opplæringsopplegg og ressursbehov.
+[61|Heading 2] 2.6 Bindende merverdi fra V-krav
+[62|Intense Quote] [LEVERANDØREN FYLLER INN] List kvaliteter/merverdier fra de 13 V-kravene som ble lagt til grunn ved tildeling. Disse blir kontraktsforpliktelser.
+[63|Heading 2] 2.7 Tilbudte Ø-krav/opsjoner
+[64|Intense Quote] [LEVERANDØREN FYLLER INN] List hvilke Ø-krav som tilbys, priser, forutsetninger og leveringstid. Ikke-bestilte Ø-krav er ikke del av basisleveransen.
+[66|Heading 1] Bilag 3 – Plan for etableringsfasen
+[67|Normal] Leverandøren skal ved tilbud levere implementeringsplan fra uke 0 til minimum fire uker etter produksjonssetting. Endelig plan fastsettes ved kontraktsinngåelse uten å redusere tilbudte forpliktelser.
+[68|Heading 2] 3.1 Hovedmilepæler
+[69|Heading 2] 3.2 Akseptansekriterier
+[70|List Bullet] Alle A-krav som skal være produksjonsklare er verifisert.
+[71|List Bullet] Migreringsrapport viser behandlet datamengde, feil/avviste objekter og korrigerende tiltak.
+[72|List Bullet] SSO, tilgangsstyring og skjerming er verifisert.
+[73|List Bullet] Elements-overføring er testet med kvittering og feilhåndtering.
+[74|List Bullet] Sikkerhetslogging, backup og hendelsesvarsling er dokumentert.
+[75|List Bullet] Avtalte opplæringsaktiviteter og norsk dokumentasjon er levert.
+[77|Heading 1] Bilag 4 – Tjenestenivå med standardisert kompensasjon
+[78|Heading 2] 4.1 Tilgjengelighet
+[79|Normal] Tjenesten skal ha minimum 99,9 % tilgjengelighet per kalendermåned. Målingen gjelder tjenestens produksjonsmiljø og beregnes som (måleperiodens minutter minus ikke-avtalt utilgjengelighet) / måleperiodens minutter. Avtalt vedlikehold som er varslet minst 5 arbeidsdager før og lagt utenfor normal arbeidstid holdes utenfor beregningen, forutsatt at vedlikeholdet ikke overstiger avtalt vedlikeholdsvindu.
+[80|Heading 2] 4.2 Support og alvorlighetsgrader
+[81|Heading 2] 4.3 Sikkerhetshendelser
+[82|Normal] Kritiske sikkerhetshendelser som kan berøre Kundens data skal varsles uten ugrunnet opphold og senest 4 timer etter bekreftet hendelse. Varslet skal inneholde kjent omfang, berørte data/tjenester, foreløpige tiltak, kontaktpunkt og tidspunkt for neste status.
+[83|Heading 2] 4.4 Standardisert kompensasjon
+[84|Normal] Standardisert kompensasjon kommer i tillegg til rettigheter som følger av SSA-L, men samme økonomiske tap skal ikke kompenseres to ganger. Ved gjentatte eller vesentlige brudd kan Kunden gjøre øvrige misligholdsbeføyelser gjeldende etter SSA-L.
+[85|Heading 2] 4.5 Rapportering
+[86|Normal] Leverandøren skal på forespørsel og minimum kvartalsvis levere rapport over tilgjengelighet, P1/P2-hendelser, responstider, sikkerhetshendelser, planlagt vedlikehold og eventuelle SLA-brudd.
+[88|Heading 1] Bilag 5 – Administrative bestemmelser
+[89|Heading 2] 5.1 Samhandlingsstruktur
+[90|List Bullet] Etableringsfasen: statusmøte minimum hver 14. dag.
+[91|List Bullet] Driftsfasen: forvaltningsmøte minimum kvartalsvis eller etter Kundens behov.
+[92|List Bullet] Årlig kontraktsmøte: pris, SLA, sikkerhet, underdatabehandlere, roadmap og forbedringstiltak.
+[93|List Bullet] Alle beslutninger som endrer omfang, pris, sikkerhet eller behandlingsforhold skal være skriftlige.
+[94|Heading 2] 5.2 Faktura
+[95|Normal] Faktura skal sendes som EHF til Rælingen kommune org.nr. 952 540 556 og ha gyldig sekssifret BuyerReference. Faktura skal spesifisere avtale, periode, lisens-/tjenesteposter og eventuelle godkjente tillegg.
+[97|Heading 1] Bilag 6 – Samlet pris og prisbestemmelser
+[98|Normal] 03_Prisskjema_DOFFIN_ENDLIG.xlsx inngår i dette bilaget. Prisene i leverandørens utfylte prisskjema er bindende. Evalueringsprisen er beregnet over 4 år; opsjonsperiodene 2 + 2 år inngår ikke i evalueringsprisen, men tilbudte enhetspriser og prisreguleringsmekanismer gjelder ved utløsing av opsjon.
+[99|Heading 2] 6.1 Priselementer
+[100|List Bullet] Engangskostnader A1–A10.
+[101|List Bullet] Årlige kostnader B1–B6 for basisleveransen.
+[102|List Bullet] Timepriser og standardisert timepriskurv C1–C3. Timevolumet brukt i evalueringen er ikke en kjøpsforpliktelse.
+[103|List Bullet] Opsjoner O1–O9, inkludert KI-støtte etter krav 7.4, prises separat og bestilles bare skriftlig.
+[104|Heading 2] 6.2 Prisregulering
+[105|Normal] Faste årlige priser kan reguleres én gang per år, tidligst 12 måneder etter Leveringsdag. Reguleringen begrenses til endringen i Statistisk sentralbyrås konsumprisindeks (KPI), totalindeksen, fra indeksmåneden ved tilbudsfrist til siste tilgjengelige indeks før regulering. Prisreduksjoner i relevant indeks skal gi tilsvarende reduksjon. Leverandøren skal varsle og dokumentere beregningen minst 30 dager før ny pris gjelder.
+[106|Heading 2] 6.3 Tilleggstjenester
+[107|Normal] Tilleggstjenester som ikke er inkludert i basisleveransen kan bare faktureres når Kunden skriftlig har bestilt arbeidet. Estimat, timepris/fastpris, omfang og leveringsfrist skal være godkjent før oppstart.
+[109|Heading 1] Bilag 7 – Endringer i den generelle avtaleteksten
+[110|Normal] Følgende avtalespesifikke presiseringer gjelder. Punktene er ment å supplere, ikke gjengi, SSA-L 2026:
+[112|Heading 1] Bilag 8 – Endringer av tjenesten etter avtaleinngåelsen
+[113|Normal] Alle endringer håndteres gjennom skriftlig endringsanmodning. Endringer kan ikke gjennomføres dersom de innebærer en ulovlig vesentlig endring av den offentlige kontrakten.
+[114|Heading 2] 8.1 Endringsprosess
+[115|List Number] Endringsanmodning beskriver behov, omfang, konsekvenser, sikkerhet/personvern, pris og fremdrift.
+[116|List Number] Leverandøren utarbeider konsekvensanalyse før Kunden tar stilling til endringen.
+[117|List Number] Endringen er ikke bindende før signert endringsavtale foreligger.
+[118|List Number] Sikkerhets- eller personvernendringer skal vurderes før produksjonssetting.
+[119|List Number] Nye underdatabehandlere håndteres etter databehandleravtalen.
+[120|Heading 2] 8.2 Opsjoner
+[121|Normal] Opsjonene i prisskjemaet kan bestilles skriftlig innenfor avtaleperioden. Bestilling skal angi omfang, pris, leveringstid og eventuelle sikkerhets-/personvernforutsetninger. KI-opsjon etter krav 7.4 krever særskilt skriftlig bestilling og godkjenning av databehandlingen før aktivering.
+[123|Heading 1] Bilag 9 – Vilkår for Kundens tilgang til og bruk av tredjepartsleveranser
+[124|Normal] Leverandøren skal før kontraktsinngåelse identifisere alle tredjepartsprodukter og -tjenester som Kunden må akseptere egne vilkår for. Tredjepartsleveranser som bare er Leverandørens underleveranser og ikke krever Kundens egen avtale, skal i stedet oppgis i Leverandørens løsningsbeskrivelse og databehandleroversikt.
+[125|Heading 2] 9.1 Føringer
+[126|List Bullet] Tredjepartsvilkår kan ikke redusere Leverandørens ansvar etter Avtalen.
+[127|List Bullet] Alle kostnader som er nødvendige for basisleveransen skal være inkludert i Bilag 6 selv om kostnaden gjelder en tredjepart.
+[128|List Bullet] Endringer i tredjepartsvilkår som påvirker Kundens rettigheter, sikkerhet, personvern eller pris skal varsles før endringen trer i kraft.
+[130|Heading 1] Signatur
+[131|Normal] Avtalen signeres elektronisk etter tildeling og utløpt karensperiode.
+[132|Heading 2] Underbilag som skal følge signert avtale
+[133|List Bullet] 01_Kravspesifikasjon_DOFFIN_ENDLIG.xlsx
+[134|List Bullet] Leverandørens utfylte og evaluerte tilbudsbesvarelse til V-kravene
+[135|List Bullet] 03_Prisskjema_DOFFIN_ENDLIG.xlsx – leverandørens utfylte versjon
+[136|List Bullet] Rælingen kommunes databehandleravtale
+[137|List Bullet] Leverandørens oversikt over behandlingssteder og underdatabehandlere
+[138|List Bullet] Leverandørens endelige implementeringsplan
+[139|List Bullet] Leverandørens dokumentasjon av sikkerhet, RPO/RTO og sertifiseringer
+[140|List Bullet] Eventuelle signerte endrings-/avklaringsdokumenter fra konkurransen
+
+===== TABLE 0 rows=8 cols=2 =====
+R0: Kunden || Rælingen kommune
+R1: Organisasjonsnummer || 952 540 556
+R2: Adresse || Bjørnholthagan 6, 2008 Fjerdingby / Postboks 100, 2025 Fjerdingby
+R3: E-post || postmottak@ralingen.kommune.no
+R4: Kundens representant || [Navn og rolle fylles inn før signering]
+R5: Leverandøren || [Leverandørnavn]
+R6: Leverandørens org.nr. || [Org.nr.]
+R7: Leverandørens representant || [Navn, rolle, e-post og telefon]
+
+===== TABLE 1 rows=38 cols=4 =====
+R0: Krav || Type || Kort tema || Kontraktsstatus
+R1: 1.1 || A || Helhetlig løsning || Obligatorisk
+R2: 1.2 || A || Produksjonsklar minimumsfunksjonalitet || Obligatorisk
+R3: 1.3 || A || Norsk || Obligatorisk
+R4: 1.4 || A || Universell utforming || Obligatorisk
+R5: 1.5 || V || Brukervennlighet || Bindende som tilbudt og evaluert
+R6: 2.1 || A || Pålogging og brukere || Obligatorisk
+R7: 2.2 || A || Tilgangsstyring || Obligatorisk
+R8: 2.3 || A || Sikkerhets- og revisjonslogging || Obligatorisk
+R9: 2.4 || A || Sikkerhet || Obligatorisk
+R10: 2.5 || A || Sikkerhetshendelser || Obligatorisk
+R11: 2.6 || A || Personvern || Obligatorisk
+R12: 3.1 || V || API || Bindende som tilbudt og evaluert
+R13: 3.2 || A || Sak og arkiv || Obligatorisk
+R14: 3.3 || Ø || Fagsystemintegrasjoner || Opsjon/ønsket, bare ved bestilling
+R15: 3.4 || A || Dataeierskap og eksport || Obligatorisk
+R16: 4.1 || V || Dokumentlivsløp || Bindende som tilbudt og evaluert
+R17: 4.2 || V || Ansvar og varsling || Bindende som tilbudt og evaluert
+R18: 4.3 || V || Søk, sammenheng og lesebekreftelse || Bindende som tilbudt og evaluert
+R19: 4.4 || V || Kobling til avvik || Bindende som tilbudt og evaluert
+R20: 5.1 || V || Registrering || Bindende som tilbudt og evaluert
+R21: 5.2 || V || Arbeidsflyt || Bindende som tilbudt og evaluert
+R22: 5.3 || V || Rapportering || Bindende som tilbudt og evaluert
+R23: 5.4 || V || Tilpasset kategorisering || Bindende som tilbudt og evaluert
+R24: 5.5 || A || Arkivering av avvik || Obligatorisk
+R25: 6.1 || A || Migrering fra Compilo || Obligatorisk
+R26: 6.2 || V || Migreringsmetode || Bindende som tilbudt og evaluert
+R27: 6.3 || A || Datakontroll || Obligatorisk
+R28: 6.4 || V || Opplæring || Bindende som tilbudt og evaluert
+R29: 6.5 || A || Implementeringsplan || Obligatorisk
+R30: 6.6 || A || Tilgjengelighet og support || Obligatorisk
+R31: 6.7 || A || Avslutning || Obligatorisk
+R32: 6.8 || V || Gevinst og effektivisering || Bindende som tilbudt og evaluert
+R33: 7.1 || Ø || Digitale sjekklister || Opsjon/ønsket, bare ved bestilling
+R34: 7.2 || Ø || Årshjul og handlingsplaner || Opsjon/ønsket, bare ved bestilling
+R35: 7.3 || Ø || Prosessvisualisering || Opsjon/ønsket, bare ved bestilling
+R36: 7.4 || Ø || KI-støtte || Opsjon/ønsket, bare ved bestilling
+R37: 7.5 || Ø || Oppfølging av lovkrav || Opsjon/ønsket, bare ved bestilling
+
+===== TABLE 2 rows=11 cols=5 =====
+R0: Milepæl || Tidspunkt || Ansvar || Leveranse/akseptanse || Merknad
+R1: Kontraktsinngåelse || 08.02.2027 || Begge || Signert avtale || Planlagt dato fra konkurransegrunnlaget
+R2: Uke 0 / oppstart || 15.02.2027 || Begge || Godkjent detaljert prosjektplan || Planlagt
+R3: Konfigurasjon og tilgang || [uke/dato] || Leverandør || Miljø klart, Entra ID etablert || 
+R4: Testmigrering fra Compilo || [uke/dato] || Leverandør || Avviksrapport og kvalitetskontroll || 
+R5: Integrasjonstest Elements/API || [uke/dato] || Begge || Godkjent testprotokoll || 
+R6: Opplæring administrator/superbruker || [uke/dato] || Leverandør || Gjennomført opplæring og materiell || 
+R7: Produksjonsmigrering || [uke/dato] || Leverandør || Godkjent migreringsrapport || 
+R8: Godkjenningsprøve || [uke/dato] || Kunden || A-krav og avtalte V-forpliktelser verifisert || 
+R9: Produksjonssetting / Leveringsdag || [uke/dato] || Begge || Godkjent produksjonssetting || Dato fastsettes i leverandørens plan
+R10: Stabiliseringsperiode avsluttet || Min. 4 uker etter produksjonssetting || Leverandør || Åpne P1/P2-feil lukket eller godkjent plan || 
+
+===== TABLE 3 rows=5 cols=5 =====
+R0: Nivå || Definisjon || Første respons || Statusfrekvens || Supporttid
+R1: P1 Kritisk || Tjenesten eller kritisk funksjon er utilgjengelig for vesentlig del av brukerne, eller sikkerhetshendelse med alvorlig konsekvens. || 30 minutter || Minst hver time til stabilisering || Arbeidsdager 08:00–16:00
+R2: P2 Høy || Vesentlig funksjon er sterkt forringet uten tilfredsstillende omgåelse. || 2 timer || Minst hver 4. time i supporttid || Arbeidsdager 08:00–16:00
+R3: P3 Normal || Feil med tilgjengelig omgåelse eller begrenset konsekvens. || 1 arbeidsdag || Ved vesentlig statusendring || Arbeidsdager 08:00–16:00
+R4: P4 Lav || Spørsmål, veiledning eller mindre feil. || 2 arbeidsdager || Etter avtale || Arbeidsdager 08:00–16:00
+
+===== TABLE 4 rows=5 cols=2 =====
+R0: Månedlig tilgjengelighet || Kompensasjon av månedlig fast vederlag for berørt tjeneste
+R1: 99,90 % eller bedre || 0 %
+R2: 99,50–99,89 % || 5 %
+R3: 99,00–99,49 % || 10 %
+R4: Under 99,00 % || 20 %
+
+===== TABLE 5 rows=9 cols=2 =====
+R0: Kundens kontraktsrepresentant || [Navn/rolle fylles inn]
+R1: Leverandørens kontraktsrepresentant || [Fylles inn]
+R2: Operativ kontakt Kunde || [Fylles inn]
+R3: Operativ kontakt Leverandør || [Fylles inn]
+R4: Sikkerhetskontakt Leverandør || [24/7 kontakt for P1/sikkerhet]
+R5: Fakturareferanse || Sekssifret BuyerReference oppgis av bestiller
+R6: Fakturaformat || EHF til org.nr. 952 540 556
+R7: Faktureringsfrekvens || Årlige faste kostnader kan faktureres kvartalsvis etterskuddsvis. Engangskostnader faktureres etter godkjent milepæl.
+R8: Betalingsfrist || 30 dager etter mottatt korrekt faktura, med mindre SSA-L angir annet.
+
+===== TABLE 6 rows=8 cols=3 =====
+R0: Tema || Avtalespesifikk bestemmelse || Begrunnelse
+R1: Lønns- og arbeidsvilkår || Henvisninger i SSA-L til den opphevede forskriften om lønns- og arbeidsvilkår skal forstås som henvisning til anskaffelsesloven § 5 e og andre til enhver tid gjeldende regler. || Tilpasning til regelverket fra 1. juli 2026.
+R2: Varighet || Ordinær avtaleperiode er 4 år fra Leveringsdag. Kunden har ensidig opsjon på forlengelse 2 + 2 år. Opsjon varsles skriftlig senest 3 måneder før utløp av gjeldende periode. || Samsvar med konkurransegrunnlaget.
+R3: Personopplysninger || Kommunens databehandleravtale inngår som underbilag 1A og går foran Leverandørens standard databehandlervilkår ved motstrid. || Krav 2.6.
+R4: Kundedata og KI || Kundens data skal ikke brukes til trening eller videreutvikling av generelle KI-modeller. KI-funksjonalitet er opsjon med mindre særskilt bestilt. || Krav 2.6 og 7.4.
+R5: Sikkerhetshendelser || Varsling senest 4 timer etter bekreftet kritisk hendelse som kan berøre Kundens data. || Krav 2.5.
+R6: Data ved opphør || Kunden skal få fullstendig eksport før sletting. Sletting skjer først etter Kundens skriftlige godkjenning og skal dokumenteres. || Krav 3.4 og 6.7.
+R7: Standardvilkår fra tredjepart || Leverandørens eller tredjeparts standardvilkår gjelder bare dersom de er identifisert i Bilag 9 og uttrykkelig akseptert av Kunden. || Forutberegnelighet og kontroll med vilkår.
+
+===== TABLE 7 rows=5 cols=5 =====
+R0: Tredjepart || Tjeneste || Vilkår/URL || Databehandling || Kundens direkte kostnad
+R1: [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn]
+R2: [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn]
+R3: [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn]
+R4: [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn] || [Leverandøren fyller inn]
+
+===== TABLE 8 rows=4 cols=2 =====
+R0: For Rælingen kommune || For Leverandøren
+R1: [Navn] || [Navn]
+R2: [Tittel] || [Tittel]
+R3: [Dato / elektronisk signatur] || [Dato / elektronisk signatur]

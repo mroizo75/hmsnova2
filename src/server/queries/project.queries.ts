@@ -76,6 +76,40 @@ export async function fetchProjectDetail(id: string) {
         },
         take: 20,
       },
+      checklistRuns: {
+        orderBy: { submittedAt: "desc" },
+        take: 20,
+        select: {
+          id: true,
+          checklistId: true,
+          reference: true,
+          submittedAt: true,
+          okCount: true,
+          deviationCount: true,
+          notApplicableCount: true,
+          checklist: { select: { title: true } },
+          submittedBy: { select: { name: true, email: true } },
+        },
+      },
+      drawings: {
+        orderBy: { drawingNumber: "asc" },
+        select: {
+          id: true,
+          drawingNumber: true,
+          title: true,
+          currentRevision: { select: { revision: true, _count: { select: { pins: true } } } },
+        },
+      },
+      riskAssessments: {
+        orderBy: { assessmentYear: "desc" },
+        select: {
+          id: true,
+          title: true,
+          assessmentYear: true,
+          approvedAt: true,
+          risks: { select: { status: true, score: true } },
+        },
+      },
       formSubmissions: {
         where: { tenantId },
         orderBy: { createdAt: "desc" },
@@ -99,6 +133,13 @@ export async function fetchProjectDetail(id: string) {
 
   if (!project) return null;
 
+  const unlinkedRiskAssessments = await prisma.riskAssessment.findMany({
+    where: { tenantId, projectId: null },
+    select: { id: true, title: true, assessmentYear: true },
+    orderBy: { assessmentYear: "desc" },
+    take: 30,
+  });
+
   const attachments = await prisma.attachment.findMany({
     where: {
       tenantId,
@@ -116,7 +157,7 @@ export async function fetchProjectDetail(id: string) {
     orderBy: { createdAt: "desc" },
   });
 
-  return JSON.parse(JSON.stringify({ project, attachments }));
+  return JSON.parse(JSON.stringify({ project, attachments, unlinkedRiskAssessments }));
 }
 
 export async function fetchConstructionComplianceOverview() {

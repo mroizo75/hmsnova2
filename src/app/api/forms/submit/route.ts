@@ -9,6 +9,7 @@ import {
 } from "@/lib/sequence";
 import { notifyUsersByRoles } from "@/server/actions/notification.actions";
 import { notifyCreatedIncident } from "@/lib/incident-notification-routing.server";
+import { inheritedInspectionProjectId } from "@/features/inspections/lib/inspection-project";
 import { analyzeWellbeingSubmission } from "@/server/actions/wellbeing.actions";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
 import {
@@ -22,6 +23,12 @@ import {
 } from "@/lib/form-deviation-answer";
 import { createIncidentsFromFormChecklist } from "@/lib/form-checklist-incidents";
 import { getAuthContext } from "@/lib/server-authorization";
+import {
+  FORM_FILE_MAX_COUNT,
+  parseFormFileKeys,
+  serializeFormFileKeys,
+} from "@/lib/form-file-keys";
+import { isInspectionImageKey } from "@/lib/inspection-image-keys";
 
 interface SubmittedInspectionFindingInput {
   fieldId?: string;
@@ -32,6 +39,7 @@ interface SubmittedInspectionFindingInput {
   severity?: number;
   location?: string;
   imageKeys?: string[];
+  pin?: { x?: number; y?: number; pageNumber?: number } | null;
 }
 
 export async function POST(request: NextRequest) {
@@ -66,6 +74,9 @@ export async function POST(request: NextRequest) {
     const roundId = formData.get("roundId") as string | null;
     const fieldCommentsJson = formData.get("fieldComments") as string | null;
     const inspectionFindingsJson = formData.get("inspectionFindings") as string | null;
+    const inspectionImageKeysJson = formData.get("inspectionImageKeys") as string | null;
+    const drawingId = (formData.get("drawingId") as string | null)?.trim() || null;
+    const drawingRevisionId = (formData.get("drawingRevisionId") as string | null)?.trim() || null;
     const incidentReportsJson = formData.get("incidentReports") as string | null;
 
     const values = JSON.parse(valuesJson);
@@ -169,6 +180,19 @@ export async function POST(request: NextRequest) {
     }
     if (inspectionId) {
       metadataObj.inspectionId = inspectionId;
+    }
+    if (inspectionId && inspectionImageKeysJson) {
+      try {
+        const parsed: unknown = JSON.parse(inspectionImageKeysJson);
+        const keys = Array.isArray(parsed) ? parsed.filter(isInspectionImageKey) : [];
+        const prefix = `tenants/${sessionTenantId}/inspections/${inspectionId}/`;
+        metadataObj.inspectionImageKeys = keys.filter((key) => key.startsWith(prefix)).slice(0, FORM_FILE_MAX_COUNT);
+      } catch {
+        return NextResponse.json(
+          { error: "Ugyldig format for bilder fra vernerunden" },
+          { status: 400 },
+        );
+      }
     }
     if (status === "DRAFT" && inspectionFindingsJson) {
       try {
@@ -298,33 +322,61 @@ export async function POST(request: NextRequest) {
         continue;
       }
       
-      // Håndter fil-opplasting
+      // Håndter fil-opplasting. Flere bilder fra kamera skal beholdes, jf. IK-HMS § 5.
       if (field.fieldType === "FILE") {
-        const file = formData.get(`file_${field.id}`) as File | null;
-        if (file) {
-          const fileKey = generateFileKey(tenantId, "form-files", file.name);
-          await storage.upload(fileKey, file);
-          
-          await prisma.formFieldValue.create({
-            data: {
-              submissionId: submission.id,
-              fieldId: field.id,
-              fileKey,
-            },
-          });
-          continue;
+        const previousKeys = previousFileValues
+          .filter((item) => item.fieldId === field.id)
+          .flatMap((item) => parseFormFileKeys(item.fileKey));
+        const retainedRaw = formData.get(`retainedFileKeys_${field.id}`);
+        let retainedKeys = previousKeys;
+        if (typeof retainedRaw === "string") {
+          try {
+            const parsed: unknown = JSON.parse(retainedRaw);
+            const requested = Array.isArray(parsed)
+              ? parsed.filter((item): item is string => typeof item === "string")
+              : [];
+            retainedKeys = requested.filter((key) => previousKeys.includes(key));
+          } catch {
+            retainedKeys = previousKeys;
+          }
         }
 
-        const previousFile = previousFileValues.find((item) => item.fieldId === field.id && item.fileKey);
-        if (previousFile?.fileKey) {
+        const uploadedFiles = formData
+          .getAll(`file_${field.id}`)
+          .filter((item): item is File => item instanceof File && item.size > 0);
+
+        if (retainedRaw === null && uploadedFiles.length > 0) {
+          retainedKeys = [];
+        }
+
+        const nextKeys = [...retainedKeys];
+        for (const file of uploadedFiles) {
+          if (file.size > 10 * 1024 * 1024) {
+            return NextResponse.json({ error: "En av filene er større enn 10 MB." }, { status: 400 });
+          }
+          const fileKey = generateFileKey(tenantId, "form-files", file.name);
+          await storage.upload(fileKey, file);
+          nextKeys.push(fileKey);
+        }
+
+        if (nextKeys.length > FORM_FILE_MAX_COUNT) {
+          return NextResponse.json(
+            { error: `Maks ${FORM_FILE_MAX_COUNT} filer per felt.` },
+            { status: 400 },
+          );
+        }
+
+        const storedKeys = serializeFormFileKeys(nextKeys);
+        if (storedKeys) {
           await prisma.formFieldValue.create({
             data: {
               submissionId: submission.id,
               fieldId: field.id,
-              fileKey: previousFile.fileKey,
+              fileKey: storedKeys,
             },
           });
         }
+        continue;
       }
 
       // Lagre vanlig verdi
@@ -348,11 +400,33 @@ export async function POST(request: NextRequest) {
           tenantId: true,
           title: true,
           location: true,
+          projectId: true,
         },
       });
       if (!inspection) {
         return NextResponse.json({ error: "Inspeksjon ikke funnet" }, { status: 404 });
       }
+
+      const drawing =
+        drawingId && inspection.projectId
+          ? await prisma.projectDrawing.findFirst({
+              where: { id: drawingId, projectId: inspection.projectId, tenantId: sessionTenantId },
+              select: { id: true, drawingNumber: true, currentRevisionId: true },
+            })
+          : null;
+      const requestedRevisionId = drawingRevisionId || drawing?.currentRevisionId || null;
+      const revision =
+        drawing && requestedRevisionId
+          ? await prisma.projectDrawingRevision.findFirst({
+              where: {
+                id: requestedRevisionId,
+                drawingId: drawing.id,
+                tenantId: sessionTenantId,
+              },
+              select: { id: true },
+            })
+          : null;
+      const revisionId = revision?.id ?? null;
 
       for (const findingInput of submittedInspectionFindings) {
         const description = (findingInput.description || "").trim();
@@ -390,13 +464,14 @@ export async function POST(request: NextRequest) {
           occurredAt.getFullYear()
         );
         const inspectionContext = `Kilde: Vernerunde "${inspection.title}"`;
+        const drawingContext = drawing ? `\nTegning: ${drawing.drawingNumber}` : "";
         const fieldContext = findingInput.fieldLabel
           ? `\nSjekkpunkt: ${findingInput.fieldLabel}`
           : "";
         const answerContext = findingInput.answer
           ? `\nSvar i skjema: ${findingInput.answer}`
           : "";
-        const incidentDescription = `${inspectionContext}${fieldContext}${answerContext}\n\n${description}`;
+        const incidentDescription = `${inspectionContext}${drawingContext}${fieldContext}${answerContext}\n\n${description}`;
 
         const incident = await prisma.incident.create({
           data: {
@@ -409,12 +484,37 @@ export async function POST(request: NextRequest) {
             occurredAt,
             reportedBy: session.user.id,
             location: location || inspection.location || null,
+            projectId: inheritedInspectionProjectId(inspection.projectId),
           },
         });
         await prisma.inspectionFinding.update({
           where: { id: finding.id },
           data: { linkedIncidentId: incident.id },
         });
+        const pin = findingInput.pin;
+        if (
+          revisionId &&
+          pin &&
+          typeof pin.x === "number" &&
+          typeof pin.y === "number" &&
+          pin.x >= 0 &&
+          pin.x <= 1 &&
+          pin.y >= 0 &&
+          pin.y <= 1
+        ) {
+          await prisma.drawingPin.create({
+            data: {
+              tenantId: sessionTenantId,
+              revisionId,
+              pageNumber: typeof pin.pageNumber === "number" ? pin.pageNumber : 1,
+              x: pin.x,
+              y: pin.y,
+              sourceType: "INSPECTION_FINDING",
+              sourceId: finding.id,
+              incidentId: incident.id,
+            },
+          });
+        }
         await notifyCreatedIncident({
           tenantId: inspection.tenantId,
           reporterId: session.user.id,
@@ -429,6 +529,8 @@ export async function POST(request: NextRequest) {
           formSubmissionId: submission.id,
           status: "COMPLETED",
           completedDate: new Date(),
+          drawingId: drawing?.id ?? undefined,
+          drawingRevisionId: revisionId ?? undefined,
         },
       });
     }

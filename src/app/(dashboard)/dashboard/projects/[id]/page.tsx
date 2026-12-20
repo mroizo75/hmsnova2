@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import { redirect, notFound } from "next/navigation";
 import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
@@ -12,7 +13,9 @@ import Link from "next/link";
 import type { ProjectStatus } from "@prisma/client";
 import { getLocale, getTranslations } from "next-intl/server";
 import { fetchProjectDetail } from "@/server/queries/project.queries";
+import { fetchProjectDrawings } from "@/server/queries/drawing.queries";
 import { ProjectDetailContent } from "@/features/projects/components/project-detail-content";
+import { getPermissions } from "@/lib/permissions";
 
 function getStatusConfig(
   t: Awaited<ReturnType<typeof getTranslations>>
@@ -53,6 +56,8 @@ export default async function ProjectDetailPage({
   if (!initialData) notFound();
 
   const { project } = initialData;
+  const drawings = await fetchProjectDrawings(id);
+  const permissions = getPermissions(selectedMembership.role, selectedMembership.extraRoles);
   const sc = getStatusConfig(t)[project.status as ProjectStatus];
 
   return (
@@ -125,7 +130,14 @@ export default async function ProjectDetailPage({
         </div>
       </div>
 
-      <ProjectDetailContent initialData={initialData} />
+      <Suspense fallback={null}>
+        <ProjectDetailContent
+          initialData={initialData}
+          drawings={drawings}
+          canReadRisks={permissions.canReadRisks}
+          canManageRisks={permissions.canCreateRisks}
+        />
+      </Suspense>
     </div>
   );
 }

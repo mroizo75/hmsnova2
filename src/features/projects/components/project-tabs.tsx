@@ -5,11 +5,17 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AlertCircle, HardHat, ClipboardCheck, ListTodo, Plus, ExternalLink, ShieldCheck, Clock, Paperclip, Upload, FileImage, FileSpreadsheet, FileText, FileCheck2, Trash2, CalendarDays } from "lucide-react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useEffect } from "react";
 import { getIncidentTypeLabel, getIncidentStatusLabel } from "@/features/incidents/schemas/incident.schema";
 import { useState } from "react";
 import { useToast } from "@/hooks/use-toast";
 import { useLocale, useTranslations } from "next-intl";
 import { ResourcePlanPanel } from "@/features/projects/components/resource-plan-panel";
+import { ProjectDrawingsPanel } from "@/features/drawings/components/project-drawings-panel";
+import { ProjectRisksPanel, type ProjectRiskRow } from "@/features/projects/components/project-risks-panel";
+import type { ProjectDrawingListItem } from "@/server/queries/drawing.queries";
+import { projectShortcutHref } from "@/features/projects/lib/project-shortcuts";
 
 interface Incident {
   id: string;
@@ -95,6 +101,22 @@ interface ProjectTabsProps {
   timeEntries: TimeEntry[];
   attachments: ProjectAttachment[];
   formSubmissions: ProjectFormSubmission[];
+  checklistRuns: Array<{
+    id: string;
+    checklistId: string;
+    reference: string;
+    submittedAt: Date | string;
+    okCount: number;
+    deviationCount: number;
+    notApplicableCount: number;
+    checklist: { title: string };
+    submittedBy: { name: string | null; email: string } | null;
+  }>;
+  drawings: ProjectDrawingListItem[];
+  riskAssessments: ProjectRiskRow[];
+  unlinkedRiskAssessments: Array<{ id: string; title: string; assessmentYear: number }>;
+  canManageRisks: boolean;
+  canReadRisks: boolean;
 }
 
 export function ProjectTabs({
@@ -106,10 +128,48 @@ export function ProjectTabs({
   timeEntries,
   attachments,
   formSubmissions,
+  checklistRuns,
+  drawings,
+  riskAssessments,
+  unlinkedRiskAssessments,
+  canManageRisks,
+  canReadRisks,
 }: ProjectTabsProps) {
   const t = useTranslations("dashboardProjectTabs");
   const locale = useLocale();
   const { toast } = useToast();
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedTab = searchParams.get("tab") ?? "incidents";
+  const allowedTabs = new Set([
+    "incidents",
+    "sja",
+    "inspections",
+    "measures",
+    "time",
+    "attachments",
+    "forms",
+    "checklists",
+    "drawings",
+    "risks",
+    "plan",
+  ]);
+  const tab =
+    !allowedTabs.has(requestedTab) || (requestedTab === "risks" && !canReadRisks)
+      ? "incidents"
+      : requestedTab;
+
+  useEffect(() => {
+    if (!searchParams.get("tab")) return;
+    document.getElementById("project-tabs")?.scrollIntoView({ block: "start" });
+  }, [searchParams]);
+
+  function selectTab(value: string) {
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("tab", value);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }
   const [projectAttachments, setProjectAttachments] = useState<ProjectAttachment[]>(attachments);
   const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
   const [isUploading, setIsUploading] = useState(false);
@@ -208,7 +268,8 @@ export function ProjectTabs({
   };
 
   return (
-    <Tabs defaultValue="incidents">
+    <div id="project-tabs">
+    <Tabs value={tab} onValueChange={selectTab}>
       <div className="mb-3 flex justify-end">
         <Button variant="outline" size="sm" asChild>
           <Link href={`/dashboard/projects/${projectId}/construction-compliance`}>
@@ -217,7 +278,7 @@ export function ProjectTabs({
           </Link>
         </Button>
       </div>
-      <TabsList className="grid w-full grid-cols-4 lg:grid-cols-8">
+      <TabsList className="flex h-auto flex-wrap justify-start">
         <TabsTrigger value="incidents" className="flex items-center gap-1.5">
           <AlertCircle className="h-3.5 w-3.5" />
           {t("tabs.incidents")}
@@ -267,11 +328,80 @@ export function ProjectTabs({
             <Badge variant="secondary" className="ml-1 text-xs h-4 px-1">{formSubmissions.length}</Badge>
           )}
         </TabsTrigger>
+        <TabsTrigger value="checklists" className="flex items-center gap-1.5">
+          <ClipboardCheck className="h-3.5 w-3.5" />
+          {t("tabs.checklists")}
+          {checklistRuns.length > 0 && (
+            <Badge variant="secondary" className="ml-1 text-xs h-4 px-1">{checklistRuns.length}</Badge>
+          )}
+        </TabsTrigger>
+        <TabsTrigger value="drawings" className="flex items-center gap-1.5">
+          <FileImage className="h-3.5 w-3.5" />
+          {t("tabs.drawings")}
+          {drawings.length > 0 && (
+            <Badge variant="secondary" className="ml-1 text-xs h-4 px-1">{drawings.length}</Badge>
+          )}
+        </TabsTrigger>
+        {canReadRisks && (
+          <TabsTrigger value="risks" className="flex items-center gap-1.5">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {t("tabs.risks")}
+            {riskAssessments.length > 0 && (
+              <Badge variant="secondary" className="ml-1 text-xs h-4 px-1">{riskAssessments.length}</Badge>
+            )}
+          </TabsTrigger>
+        )}
         <TabsTrigger value="plan" className="flex items-center gap-1.5">
           <CalendarDays className="h-3.5 w-3.5" />
           {t("tabs.plan")}
         </TabsTrigger>
       </TabsList>
+
+      <TabsContent value="checklists" className="mt-4 space-y-3">
+        <div className="flex justify-end">
+          <Button size="sm" asChild>
+            <Link href={projectShortcutHref("checklist", projectId)}>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Fyll ut sjekkliste
+            </Link>
+          </Button>
+        </div>
+        {checklistRuns.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Ingen sjekklister er sendt inn på prosjektet.</p>
+        ) : (
+          <ul className="space-y-2">
+            {checklistRuns.map((run) => (
+              <li key={run.id}>
+                <Link
+                  href={`/dashboard/sjekklister/${run.checklistId}/innsendinger/${run.id}`}
+                  className="flex items-center justify-between rounded-xl border px-3 py-3 hover:bg-muted/50"
+                >
+                  <span>
+                    <span className="font-medium">{run.checklist.title}</span>
+                    <span className="ml-2 text-sm text-muted-foreground">{run.reference}</span>
+                  </span>
+                  <span className="text-xs text-muted-foreground">{run.deviationCount} avvik</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </TabsContent>
+
+      <TabsContent value="drawings" className="mt-4">
+        <ProjectDrawingsPanel projectId={projectId} drawings={drawings} />
+      </TabsContent>
+
+      {canReadRisks && (
+        <TabsContent value="risks" className="mt-4">
+          <ProjectRisksPanel
+            projectId={projectId}
+            assessments={riskAssessments}
+            unlinked={unlinkedRiskAssessments}
+            canManage={canManageRisks}
+          />
+        </TabsContent>
+      )}
 
       <TabsContent value="plan" className="mt-4">
         <ResourcePlanPanel projectId={projectId} />
@@ -581,6 +711,7 @@ export function ProjectTabs({
         )}
       </TabsContent>
     </Tabs>
+    </div>
   );
 }
 

@@ -6,7 +6,11 @@ import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 
-export default async function NewRiskAssessmentPage() {
+export default async function NewRiskAssessmentPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
   const session = await getServerSession(authOptions);
 
   if (!session?.user?.email) {
@@ -31,15 +35,17 @@ export default async function NewRiskAssessmentPage() {
   }
 
   const tenantId = selectedMembership.tenantId;
+  const { projectId } = await searchParams;
   const currentYear = new Date().getFullYear();
   const projects = await prisma.project.findMany({
     where: {
       tenantId,
-      status: "ACTIVE",
+      status: { in: ["PLANNING", "ACTIVE", "ON_HOLD"] },
     },
     select: {
       id: true,
       name: true,
+      description: true,
     },
     orderBy: {
       name: "asc",
@@ -61,7 +67,12 @@ export default async function NewRiskAssessmentPage() {
         </p>
       </div>
 
-      <RiskAssessmentForm tenantId={tenantId} defaultYear={currentYear} projects={projects} />
+      <RiskAssessmentForm
+        tenantId={tenantId}
+        defaultYear={currentYear}
+        projects={projects}
+        initialProjectId={projectId}
+      />
     </div>
   );
 }

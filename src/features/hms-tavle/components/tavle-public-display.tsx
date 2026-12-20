@@ -67,8 +67,11 @@ import type {
   TavleOpplaringData,
   TavleRisikoData,
   TavleSjaItem,
+  TavleSjekklisteData,
+  TavleDrawingData,
   TavleVernerundeData,
 } from "@/features/hms-tavle/lib/tavle-live-data";
+import { pinStatusClass, pinStatusLabel } from "@/features/drawings/lib/drawing-pin-status";
 
 // ─── Klokke ──────────────────────────────────────────────────────
 function LiveClock({ large = false }: { large?: boolean }) {
@@ -377,7 +380,14 @@ function SectionCard({
     case "FREMDRIFTSPLAN":
       return <FremdriftsplanSection title={title} config={config} />;
     case "RIGGPLAN":
-      return <RiggplanSection title={title} config={config} />;
+      return (
+        <RiggplanSection
+          title={title}
+          config={config}
+          drawing={liveData?.tegning ?? null}
+          sjekklister={liveData?.sjekklister ?? null}
+        />
+      );
     case "RISIKOMATRISE":
       return <RisikomatriseSection title={title} config={config} live={liveData?.risiko ?? null} />;
     case "SNARVEIER":
@@ -1533,7 +1543,17 @@ function GjesteserviceStatusSection({ title, config, stats, locale = "nb" }: {
   );
 }
 
-function RiggplanSection({ title, config }: { title: string | null; config: any }) {
+function RiggplanSection({
+  title,
+  config,
+  drawing,
+  sjekklister,
+}: {
+  title: string | null;
+  config: any;
+  drawing: TavleDrawingData | null;
+  sjekklister: TavleSjekklisteData | null;
+}) {
   // Normaliser til images-array: ny multi-format, eller eldre enkeltbilde
   const rawImages: { url: string; caption?: string }[] =
     config?.images && config.images.length > 0
@@ -1555,6 +1575,45 @@ function RiggplanSection({ title, config }: { title: string | null; config: any 
     }, 9000);
     return () => { if (timerRef.current) clearInterval(timerRef.current); };
   }, [images.length]);
+
+  if (drawing && drawing.previewUrls.length > 0) {
+    const previewUrl = drawing.previewUrls[0];
+    const pagePins = drawing.pins.filter((pin) => pin.pageNumber === 1);
+    return (
+      <div className="h-full flex flex-col bg-white/10 rounded-2xl border border-white/20 overflow-hidden">
+        <div className="flex items-center justify-between px-4 py-2.5 border-b border-white/10 shrink-0 gap-2">
+          <span className="text-white font-semibold text-sm truncate">
+            {title ?? "Tegning"} · {drawing.drawingNumber} rev. {drawing.revision}
+          </span>
+          {sjekklister && (
+            <span className="text-white/60 text-xs">
+              {sjekklister.runsLast30Days} sjekklister / 30 d · {sjekklister.openChecklistIncidents} åpne sjekklisteavvik
+            </span>
+          )}
+        </div>
+        <div className="relative flex-1 min-h-0 bg-white/5">
+          <img src={previewUrl} alt={`Tegning ${drawing.drawingNumber}`} className="absolute inset-0 w-full h-full object-contain p-2" />
+          {pagePins.map((pin, index) => (
+            <span
+              key={`${pin.x}-${pin.y}-${index}`}
+              className={`absolute -translate-x-1/2 -translate-y-1/2 rounded-full px-1.5 py-0.5 text-[10px] font-semibold ${pinStatusClass(pin.status)}`}
+              style={{ left: `${pin.x * 100}%`, top: `${pin.y * 100}%` }}
+            >
+              {pin.label}
+            </span>
+          ))}
+        </div>
+        <div className="flex flex-wrap gap-2 px-4 py-2 text-[11px] text-white/80">
+          {(["OPEN", "IN_PROGRESS", "CLOSED", "RISK"] as const).map((status) => (
+            <span key={status} className="inline-flex items-center gap-1">
+              <span className={`h-2.5 w-2.5 rounded-full ${pinStatusClass(status)}`} />
+              {pinStatusLabel(status)}
+            </span>
+          ))}
+        </div>
+      </div>
+    );
+  }
 
   if (images.length === 0 && !config?.pdfUrl) {
     return (

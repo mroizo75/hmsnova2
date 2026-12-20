@@ -6,14 +6,25 @@ import { ProjectTabs } from "@/features/projects/components/project-tabs";
 import { useLocale, useTranslations } from "next-intl";
 import { fetchProjectDetail } from "@/server/queries/project.queries";
 import Link from "next/link";
+import { Button } from "@/components/ui/button";
+import { projectShortcutHref } from "@/features/projects/lib/project-shortcuts";
+import type { ProjectDrawingListItem } from "@/server/queries/drawing.queries";
 
 type ProjectDetailData = NonNullable<Awaited<ReturnType<typeof fetchProjectDetail>>>;
 
 interface ProjectDetailContentProps {
   initialData: ProjectDetailData;
+  drawings: ProjectDrawingListItem[];
+  canReadRisks: boolean;
+  canManageRisks: boolean;
 }
 
-export function ProjectDetailContent({ initialData }: ProjectDetailContentProps) {
+export function ProjectDetailContent({
+  initialData,
+  drawings,
+  canReadRisks,
+  canManageRisks,
+}: ProjectDetailContentProps) {
   const t = useTranslations("dashboardProjectDetailPage");
   const locale = useLocale();
 
@@ -25,7 +36,33 @@ export function ProjectDetailContent({ initialData }: ProjectDetailContentProps)
 
   if (!data) return null;
 
-  const { project, attachments } = data;
+  const { project, attachments, unlinkedRiskAssessments } = data;
+  const openIncidents = project.incidents.filter((incident: { status: string }) => incident.status !== "CLOSED").length;
+  const lastChecklist = project.checklistRuns[0] ?? null;
+  const openRiskPoints = project.riskAssessments.reduce(
+    (sum: number, assessment: { risks: Array<{ status: string }> }) =>
+      sum + assessment.risks.filter((risk) => risk.status !== "CLOSED").length,
+    0,
+  );
+  const riskRows = project.riskAssessments.map(
+    (assessment: {
+      id: string;
+      title: string;
+      assessmentYear: number;
+      approvedAt: string | null;
+      risks: Array<{ status: string; score: number }>;
+    }) => ({
+      id: assessment.id,
+      title: assessment.title,
+      assessmentYear: assessment.assessmentYear,
+      approvedAt: assessment.approvedAt,
+      openCount: assessment.risks.filter((risk) => risk.status !== "CLOSED").length,
+      highScore: assessment.risks.reduce<number | null>(
+        (max, risk) => (max == null || risk.score > max ? risk.score : max),
+        null,
+      ),
+    }),
+  );
 
   const manHours = project.timeEntries.reduce((s: number, e: any) => s + e.hours, 0);
 
@@ -48,6 +85,65 @@ export function ProjectDetailContent({ initialData }: ProjectDetailContentProps)
 
   return (
     <>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" asChild>
+          <Link href={projectShortcutHref("checklist", project.id)}>Ny sjekkliste</Link>
+        </Button>
+        <Button size="sm" variant="outline" className="bg-transparent" asChild>
+          <Link href={projectShortcutHref("inspection", project.id)}>Ny vernerunde</Link>
+        </Button>
+        <Button size="sm" variant="outline" className="bg-transparent" asChild>
+          <Link href={projectShortcutHref("sja", project.id)}>Ny SJA</Link>
+        </Button>
+        {canManageRisks && (
+          <Button size="sm" variant="outline" className="bg-transparent" asChild>
+            <Link href={projectShortcutHref("risk", project.id)}>Ny risikovurdering</Link>
+          </Button>
+        )}
+        <Button size="sm" variant="outline" className="bg-transparent" asChild>
+          <Link href={projectShortcutHref("drawing", project.id)}>Last opp tegning</Link>
+        </Button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <Link href={`/dashboard/projects/${project.id}`}>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Åpne avvik</p>
+              <p className="text-2xl font-bold text-red-600 mt-0.5">{openIncidents}</p>
+            </CardContent>
+          </Card>
+        </Link>
+        <Link href={`/dashboard/projects/${project.id}`}>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Siste sjekkliste</p>
+              <p className="text-lg font-semibold mt-0.5 truncate">
+                {lastChecklist ? lastChecklist.checklist.title : "Ingen"}
+              </p>
+            </CardContent>
+          </Card>
+        </Link>
+        {canReadRisks && (
+          <Link href={`/dashboard/projects/${project.id}`}>
+            <Card>
+              <CardContent className="pt-4 pb-3">
+                <p className="text-xs text-muted-foreground uppercase tracking-wide">Åpne risikopunkt</p>
+                <p className="text-2xl font-bold mt-0.5">{openRiskPoints}</p>
+              </CardContent>
+            </Card>
+          </Link>
+        )}
+        <Link href={projectShortcutHref("drawing", project.id)}>
+          <Card>
+            <CardContent className="pt-4 pb-3">
+              <p className="text-xs text-muted-foreground uppercase tracking-wide">Tegninger</p>
+              <p className="text-2xl font-bold mt-0.5">{drawings.length}</p>
+            </CardContent>
+          </Card>
+        </Link>
+      </div>
+
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
         <Card className="lg:col-span-1">
           <CardContent className="pt-4 pb-3">
@@ -129,6 +225,12 @@ export function ProjectDetailContent({ initialData }: ProjectDetailContentProps)
         timeEntries={project.timeEntries as any}
         attachments={attachments}
         formSubmissions={project.formSubmissions as any}
+        checklistRuns={project.checklistRuns as any}
+        drawings={drawings}
+        riskAssessments={riskRows}
+        unlinkedRiskAssessments={unlinkedRiskAssessments}
+        canManageRisks={canManageRisks}
+        canReadRisks={canReadRisks}
       />
     </>
   );

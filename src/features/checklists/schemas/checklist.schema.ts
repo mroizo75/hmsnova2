@@ -22,6 +22,7 @@ export const saveChecklistSchema = z
     allowedRoles: z.array(z.string()).max(12),
     allowedUserIds: z.array(z.string()).max(200),
     resultRecipientIds: z.array(z.string()).max(30),
+    requiresDrawing: z.boolean().optional(),
     sections: z.array(sectionSchema).min(1, "Legg til minst én bolk").max(12),
   })
   .superRefine((value, ctx) => {
@@ -48,6 +49,8 @@ export const submitChecklistSchema = z.object({
   checklistId: z.string().min(1),
   location: z.string().trim().max(160).optional().or(z.literal("")),
   projectId: z.string().cuid().optional().or(z.literal("")),
+  drawingId: z.string().cuid().optional().or(z.literal("")),
+  drawingRevisionId: z.string().cuid().optional().or(z.literal("")),
   note: z.string().trim().max(2000).optional().or(z.literal("")),
   answers: z
     .array(
@@ -56,6 +59,16 @@ export const submitChecklistSchema = z.object({
         response: z.enum(["OK", "DEVIATION", "NOT_APPLICABLE"]),
         comment: z.string().trim().max(1000).optional().or(z.literal("")),
         reportIncident: z.boolean().optional(),
+        severity: z.number().int().min(1).max(5).optional(),
+        location: z.string().trim().max(160).optional().or(z.literal("")),
+        pin: z
+          .object({
+            x: z.number().min(0).max(1),
+            y: z.number().min(0).max(1),
+            pageNumber: z.number().int().min(1).max(20),
+          })
+          .nullable()
+          .optional(),
         photos: z
           .array(
             z.object({

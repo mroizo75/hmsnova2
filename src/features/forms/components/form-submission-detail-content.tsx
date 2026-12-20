@@ -8,6 +8,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { nb } from "date-fns/locale";
 import { fetchFormSubmissionDetail } from "@/server/queries/form.queries";
+import { isFormImageKey, parseFormFileKeys } from "@/lib/form-file-keys";
 
 type SubmissionData = NonNullable<Awaited<ReturnType<typeof fetchFormSubmissionDetail>>>;
 
@@ -17,39 +18,38 @@ interface FormSubmissionDetailContentProps {
   submissionId: string;
 }
 
-function isImageKey(key: string): boolean {
-  const ext = key.split(".").pop()?.toLowerCase();
-  return ["jpg", "jpeg", "png", "gif", "webp", "heic", "heif"].includes(ext ?? "");
-}
-
 function renderFieldValue(
   fieldType: string,
   options: string[] | null,
   value: string | null,
   fileKey: string | null
 ): React.ReactNode {
-  if (fileKey) {
-    if (isImageKey(fileKey)) {
-      return (
-        <div className="space-y-2">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={`/api/files/${fileKey}`}
-            alt="Vedlagt bilde"
-            className="max-w-full rounded-lg border shadow-sm max-h-96 object-contain bg-muted/20"
-          />
-          <a href={`/api/files/${fileKey}`} download className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
-            <Download className="h-3 w-3" />
-            Last ned bilde
-          </a>
-        </div>
-      );
-    }
+  const fileKeys = parseFormFileKeys(fileKey);
+  if (fileKeys.length > 0) {
     return (
-      <a href={`/api/files/${fileKey}`} download className="inline-flex items-center gap-2 text-primary underline hover:opacity-70">
-        <FileText className="h-4 w-4" />
-        Last ned vedlegg
-      </a>
+      <div className="space-y-4">
+        {fileKeys.map((key) =>
+          isFormImageKey(key) ? (
+            <div key={key} className="space-y-2">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={`/api/files/${key}`}
+                alt="Vedlagt bilde"
+                className="max-w-full rounded-lg border shadow-sm max-h-96 object-contain bg-muted/20"
+              />
+              <a href={`/api/files/${key}`} download className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-primary">
+                <Download className="h-3 w-3" />
+                Last ned bilde
+              </a>
+            </div>
+          ) : (
+            <a key={key} href={`/api/files/${key}`} download className="inline-flex items-center gap-2 text-primary underline hover:opacity-70">
+              <FileText className="h-4 w-4" />
+              Last ned vedlegg
+            </a>
+          ),
+        )}
+      </div>
     );
   }
 

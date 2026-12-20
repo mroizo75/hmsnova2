@@ -9,12 +9,10 @@ import { PageHelpDialog } from "@/components/dashboard/page-help-dialog";
 import { helpContent } from "@/lib/help-content";
 import { getPermissions } from "@/lib/permissions";
 import { AiRiskSuggestionsCard } from "@/features/risks/components/ai-risk-suggestions-card";
-import { IndustryRiskTemplateCard } from "@/features/risks/components/industry-risk-template-card";
 import { RisksContent } from "@/features/risks/components/risks-content";
 import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { getTranslations } from "next-intl/server";
 import { fetchRisks, fetchRiskAssessments } from "@/server/queries/risk.queries";
-import { getIndustryLabel, getIndustryPackage } from "@/lib/industry-packages";
 import { RiskAssessmentImportCard } from "@/features/risks/components/risk-assessment-import-card";
 
 export const maxDuration = 60;
@@ -22,10 +20,10 @@ export const maxDuration = 60;
 export default async function RisksPage({
   searchParams,
 }: {
-  searchParams: Promise<{ level?: string }>;
+  searchParams: Promise<{ level?: string; projectId?: string }>;
 }) {
   const t = await getTranslations("dashboardRisksPage");
-  const { level } = await searchParams;
+  const { level, projectId } = await searchParams;
   const criticalOnly = level === "critical";
   const session = await getServerSession(authOptions);
 
@@ -59,7 +57,7 @@ export default async function RisksPage({
     fetchRiskAssessments(),
     prisma.tenant.findUnique({
       where: { id: selectedMembership.tenantId },
-      select: { industry: true, aiEnabled: true },
+      select: { aiEnabled: true },
     }),
     prisma.userTenant.findMany({
       where: { tenantId: selectedMembership.tenantId },
@@ -72,9 +70,10 @@ export default async function RisksPage({
     }),
   ]);
 
-  const industry = tenant?.industry ?? null;
-  const hasIndustryTemplate = Boolean(getIndustryPackage(industry));
-  const industryLabel = industry ? getIndustryLabel(industry) : "deres bransje";
+  const assessments = projectId
+    ? initialAssessments.filter((assessment: { project?: { id: string } | null }) => assessment.project?.id === projectId)
+    : initialAssessments;
+
   const showAiSuggestions = canUseAiSuggestions && Boolean(tenant?.aiEnabled) && Boolean(process.env.OPENAI_API_KEY);
 
   return (
@@ -97,16 +96,7 @@ export default async function RisksPage({
         </Button>
       </div>
 
-      {showAiSuggestions ? (
-        <AiRiskSuggestionsCard />
-      ) : (
-        hasIndustryTemplate && (
-          <IndustryRiskTemplateCard
-            industryLabel={industryLabel}
-            isEmpty={initialAssessments.length === 0 && initialRisks.length === 0}
-          />
-        )
-      )}
+      {showAiSuggestions && <AiRiskSuggestionsCard />}
 
       {canUseAiSuggestions && (
         <RiskAssessmentImportCard
@@ -123,7 +113,7 @@ export default async function RisksPage({
 
       <RisksContent
         initialRisks={initialRisks}
-        initialAssessments={initialAssessments}
+        initialAssessments={assessments}
         canDeleteRiskAssessments={canDeleteRiskAssessments}
         criticalOnly={criticalOnly}
       />

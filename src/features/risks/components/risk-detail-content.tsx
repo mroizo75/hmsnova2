@@ -21,6 +21,7 @@ import { ResourceHistory } from "@/components/shared/resource-history";
 import { MocRelatedCard } from "@/features/moc/components/moc-related-card";
 import { AiRiskMeasureSuggestions } from "@/features/risks/components/ai-risk-measure-suggestions";
 import { RiskChemicalLinks } from "@/components/risk-chemical-links";
+import { RiskDrawingPin } from "@/features/risks/components/risk-drawing-pin";
 
 type RiskDetailData = NonNullable<Awaited<ReturnType<typeof fetchRiskDetail>>>;
 
@@ -31,6 +32,14 @@ interface RiskDetailContentProps {
   trainingRequirements: any[];
   history: any[];
   canSuggestMeasures: boolean;
+  drawings?: Array<{
+    id: string;
+    drawingNumber: string;
+    title: string;
+    revisionId: string | null;
+    revision: string;
+    previewUrls: string[];
+  }>;
 }
 
 export function RiskDetailContent({
@@ -40,6 +49,7 @@ export function RiskDetailContent({
   trainingRequirements,
   history,
   canSuggestMeasures,
+  drawings = [],
 }: RiskDetailContentProps) {
   const t = useTranslations("dashboardRiskDetailPage");
 
@@ -65,6 +75,8 @@ export function RiskDetailContent({
         <h1 className="text-3xl font-bold">{t("title")}</h1>
         <p className="text-muted-foreground">{risk.title}</p>
       </div>
+
+      {drawings.length > 0 && <RiskDrawingPin riskId={risk.id} drawings={drawings} />}
 
       <RiskForm
         key={`${risk.id}-${String(risk.updatedAt)}-${risk.residualLikelihood ?? ""}-${risk.residualConsequence ?? ""}`}

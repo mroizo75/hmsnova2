@@ -23,7 +23,7 @@ async function launchBrowser(): Promise<Browser> {
   throw lastError instanceof Error ? lastError : new Error("Chromium er ikke tilgjengelig for PDF");
 }
 
-async function getBrowser(): Promise<Browser> {
+export async function getPdfBrowser(): Promise<Browser> {
   if (!browserPromise) {
     browserPromise = launchBrowser().catch((error: unknown) => {
       browserPromise = null;
@@ -43,7 +43,7 @@ export async function closePdfBrowser(): Promise<void> {
 
 /** HTML til A4. Bunnteksten ligger i sidemargen, ikke i dokumentflyten. */
 export async function renderHtmlToPdf(html: string, footerTemplate: string): Promise<Buffer> {
-  const browser = await getBrowser();
+  const browser = await getPdfBrowser();
   const page = await browser.newPage();
   try {
     await page.setContent(html, { waitUntil: "load", timeout: 60_000 });

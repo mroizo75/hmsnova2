@@ -4834,7 +4834,10 @@
       "time": "Timer",
       "attachments": "Vedlegg",
       "forms": "Skjema",
-      "plan": "Ressursplan"
+      "plan": "Ressursplan",
+      "checklists": "Sjekklister",
+      "drawings": "Tegninger",
+      "risks": "Risikovurdering"
     },
     "actions": {
       "constructionCompliance": "Bygg/anlegg-compliance"
@@ -4995,13 +4998,15 @@
       "title": "Inspeksjonsdetaljer",
       "description": "Fyll ut informasjonen nedenfor for å planlegge inspeksjonen"
     },
-    "projectNotice": "Denne vernerunden blir registrert på valgt prosjekt.",
+    "projectNotice": "Denne vernerunden blir registrert på prosjektet {name}.",
+    "projectTitlePrefix": "Vernerunde",
     "loadingUsers": "Laster brukere...",
     "loadingTemplates": "Laster skjemaer...",
     "noneCategory": "Ingen kategori",
     "noneSelected": "Ingen valgt",
     "fields": {
       "title": "Tittel",
+      "project": "Prosjekt",
       "type": "Type",
       "template": "📋 Mal (skjemabuilder) *",
       "conductedBy": "Gjennomført av",
@@ -5053,7 +5058,10 @@
       }
     },
     "errors": {
-      "create": "Kunne ikke opprette inspeksjon"
+      "create": "Kunne ikke opprette inspeksjon",
+      "projectMissing": "Prosjektet ble ikke funnet. Gå tilbake til prosjektet og start vernerunden på nytt.",
+      "loadUsers": "Kunne ikke laste brukere",
+      "loadTemplates": "Kunne ikke laste vernerunde-skjema"
     },
     "noTemplates": {
       "title": "Ingen inspeksjonsmaler tilgjengelig",

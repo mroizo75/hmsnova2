@@ -129,6 +129,8 @@ model User {
   formSubmissions                 FormSubmission[]
   checklistsCreated               Checklist[]                    @relation("ChecklistAuthor")
   checklistRunsSubmitted          ChecklistRun[]                 @relation("ChecklistSubmitter")
+  projectDrawingsCreated          ProjectDrawing[]               @relation("ProjectDrawingCreatedBy")
+  drawingRevisionsUploaded        ProjectDrawingRevision[]       @relation("DrawingRevisionUploadedBy")
   projectsCreated                 Project[]                      @relation("ProjectCreatedBy")
   projectsManaged                 Project[]                      @relation("ProjectManager")
   timeEntries                     TimeEntry[]
@@ -391,6 +393,8 @@ model Tenant {
   formSubmissions                    FormSubmission[] // Digital forms
   checklists                         Checklist[]
   checklistRuns                      ChecklistRun[]
+  projectDrawings                    ProjectDrawing[]
+  drawingPins                        DrawingPin[]
   kpiMeasurements                    KpiMeasurement[] // KPI målinger
   inspections                        Inspection[] // Vernerunde/Inspeksjoner
   inspectionTemplates                InspectionTemplate[]
@@ -2242,6 +2246,7 @@ model Incident {
   comments           IncidentComment[]
   mocLinks           MocIncidentLink[]
   checklistAnswers   ChecklistAnswer[]
+  drawingPins        DrawingPin[]
 
   @@index([tenantId])
   @@index([avviksnummer])
@@ -3346,6 +3351,8 @@ model Inspection {
   followUpById     String?
   nextInspection   DateTime?
   projectId        String?
+  drawingId        String?
+  drawingRevisionId String?
   createdBy        String?
   updatedBy        String?
   findings         InspectionFinding[]
@@ -3357,6 +3364,8 @@ model Inspection {
   formTemplate   FormTemplate?       @relation("InspectionFormTemplates", fields: [formTemplateId], references: [id], onDelete: SetNull)
   formSubmission FormSubmission?     @relation("InspectionFormSubmission", fields: [formSubmissionId], references: [id], onDelete: SetNull)
   project        Project?            @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  drawing        ProjectDrawing?     @relation(fields: [drawingId], references: [id], onDelete: SetNull)
+  drawingRevision ProjectDrawingRevision? @relation(fields: [drawingRevisionId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([scheduledDate])
@@ -3368,6 +3377,8 @@ model Inspection {
   @@index([riskCategory])
   @@index([nextInspection])
   @@index([projectId])
+  @@index([drawingId])
+  @@index([drawingRevisionId])
 }
 
 model InspectionTemplate {
@@ -3902,6 +3913,8 @@ model Checklist {
   allowedUserIds     Json?
   /// Brukere som varsles og alltid kan lese innsendingene.
   resultRecipientIds Json?
+  /// Når prosjektet har tegninger, kan avvik merkes på tegningen.
+  requiresDrawing    Boolean            @default(false)
   createdById        String
   sections           ChecklistSection[]
   runs               ChecklistRun[]
@@ -3946,6 +3959,8 @@ model ChecklistRun {
   location           String?
   /// Valgfri prosjektkobling (AML § 3-1: systematisk HMS per arbeidssted).
   projectId          String?
+  drawingId          String?
+  drawingRevisionId  String?
   note               String?           @db.Text
   okCount            Int
   deviationCount     Int
@@ -3955,6 +3970,8 @@ model ChecklistRun {
   tenant             Tenant            @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   submittedBy        User              @relation("ChecklistSubmitter", fields: [submittedById], references: [id], onDelete: Restrict)
   project            Project?          @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  drawing            ProjectDrawing?   @relation(fields: [drawingId], references: [id], onDelete: SetNull)
+  drawingRevision    ProjectDrawingRevision? @relation(fields: [drawingRevisionId], references: [id], onDelete: SetNull)
   answers            ChecklistAnswer[]
 
   @@unique([tenantId, reference])
@@ -3962,6 +3979,8 @@ model ChecklistRun {
   @@index([tenantId, submittedAt])
   @@index([submittedById])
   @@index([projectId])
+  @@index([drawingId])
+  @@index([drawingRevisionId])
 }
 
 model ChecklistAnswer {
@@ -3973,6 +3992,9 @@ model ChecklistAnswer {
   response     ChecklistResponse
   comment      String?                @db.Text
   sortOrder    Int
+  /// Alvorlighet 1–5 når punktet er avvik, samme skala som vernerunde.
+  severity     Int?
+  location     String?
   /// Avvik meldt fra dette punktet (IK-HMS § 5 nr. 7, AML § 2-3).
   incidentId   String?
   run          ChecklistRun           @relation(fields: [runId], references: [id], onDelete: Cascade)
@@ -3992,6 +4014,90 @@ model ChecklistAnswerPhoto {
   answer   ChecklistAnswer @relation(fields: [answerId], references: [id], onDelete: Cascade)
 
   @@index([answerId])
+}
+
+enum DrawingPinSource {
+  CHECKLIST_ANSWER
+  INSPECTION_FINDING
+  INCIDENT
+  RISK
+}
+
+/// Prosjekttegning. IK-HMS § 5: dokumentasjon av hvor forholdet gjelder.
+model ProjectDrawing {
+  id                String   @id @default(cuid())
+  tenantId          String
+  projectId         String
+  drawingNumber     String
+  title             String
+  discipline        String?
+  currentRevisionId String?  @unique
+  createdById       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  tenant          Tenant                    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  project         Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  createdBy       User                      @relation("ProjectDrawingCreatedBy", fields: [createdById], references: [id], onDelete: Restrict)
+  revisions       ProjectDrawingRevision[]  @relation("DrawingRevisions")
+  currentRevision ProjectDrawingRevision?   @relation("CurrentDrawingRevision", fields: [currentRevisionId], references: [id], onDelete: SetNull)
+  checklistRuns   ChecklistRun[]
+  inspections     Inspection[]
+
+  @@unique([projectId, drawingNumber])
+  @@index([tenantId])
+  @@index([projectId])
+  @@index([createdById])
+}
+
+/// Én revisjon av en tegning. Tidligere revisjoner overskrives aldri.
+model ProjectDrawingRevision {
+  id           String    @id @default(cuid())
+  drawingId    String
+  tenantId     String
+  revision     String
+  revisionDate DateTime?
+  fileKey      String    @db.Text
+  mimeType     String
+  previewKeys  Json
+  pageCount    Int       @default(1)
+  uploadedById String
+  createdAt    DateTime  @default(now())
+
+  drawing       ProjectDrawing  @relation("DrawingRevisions", fields: [drawingId], references: [id], onDelete: Cascade)
+  currentFor    ProjectDrawing? @relation("CurrentDrawingRevision")
+  uploadedBy    User            @relation("DrawingRevisionUploadedBy", fields: [uploadedById], references: [id], onDelete: Restrict)
+  pins          DrawingPin[]
+  checklistRuns ChecklistRun[]
+  inspections   Inspection[]
+
+  @@unique([drawingId, revision])
+  @@index([tenantId])
+  @@index([drawingId])
+  @@index([uploadedById])
+}
+
+/// Punkt på tegning. x/y er normalisert 0–1, uavhengig av skjerm og zoom.
+model DrawingPin {
+  id         String           @id @default(cuid())
+  tenantId   String
+  revisionId String
+  pageNumber Int              @default(1)
+  x          Float
+  y          Float
+  sourceType DrawingPinSource
+  sourceId   String
+  incidentId String?
+  createdAt  DateTime         @default(now())
+
+  tenant   Tenant                  @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  revision ProjectDrawingRevision  @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  incident Incident?               @relation(fields: [incidentId], references: [id], onDelete: SetNull)
+
+  @@index([tenantId])
+  @@index([revisionId])
+  @@index([sourceType, sourceId])
+  @@index([incidentId])
 }
 
 // ============================================
@@ -5359,6 +5465,7 @@ model Project {
   riskAssessments             RiskAssessment[]
   formSubmissions             FormSubmission[]
   checklistRuns               ChecklistRun[]
+  drawings                    ProjectDrawing[]
   hmsTavle                    HmsTavle?
   resourceAssignments         ResourceAssignment[]
   staffingAssignments         Assignment[]

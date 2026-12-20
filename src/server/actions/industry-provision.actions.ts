@@ -1,6 +1,5 @@
 "use server";
 
-import { ZodError, z } from "zod";
 import { prisma } from "@/lib/db";
 import { getIndustryPackage } from "@/lib/industry-packages";
 import {
@@ -16,7 +15,6 @@ import {
   routineScopeMatchesAutomotiveProvision,
 } from "@/lib/automotive-workshop-types";
 import { ensureGlobalRoutineTemplateLibrarySeeded } from "@/server/actions/routine-library.actions";
-import { getRequiredTenantContext } from "@/lib/tenant-context";
 
 interface ProvisionIndustryPackageResult {
   success: boolean;
@@ -25,35 +23,8 @@ interface ProvisionIndustryPackageResult {
   error?: string;
 }
 
-interface ProvisionIndustryPackageOptions {
-  /** IK-HMS § 5 nr. 3 + AML § 3-1: hvem som deltok da malen ble tatt i bruk. */
-  participants?: string;
-}
-
-/** Påkrevd når bruker selv legger inn bransjemal. Malen er ikke en ferdig vurdering. */
-const applyIndustryRiskTemplateSchema = z.object({
-  participants: z
-    .string()
-    .trim()
-    .min(3, "Deltakere i vurderingen må fylles ut (IK-HMS § 5 nr. 3 og AML § 3-1).")
-    .max(4000, "Deltakerlisten er for lang."),
-});
-
-function formatActionError(error: unknown, fallback: string): string {
-  if (error instanceof ZodError) {
-    return error.issues.map((issue) => issue.message).join(". ");
-  }
-  if (error instanceof Error) return error.message;
-  return fallback;
-}
-
-function calculateRiskScore(likelihood: number, consequence: number): number {
-  return likelihood * consequence;
-}
-
 export async function provisionIndustryPackage(
-  tenantId: string,
-  options?: ProvisionIndustryPackageOptions
+  tenantId: string
 ): Promise<ProvisionIndustryPackageResult> {
   try {
     const tenant = await prisma.tenant.findUnique({
@@ -63,7 +34,6 @@ export async function provisionIndustryPackage(
         industry: true,
         subIndustry: true,
         simpleMenuItems: true,
-        aiEnabled: true,
       },
     });
 
@@ -99,18 +69,12 @@ export async function provisionIndustryPackage(
     if (!ownerCandidate) {
       return {
         success: false,
-        error: "Fant ingen bruker å sette som ansvarlig for standard risikopunkter",
+        error: "Fant ingen bruker å sette som ansvarlig for bransjemaler",
       };
     }
 
-    const currentYear = new Date().getFullYear();
-    const assessmentTitle = `${packageConfig.displayName} risikovurdering ${currentYear}`;
-    const participants = options?.participants?.trim() || null;
     const selectedWorkshopTypes =
       packageConfig.industry === "automotive" ? parseWorkshopTypes(tenant.subIndustry) : [];
-    const risksToProvision = packageConfig.risks.filter((risk) =>
-      itemMatchesSelectedWorkshopTypes(risk.workshopTypes, selectedWorkshopTypes)
-    );
     const sjaToProvision = packageConfig.sjaTemplates.filter((template) =>
       itemMatchesSelectedWorkshopTypes(template.workshopTypes, selectedWorkshopTypes)
     );
@@ -125,65 +89,6 @@ export async function provisionIndustryPackage(
     );
 
     await prisma.$transaction(async (tx) => {
-      // AI-tillegg: risikovurderingen kommer fra AI-forslag, ikke bransjemalen.
-      if (!tenant.aiEnabled) {
-      let assessment = await tx.riskAssessment.findFirst({
-        where: {
-          tenantId,
-          title: assessmentTitle,
-          assessmentYear: currentYear,
-        },
-        select: { id: true },
-      });
-
-      if (!assessment) {
-        assessment = await tx.riskAssessment.create({
-          data: {
-            tenantId,
-            title: assessmentTitle,
-            assessmentYear: currentYear,
-            // IK-HMS § 5 nr. 3 + AML § 3-1: dokumenter hvem som deltok.
-            ...(participants ? { participants } : {}),
-          },
-          select: { id: true },
-        });
-      } else if (participants) {
-        await tx.riskAssessment.update({
-          where: { id: assessment.id },
-          data: { participants },
-        });
-      }
-
-      for (const risk of risksToProvision) {
-        const existingRisk = await tx.risk.findFirst({
-          where: {
-            tenantId,
-            title: risk.title,
-          },
-          select: { id: true },
-        });
-
-        if (!existingRisk) {
-          await tx.risk.create({
-            data: {
-              tenantId,
-              riskAssessmentId: assessment.id,
-              title: risk.title,
-              context: risk.context,
-              likelihood: risk.likelihood,
-              consequence: risk.consequence,
-              score: calculateRiskScore(risk.likelihood, risk.consequence),
-              ownerId: ownerCandidate.userId,
-              category: risk.category,
-              description: risk.context,
-              existingControls: risk.controls,
-              riskStatement: risk.context,
-            },
-          });
-        }
-      }
-      }
-
       if (packageConfig.industry === "elektro") {
         await tx.sjaTemplate.updateMany({
           where: {
@@ -554,25 +459,5 @@ async function seedFrimurerlogeStructure(tenantId: string): Promise<void> {
     where: { id: tenantId },
     data: { orgChartManual: true },
   });
-}
-
-/**
- * Admin/HMS kan legge inn bransjemal for risikovurdering.
- * AML § 3-1 / IK-HMS § 5: malen er utgangspunkt, ikke ferdig vurdering.
- * Deltakere er påkrevd (IK-HMS § 5 nr. 3 + AML § 3-1) — systemet skal ikke finne på hvem som deltok.
- */
-export async function applyIndustryRiskTemplate(
-  participants: string
-): Promise<ProvisionIndustryPackageResult> {
-  try {
-    const parsed = applyIndustryRiskTemplateSchema.parse({ participants });
-    const { tenantId } = await getRequiredTenantContext();
-    return provisionIndustryPackage(tenantId, { participants: parsed.participants });
-  } catch (error) {
-    return {
-      success: false,
-      error: formatActionError(error, "Ikke autorisert"),
-    };
-  }
 }
 

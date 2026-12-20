@@ -6,6 +6,7 @@ import { fetchRiskDetail } from "@/server/queries/risk-register.queries";
 import { getTrainingRequirementsForRisk } from "@/server/actions/risk-training.actions";
 import { getResourceHistory } from "@/server/actions/activity-history.actions";
 import { RiskDetailContent } from "@/features/risks/components/risk-detail-content";
+import { fetchProjectDrawingOptions } from "@/server/queries/drawing.queries";
 import { getPermissions } from "@/lib/permissions";
 
 export default async function EditRiskPage({ params }: { params: Promise<{ id: string }> }) {
@@ -45,6 +46,8 @@ export default async function EditRiskPage({ params }: { params: Promise<{ id: s
   }
 
   const trainingRequirements = trainingResult.success ? trainingResult.data ?? [] : [];
+  const projectId = initialData.risk.riskAssessment?.projectId ?? null;
+  const drawings = projectId ? await fetchProjectDrawingOptions(projectId) : [];
 
   return (
     <RiskDetailContent
@@ -54,6 +57,7 @@ export default async function EditRiskPage({ params }: { params: Promise<{ id: s
       trainingRequirements={trainingRequirements}
       history={history}
       canSuggestMeasures={getPermissions(selectedMembership.role, selectedMembership.extraRoles).canCreateActions}
+      drawings={drawings}
     />
   );
 }

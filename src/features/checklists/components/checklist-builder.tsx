@@ -35,6 +35,7 @@ export function ChecklistBuilder({ initial }: { initial: ChecklistBuilderData })
   const [allowedRoles, setAllowedRoles] = useState(initial.allowedRoles);
   const [allowedUserIds, setAllowedUserIds] = useState(initial.allowedUserIds);
   const [resultRecipientIds, setResultRecipientIds] = useState(initial.resultRecipientIds);
+  const [requiresDrawing, setRequiresDrawing] = useState(initial.requiresDrawing);
   const [sections, setSections] = useState<SectionDraft[]>(initial.sections);
   const [personQuery, setPersonQuery] = useState("");
 
@@ -75,6 +76,7 @@ export function ChecklistBuilder({ initial }: { initial: ChecklistBuilderData })
         allowedRoles,
         allowedUserIds,
         resultRecipientIds,
+        requiresDrawing,
         sections,
       });
       if (!result.success) {
@@ -110,6 +112,20 @@ export function ChecklistBuilder({ initial }: { initial: ChecklistBuilderData })
               placeholder="F.eks. før arbeidet starter hver morgen"
               className="min-h-20"
             />
+          </label>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              className="mt-1"
+              checked={requiresDrawing}
+              onChange={(event) => setRequiresDrawing(event.target.checked)}
+            />
+            <span>
+              <span className="font-medium">Krev tegning når prosjektet har tegninger</span>
+              <span className="mt-0.5 block text-muted-foreground">
+                Den som fyller ut, velger tegning og kan merke avvik på den.
+              </span>
+            </span>
           </label>
           <label className="block space-y-1.5 text-sm">
             <span className="font-medium">Kort beskrivelse</span>

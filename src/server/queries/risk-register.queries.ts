@@ -108,6 +108,7 @@ export async function fetchRiskDetail(id: string) {
         orderBy: { createdAt: "desc" },
       },
       environmentalAspect: { select: { id: true, title: true } },
+      riskAssessment: { select: { id: true, projectId: true } },
       linkedIncidents: {
         where: { type: "MILJO" },
         select: { id: true, title: true, avviksnummer: true },

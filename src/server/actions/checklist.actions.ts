@@ -92,6 +92,7 @@ export async function saveChecklist(input: SaveChecklistInput) {
         allowedRoles,
         allowedUserIds,
         resultRecipientIds,
+        requiresDrawing: data.requiresDrawing === true,
       };
       const checklist = data.id
         ? await tx.checklist.update({ where: { id: data.id }, data: payload })
@@ -248,6 +249,9 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
       comment: string | null;
       reportIncident: boolean;
       photos: Array<{ fileKey: string; fileName: string; mimeType: string }>;
+      severity: number | null;
+      location: string | null;
+      pin: { x: number; y: number; pageNumber: number } | null;
       sortOrder: number;
     }> = [];
     let sortOrder = 0;
@@ -279,6 +283,9 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
           comment,
           reportIncident,
           photos,
+          severity: answer.response === "DEVIATION" ? answer.severity ?? 3 : null,
+          location: cleanText(answer.location),
+          pin: answer.pin ?? null,
           sortOrder,
         });
         sortOrder += 1;
@@ -297,6 +304,8 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
     }
 
     const projectId = data.projectId?.trim() || null;
+    const drawingId = data.drawingId?.trim() || null;
+    const drawingRevisionId = data.drawingRevisionId?.trim() || null;
     const project = projectId
       ? await prisma.project.findFirst({
           where: {
@@ -310,6 +319,35 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
       : null;
     if (projectId && !project) {
       return { success: false as const, error: "Prosjektet finnes ikke, eller er avsluttet" };
+    }
+
+    const drawing =
+      drawingId && project
+        ? await prisma.projectDrawing.findFirst({
+            where: { id: drawingId, projectId: project.id, tenantId: auth.tenantId },
+            select: { id: true, drawingNumber: true, currentRevisionId: true },
+          })
+        : null;
+    if (drawingId && !drawing) {
+      return { success: false as const, error: "Tegningen finnes ikke på prosjektet" };
+    }
+    const revisionId = drawingRevisionId || drawing?.currentRevisionId || null;
+    if (revisionId) {
+      const revision = await prisma.projectDrawingRevision.findFirst({
+        where: { id: revisionId, tenantId: auth.tenantId, drawingId: drawing?.id },
+        select: { id: true },
+      });
+      if (!revision) {
+        return { success: false as const, error: "Tegningsrevisjonen finnes ikke" };
+      }
+    }
+    if (checklist.requiresDrawing && project && !drawing) {
+      const drawingCount = await prisma.projectDrawing.count({
+        where: { projectId: project.id, tenantId: auth.tenantId },
+      });
+      if (drawingCount > 0) {
+        return { success: false as const, error: "Velg tegning for denne sjekklisten" };
+      }
     }
 
     const summary = summarizeChecklistResponses(ordered.map((answer) => answer.response));
@@ -334,6 +372,8 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
           reference: nextChecklistReference(latest?.reference ?? null, year),
           location,
           projectId: project?.id,
+          drawingId: drawing?.id,
+          drawingRevisionId: revisionId,
           note: cleanText(data.note),
           okCount: summary.okCount,
           deviationCount: summary.deviationCount,
@@ -355,12 +395,16 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
               description: [
                 `Meldt fra sjekkliste «${checklist.title}» (${createdRun.reference}).`,
                 `Bolk: ${answer.sectionTitle}.`,
+                drawing ? `Tegning: ${drawing.drawingNumber}.` : "",
                 "",
                 answer.comment ?? "",
-              ].join("\n"),
+              ]
+                .filter((line, index, lines) => line !== "" || lines[index - 1] !== "")
+                .join("\n"),
               occurredAt: new Date(),
               reportedBy: auth.userId,
-              location,
+              location: answer.location || location,
+              severity: answer.severity,
               projectId: project?.id,
               source: "CHECKLIST",
               stage: "REPORTED",
@@ -379,7 +423,7 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
           });
           incidentId = incident.id;
         }
-        await tx.checklistAnswer.create({
+        const createdAnswer = await tx.checklistAnswer.create({
           data: {
             runId: createdRun.id,
             itemId: answer.itemId,
@@ -387,11 +431,27 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
             prompt: answer.prompt,
             response: answer.response,
             comment: answer.comment,
+            severity: answer.severity,
+            location: answer.location,
             sortOrder: answer.sortOrder,
             incidentId,
             photos: answer.photos.length ? { create: answer.photos } : undefined,
           },
         });
+        if (answer.pin && revisionId) {
+          await tx.drawingPin.create({
+            data: {
+              tenantId: auth.tenantId,
+              revisionId,
+              pageNumber: answer.pin.pageNumber,
+              x: answer.pin.x,
+              y: answer.pin.y,
+              sourceType: "CHECKLIST_ANSWER",
+              sourceId: createdAnswer.id,
+              incidentId,
+            },
+          });
+        }
       }
       return createdRun;
     }, { maxWait: 10_000, timeout: 60_000 });

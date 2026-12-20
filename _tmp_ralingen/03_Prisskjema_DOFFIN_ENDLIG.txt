@@ -1,0 +1,81 @@
+FILE: 03_Prisskjema_DOFFIN_ENDLIG.xlsx
+SHEETS: ['Prisskjema', 'Opsjoner', 'Timepriser', 'Veiledning']
+
+===== SHEET: Prisskjema dims=A1:H34 max_row=34 max_col=8 =====
+MERGED: A31:H34, A30:H30, A24:H24, A2:H2, A1:H1, A6:H6, A17:H17
+A1='Prisskjema'
+A2='Gule celler fylles ut av leverandøren. Alle priser oppgis ekskl. mva.'
+A3='Leverandør' | B3='[Fyll inn leverandørnavn]' | D3='Evalueringsperiode' | E3=4 | F3='år'
+A5='Post' | B5='Prispost' | C5='Enhet' | D5='Antall' | E5='Enhetspris ekskl. mva.' | F5='Sum evalueringspris' | G5='Inngår i kontraktspris' | H5='Kommentar / forutsetning'
+A6='A. Engangskostnader – obligatoriske'
+A7='A1' | B7='Prosjektledelse og etablering' | C7='fastpris' | D7=1 | F7='=D7*E7' | G7='Ja'
+A8='A2' | B8='Konfigurasjon og oppsett av løsning' | C8='fastpris' | D8=1 | F8='=D8*E8' | G8='Ja'
+A9='A3' | B9='Migrering fra Compilo, inkl. test- og produksjonsmigrering' | C9='fastpris' | D9=1 | F9='=D9*E9' | G9='Ja'
+A10='A4' | B10='Microsoft Entra ID – SSO og bruker-/gruppelivssyklus' | C10='fastpris' | D10=1 | F10='=D10*E10' | G10='Ja'
+A11='A5' | B11='Integrasjon mot Elements, inkl. arkivering av utvalgte avvik' | C11='fastpris' | D11=1 | F11='=D11*E11' | G11='Ja'
+A12='A6' | B12='Oppsett av sikkerhet, logging, personvern og databehandlerforhold' | C12='fastpris' | D12=1 | F12='=D12*E12' | G12='Ja'
+A13='A7' | B13='Opplæring av administratorer og superbrukere' | C13='fastpris' | D13=1 | F13='=D13*E13' | G13='Ja'
+A14='A8' | B14='Opplæring og materiell for øvrige brukere' | C14='fastpris' | D14=1 | F14='=D14*E14' | G14='Ja'
+A15='A9' | B15='Produksjonssetting og stabiliseringsperiode, minimum 4 uker' | C15='fastpris' | D15=1 | F15='=D15*E15' | G15='Ja'
+A16='A10' | B16='Andre nødvendige engangskostnader' | C16='fastpris' | D16=1 | F16='=D16*E16' | G16='Ja'
+A17='B. Årlige kostnader – obligatoriske'
+A18='B1' | B18='Lisens/abonnement for tilbudt løsning' | C18='år' | D18=4 | F18='=D18*E18' | G18='Ja'
+A19='B2' | B19='Drift, forvaltning, vedlikehold og ordinære oppgraderinger' | C19='år' | D19=4 | F19='=D19*E19' | G19='Ja'
+A20='B3' | B20='Support og SLA i henhold til kravspesifikasjonen' | C20='år' | D20=4 | F20='=D20*E20' | G20='Ja'
+A21='B4' | B21='API-tilgang og ordinær integrasjonsforvaltning' | C21='år' | D21=4 | F21='=D21*E21' | G21='Ja'
+A22='B5' | B22='Lagring, sikkerhetskopi og sikkerhetslogging innen tilbudt standardomfang' | C22='år' | D22=4 | F22='=D22*E22' | G22='Ja'
+A23='B6' | B23='Andre nødvendige årlige kostnader' | C23='år' | D23=4 | F23='=D23*E23' | G23='Ja'
+A24='C. Standardisert timepriskurv'
+A25='C1' | B25='Prosjektleder / seniorrådgiver' | C25='time' | D25=120 | E25='=Timepriser!B6' | F25='=D25*E25' | G25='Evalueringsvolum' | H25='Volumet er kun et sammenligningsgrunnlag.'
+A26='C2' | B26='Teknisk konsulent / integrasjonsspesialist' | C26='time' | D26=160 | E26='=Timepriser!B7' | F26='=D26*E26' | G26='Evalueringsvolum' | H26='Volumet er kun et sammenligningsgrunnlag.'
+A27='C3' | B27='Funksjonell konsulent / opplæring' | C27='time' | D27=120 | E27='=Timepriser!B8' | F27='=D27*E27' | G27='Evalueringsvolum' | H27='Volumet er kun et sammenligningsgrunnlag.'
+A28='TOTAL' | B28='Samlet evalueringspris, 4 år' | F28='=SUM(F7:F27)'
+A30='Prisforbehold og generelle forutsetninger'
+A31='[Leverandøren beskriver eventuelle prisforutsetninger. Forbehold og avvik skal også fremgå av tilbudsbrevet.]'
+VALIDATION E7 E8 E9 E10 E11 E12 E13 E14 E15 E16 E18 E19 E20 E21 E22 E23: type=decimal formula1=0 formula2=None
+
+===== SHEET: Opsjoner dims=A1:H17 max_row=17 max_col=8 =====
+MERGED: A2:H2, A17:H17, A1:H1
+A1='Opsjoner og ønsket merfunksjonalitet'
+A2='Prisene inngår ikke i evalueringsprisen. Opsjoner kan utløses etter kontraktens bestemmelser.'
+A5='Post' | B5='Opsjon / funksjon' | C5='Engangspris' | D5='Årlig pris' | E5='Prisgrunnlag / omfang' | F5='Forutsetninger' | G5='Leveringstid' | H5='Tilbys Ja/Nei'
+A6='O1' | B6='Integrasjon mot Visma Profil'
+A7='O2' | B7='Integrasjon mot Moava'
+A8='O3' | B8='Integrasjon mot Aidn'
+A9='O4' | B9='Integrasjon mot Famac'
+A10='O5' | B10='Digitale sjekklister'
+A11='O6' | B11='Årshjul og handlingsplaner'
+A12='O7' | B12='Interaktiv prosessvisualisering'
+A13='O8' | B13='KI-støtte i henhold til krav 7.4. Leverandøren skal oppgi fullstendig engangspris og årlig pris for tilbudt KI-funksjonalitet.' | E13='Prisene skal omfatte nødvendige lisenser, modell- eller tjenestekostnader, etablering, konfigurasjon, integrasjon, sikkerhets- og personvernoppsett, logging, lagring, support og ordinære oppdateringer. Oppgi inkludert antall brukere, KI-kall/forespørsler, token-/forbruksgrenser og lagring.' | F13='Beskriv hvilke KI-funksjoner som inngår, eventuell nødvendig lisenspakke, pris ved overskridelse og alle forbruksbaserte kostnader. Beløp som ikke kan angis som fast engangs- eller årspris skal prises med en tydelig enhet og sats.' | G13='Oppgi leveringstid fra bestilling, inkludert nødvendig etablering og konfigurasjon.'
+A14='O9' | B14='Støtte for oppfølging av lovkrav'
+A17='Opsjonspriser er bindende i tilbudets vedståelsesperiode og reguleres deretter i samsvar med kontrakten.'
+VALIDATION H6 H7 H8 H9 H10 H11 H12 H13 H14: type=list formula1="Ja,Nei" formula2=None
+VALIDATION C6 C7 C8 C9 C10 C11 C12 C13 C14 D6 D7 D8 D9 D10 D11 D12 D13 D14: type=decimal formula1=0 formula2=None
+
+===== SHEET: Timepriser dims=A1:H12 max_row=12 max_col=8 =====
+MERGED: A12:H12, A2:H2, A1:H1
+A1='Timepriser'
+A2='Bindende timepriser ekskl. mva. for eventuelle endringer og tilleggsarbeider.'
+A5='Rolle' | B5='Timepris' | C5='Utrykning / minste fakturering' | D5='Reisetid' | E5='Reisekostnader' | F5='Overtid kveld' | G5='Overtid helg' | H5='Kommentar'
+A6='Prosjektleder / seniorrådgiver'
+A7='Teknisk konsulent / integrasjonsspesialist'
+A8='Funksjonell konsulent / opplæring'
+A9='Utvikler'
+A10='Andre roller – spesifiser'
+A12='Alle påslag, reisebetingelser og minste fakturering skal fremgå. Reisetid/-kostnader som ikke er oppgitt, anses inkludert i timeprisen.'
+VALIDATION B6 B7 B8 B9 B10: type=decimal formula1=0 formula2=None
+
+===== SHEET: Veiledning dims=A1:H14 max_row=14 max_col=8 =====
+MERGED: A2:H2, A1:H1
+A1='Veiledning til prisskjema'
+A2='Anskaffelse av digitalt kvalitets- og internkontrollsystem for Rælingen kommune'
+A4='1' | B4='Formål' | C4='Skjemaet skal gi en sammenlignbar evalueringspris for prisvekten på 40 %. Alle priser oppgis i norske kroner ekskl. merverdiavgift.'
+A5='2' | B5='Bindende priser' | C5='Alle oppgitte priser er bindende. Kostnader som er nødvendige for å oppfylle A-kravene og levere tilbudt løsning, men som ikke er oppgitt særskilt, anses inkludert i prisene.'
+A6='3' | B6='Evalueringsperiode' | C6='Evalueringsprisen beregnes over 4 år, tilsvarende den faste avtaleperioden. Opsjonsperiodene på 2 + 2 år inngår ikke i evalueringsprisen. Prisene for opsjonsperiodene reguleres etter kontrakten dersom opsjonene utløses.'
+A7='4' | B7='Prisregulering' | C7='Alle priser føres i dagens kroneverdi. Fremtidig prisregulering skal følge kontrakten og påvirker ikke evalueringsprisen.'
+A8='5' | B8='Obligatoriske kostnader' | C8='Etablering, migrering fra Compilo, opplæring, Entra ID, Elements, sikkerhets-/personvernoppsett, API og øvrige nødvendige kostnader skal inngå i hovedskjemaet.'
+A9='6' | B9='Timepriser' | C9='Timeprisene evalueres med et standardisert timevolum. Volumet er kun et sammenligningsgrunnlag og er ikke et kjøpsestimat eller en garanti.'
+A10='7' | B10='Opsjoner' | C10='Opsjoner og Ø-funksjoner prises i eget ark. De inngår ikke i evalueringsprisen. Dette hindrer at leverandører uten tilbudt Ø-funksjonalitet får en kunstig prisfordel.'
+A11='8' | B11='Utfylling' | C11='Leverandøren fyller bare gule celler. Grønne celler inneholder formler og skal ikke overskrives. Pris settes til 0 kroner bare når ytelsen er inkludert i en annen oppgitt pris; dette forklares i kommentarfeltet.'
+A12='9' | B12='Kompletthet' | C12='Manglende pris på en obligatorisk post kan behandles etter konkurransegrunnlagets regler om avvik og avklaring. Oppdragsgiver kan ikke påregnes å kunne rette et ufullstendig pristilbud.'
+B14='Evalueringsmodell' | C14='Laveste evalueringspris gis 10 poeng. Øvrige tilbud: Prispoeng = 10 × (2 − tilbudets evalueringspris / laveste evalueringspris). Det gis ikke negative poeng. Prispoengene vektes 40 %.'

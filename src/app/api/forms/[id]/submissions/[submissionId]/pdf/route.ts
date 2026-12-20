@@ -5,10 +5,15 @@ import { jsPDF } from "jspdf";
 import { getStorage } from "@/lib/storage";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
 import { Role } from "@prisma/client";
+import { isFormImageKey, parseFormFileKeys } from "@/lib/form-file-keys";
 
 function formatFieldValue(fieldType: string, optionsJson: string | null, rawValue: string | null, fileKey: string | null): string {
-  if (fileKey) {
-    return `[Vedlagt fil: ${fileKey.split("/").pop()}]`;
+  const storedKeys = parseFormFileKeys(fileKey);
+  if (storedKeys.length === 1) {
+    return `[Vedlagt fil: ${storedKeys[0].split("/").pop()}]`;
+  }
+  if (storedKeys.length > 1) {
+    return `[${storedKeys.length} filer vedlagt]`;
   }
 
   if (!rawValue) return "(Ikke besvart)";
@@ -296,35 +301,38 @@ export async function GET(
       doc.setFontSize(10);
       const isUnanswered = displayValue === "(Ikke besvart)" || displayValue === "(Ingen valgt)";
 
-      if (fileKey && isImageKey(fileKey)) {
-        // Hent bilde og embed
-        const base64 = await fetchImageAsBase64(fileKey);
-        if (base64) {
-          const format = getImageFormat(fileKey);
-          const maxImgWidth = contentWidth - 4;
-          const maxImgHeight = 80;
-          checkPageBreak(maxImgHeight + 14);
-          try {
-            // Beregn proporsjoner
-            const tempImg = { width: maxImgWidth, height: maxImgHeight };
-            doc.addImage(base64, format, margin + 4, yPos, tempImg.width, tempImg.height, undefined, "MEDIUM");
-            yPos += maxImgHeight + 4;
-          } catch {
+      const storedFileKeys = parseFormFileKeys(fileKey);
+      if (storedFileKeys.length > 0) {
+        for (const storedKey of storedFileKeys) {
+          if (isFormImageKey(storedKey) || isImageKey(storedKey)) {
+            const base64 = await fetchImageAsBase64(storedKey);
+            if (base64) {
+              const format = getImageFormat(storedKey);
+              const maxImgWidth = contentWidth - 4;
+              const maxImgHeight = 80;
+              checkPageBreak(maxImgHeight + 14);
+              try {
+                const tempImg = { width: maxImgWidth, height: maxImgHeight };
+                doc.addImage(base64, format, margin + 4, yPos, tempImg.width, tempImg.height, undefined, "MEDIUM");
+                yPos += maxImgHeight + 4;
+              } catch {
+                doc.setTextColor(50, 50, 200);
+                doc.text(`[Bilde: ${storedKey.split("/").pop()}]`, margin + 4, yPos);
+                yPos += 8;
+              }
+            } else {
+              doc.setTextColor(50, 50, 200);
+              doc.text(`[Bilde: ${storedKey.split("/").pop()}]`, margin + 4, yPos);
+              yPos += 8;
+            }
+            doc.setTextColor(0, 0, 0);
+          } else {
             doc.setTextColor(50, 50, 200);
-            doc.text(`[Bilde: ${fileKey.split("/").pop()}]`, margin + 4, yPos);
+            doc.text(`[Vedlagt fil: ${storedKey.split("/").pop()}]`, margin + 4, yPos);
+            doc.setTextColor(0, 0, 0);
             yPos += 8;
           }
-        } else {
-          doc.setTextColor(50, 50, 200);
-          doc.text(`[Bilde: ${fileKey.split("/").pop()}]`, margin + 4, yPos);
-          yPos += 8;
         }
-        doc.setTextColor(0, 0, 0);
-      } else if (fileKey) {
-        doc.setTextColor(50, 50, 200);
-        doc.text(`[Vedlagt fil: ${fileKey.split("/").pop()}]`, margin + 4, yPos);
-        doc.setTextColor(0, 0, 0);
-        yPos += 8;
       } else if (isMultiLine) {
         doc.setTextColor(isUnanswered ? 150 : 0, isUnanswered ? 150 : 0, isUnanswered ? 150 : 0);
         const answerLines = doc.splitTextToSize(displayValue, contentWidth - 4);

@@ -4,6 +4,8 @@ import { getRequiredTenantContext } from "@/lib/tenant-context";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
 import { notifyTaskAssigned } from "@/lib/task-assignment-notice";
+import { inspectionFillPath } from "@/lib/employee-portal-path";
+import { notificationPathForUser } from "@/lib/notification-path-for-user";
 
 /**
  * GET /api/inspections/[id]
@@ -128,7 +130,12 @@ export async function PATCH(
         type: "INSPECTION_SCHEDULED",
         title: "Du har fått en vernerunde",
         message: `«${inspection.title}» er tildelt deg og skal gjennomføres ${when}.`,
-        link: `/dashboard/inspections/${inspection.id}`,
+        link: await notificationPathForUser(
+          sessionTenantId,
+          conductedBy,
+          inspectionFillPath(inspection.id, false),
+          inspectionFillPath(inspection.id, true),
+        ),
       });
     }
 

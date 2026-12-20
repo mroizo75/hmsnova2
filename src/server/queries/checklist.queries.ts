@@ -9,6 +9,7 @@ import {
   userCanViewChecklistRun,
   type ChecklistAccessMode,
 } from "@/features/checklists/lib/checklist-access";
+import { readPreviewKeys } from "@/features/drawings/lib/drawing-coordinates";
 
 export interface ChecklistMemberOption {
   id: string;
@@ -55,6 +56,7 @@ export interface ChecklistBuilderData {
   allowedRoles: string[];
   allowedUserIds: string[];
   resultRecipientIds: string[];
+  requiresDrawing: boolean;
   sections: Array<{
     title: string;
     items: Array<{ prompt: string; helpText: string; required: boolean }>;
@@ -69,6 +71,7 @@ export interface ChecklistFillData {
   description: string | null;
   usageNote: string | null;
   canReportIncident: boolean;
+  requiresDrawing: boolean;
   projects: Array<{ id: string; name: string; code: string | null }>;
   sections: Array<{
     title: string;
@@ -85,6 +88,7 @@ export interface ChecklistRunView {
   submittedByName: string;
   location: string | null;
   projectName: string | null;
+  drawingLabel: string | null;
   note: string | null;
   okCount: number;
   deviationCount: number;
@@ -95,8 +99,11 @@ export interface ChecklistRunView {
     prompt: string;
     response: "OK" | "DEVIATION" | "NOT_APPLICABLE";
     comment: string | null;
+    severity: number | null;
+    location: string | null;
     photos: Array<{ fileKey: string; fileName: string }>;
     incident: { id: string; avviksnummer: string | null } | null;
+    pin: { x: number; y: number; pageNumber: number; previewUrl: string | null } | null;
   }>;
 }
 
@@ -269,6 +276,7 @@ export async function fetchChecklistBuilder(id?: string): Promise<ChecklistBuild
       allowedRoles: [],
       allowedUserIds: [],
       resultRecipientIds: [auth.userId],
+      requiresDrawing: false,
       sections: [{ title: "Kontrollpunkter", items: [{ prompt: "", helpText: "", required: true }] }],
       members,
       roles,
@@ -292,6 +300,7 @@ export async function fetchChecklistBuilder(id?: string): Promise<ChecklistBuild
     allowedRoles: readIdList(checklist.allowedRoles),
     allowedUserIds: readIdList(checklist.allowedUserIds),
     resultRecipientIds: readIdList(checklist.resultRecipientIds),
+    requiresDrawing: checklist.requiresDrawing,
     sections: checklist.sections.map((section) => ({
       title: section.title,
       items: section.items.map((item) => ({
@@ -350,6 +359,7 @@ export async function fetchChecklistFill(id: string): Promise<ChecklistFillData 
     description: checklist.description,
     usageNote: checklist.usageNote,
     canReportIncident: auth.permissions.canCreateIncidents,
+    requiresDrawing: checklist.requiresDrawing,
     projects,
     sections: checklist.sections.map((section) => ({
       title: section.title,
@@ -453,6 +463,8 @@ export async function fetchChecklistRun(checklistId: string, runId: string): Pro
       checklist: { select: { title: true, resultRecipientIds: true } },
       submittedBy: { select: { name: true, email: true } },
       project: { select: { name: true, code: true } },
+      drawing: { select: { drawingNumber: true, title: true } },
+      drawingRevision: { select: { previewKeys: true } },
       answers: {
         orderBy: { sortOrder: "asc" },
         include: {
@@ -475,6 +487,15 @@ export async function fetchChecklistRun(checklistId: string, runId: string): Pro
     return "denied";
   }
   const members = await loadMembers(auth.tenantId);
+  const previewKeys = readPreviewKeys(run.drawingRevision?.previewKeys);
+  const pins = await prisma.drawingPin.findMany({
+    where: {
+      tenantId: auth.tenantId,
+      sourceType: "CHECKLIST_ANSWER",
+      sourceId: { in: run.answers.map((answer) => answer.id) },
+    },
+  });
+  const pinByAnswer = new Map(pins.map((pin) => [pin.sourceId, pin]));
   return {
     id: run.id,
     checklistId: run.checklistId,
@@ -484,18 +505,33 @@ export async function fetchChecklistRun(checklistId: string, runId: string): Pro
     submittedByName: run.submittedBy.name?.trim() || run.submittedBy.email,
     location: run.location,
     projectName: projectLabel(run.project),
+    drawingLabel: run.drawing ? `${run.drawing.drawingNumber} · ${run.drawing.title}` : null,
     note: run.note,
     okCount: run.okCount,
     deviationCount: run.deviationCount,
     notApplicableCount: run.notApplicableCount,
     recipients: members.filter((member) => recipientIds.includes(member.id)).map((member) => member.name),
-    answers: run.answers.map((answer) => ({
-      sectionTitle: answer.sectionTitle,
-      prompt: answer.prompt,
-      response: answer.response,
-      comment: answer.comment,
-      photos: answer.photos,
-      incident: answer.incident,
-    })),
+    answers: run.answers.map((answer) => {
+      const pin = pinByAnswer.get(answer.id);
+      const previewKey = pin ? previewKeys[Math.max(0, pin.pageNumber - 1)] ?? previewKeys[0] : null;
+      return {
+        sectionTitle: answer.sectionTitle,
+        prompt: answer.prompt,
+        response: answer.response,
+        comment: answer.comment,
+        severity: answer.severity,
+        location: answer.location,
+        photos: answer.photos,
+        incident: answer.incident,
+        pin: pin
+          ? {
+              x: pin.x,
+              y: pin.y,
+              pageNumber: pin.pageNumber,
+              previewUrl: previewKey ? `/api/files/${previewKey}` : null,
+            }
+          : null,
+      };
+    }),
   };
 }

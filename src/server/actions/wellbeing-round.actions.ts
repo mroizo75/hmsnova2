@@ -9,6 +9,7 @@ import { revalidatePath } from "next/cache";
 import { ZodError, z } from "zod";
 import { prisma } from "@/lib/db";
 import { getAuthContext } from "@/lib/server-authorization";
+import { pathForMember, wellbeingFillPath } from "@/lib/employee-portal-path";
 import { canStartWellbeingRound } from "@/lib/wellbeing/round";
 import { createNotification } from "@/server/actions/notification.actions";
 
@@ -64,9 +65,10 @@ export async function startWellbeingRound(input: {
         tenantId: auth.tenantId,
         ...(requested.length > 0 ? { userId: { in: requested } } : {}),
       },
-      select: { userId: true },
+      select: { userId: true, role: true, extraRoles: true },
     });
-    const userIds = [...new Set(members.map((member) => member.userId))];
+    const recipients = [...new Map(members.map((member) => [member.userId, member])).values()];
+    const userIds = recipients.map((member) => member.userId);
     if (userIds.length === 0) throw new Error("Velg minst én ansatt");
 
     const round = await prisma.wellbeingRound.create({
@@ -83,21 +85,26 @@ export async function startWellbeingRound(input: {
       },
     });
 
-    const link = `/dashboard/wellbeing/${form.id}/fill?runde=${round.id}`;
     await Promise.all(
-      userIds.map((userId) =>
+      recipients.map((member) =>
         notifyQuietly({
           tenantId: auth.tenantId,
-          userId,
+          userId: member.userId,
           type: "WELLBEING_ASSIGNED",
           title: "Kartlegging av arbeidsmiljø",
           message: `${data.title}. Svaret er anonymt.`,
-          link,
+          link: pathForMember(
+            member,
+            wellbeingFillPath(form.id, round.id, false),
+            wellbeingFillPath(form.id, round.id, true),
+          ),
         }),
       ),
     );
 
     revalidatePath("/dashboard/wellbeing");
+    revalidatePath("/ansatt/psykososialt");
+    revalidatePath("/ansatt");
     return { success: true as const, recipientCount: userIds.length };
   } catch (error: unknown) {
     return { success: false as const, error: formatActionError(error, "Kunne ikke sende kartleggingen") };

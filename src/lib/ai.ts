@@ -598,6 +598,88 @@ Krav:
 }
 
 /**
+ * Utkast til prosjektets egen risikovurdering.
+ * IK-HMS § 5 nr. 6 og AML § 3-1. På byggeplass også byggherreforskriften § 18:
+ * arbeidsgiver vurderer eget arbeid. SHA-planen kopieres ikke.
+ */
+export async function generateProjectRiskDrafts(
+  projectContext: string,
+  existingTitles: string[],
+  options?: GenerateAIResponseOptions,
+): Promise<
+  Array<{
+    title: string;
+    description: string;
+    consequence: string;
+    existingControls: string;
+    severity: string;
+    category: string;
+    measures: string[];
+  }>
+> {
+  const prompt = `Du er HMS-rådgiver og skal lage utkast til virksomhetens egen risikovurdering for ÉTT konkret prosjekt (IK-HMS § 5 nr. 6, AML § 3-1).
+På bygge- eller anleggsplass skal utkastet også dekke arbeidsgiverens plikt etter byggherreforskriften § 18: planlegge arbeidet ut fra egne risikovurderinger og følge opp risikoområder i SHA-planen.
+SHA-planen er byggherrens dokument. Ikke skriv en SHA-plan, og ikke kopier den som ferdig vurdering.
+
+Prosjekt:
+${projectContext}
+
+Risikopunkt som allerede ligger i denne vurderingen: ${existingTitles.join(", ") || "Ingen"}
+
+Lag 6 til 8 risikopunkt som er spesifikke for akkurat denne jobben.
+- Enebolig / småhus: graving, tak og stillas, el og våtrom, løft, støy og støv mot nabo.
+- Leilighetsbygg: kran og løft over flere etasjer, fasadestillas, brannskiller, samtidige fag, arbeid over bebodde områder, rømning.
+- Rehabilitering: skjulte installasjoner, asbest/støv der det er relevant, bæring i eksisterende bygg, beboere som er igjen.
+- Næringsbygg og anlegg: tunge løft, trafikk på området, grøfter, maskiner og samtidige entrepriser.
+Bruk prosjektets sted, beskrivelse og type arbeid. Ikke skriv generelle punkter som passer enhver bedrift.
+
+Svar KUN med gyldig JSON:
+{
+  "risks": [
+    {
+      "title": "kort konkret tittel, maks 12 ord",
+      "description": "3-5 setninger om hvor på dette prosjektet faren oppstår, hvem som er utsatt, og under hvilket arbeid",
+      "consequence": "2-3 setninger om skade eller driftskonsekvens dersom det skjer",
+      "existingControls": "2-3 setninger om barrierer som normalt må være på plass for dette arbeidet",
+      "severity": "LOW|MEDIUM|HIGH|CRITICAL",
+      "category": "SAFETY|HEALTH|PHYSICAL|ERGONOMIC|ENVIRONMENTAL|OPERATIONAL|ORGANISATIONAL",
+      "measures": ["konkret tiltak på denne jobben", "konkret tiltak 2", "konkret tiltak 3"]
+    }
+  ]
+}
+
+Krav:
+- 3 eller 4 tiltak per punkt. Hvert tiltak skal kunne utføres på prosjektet, med utstyr, avsperring, rekkefølge eller kontroll. Ikke «følg rutinene».
+- CRITICAL bare når det kan medføre død eller varig alvorlig skade.
+- Ikke gjenta titler som allerede finnes.
+- Norsk språk.`;
+
+  const response = await generateAIResponse(prompt, "gpt-4o-mini", {
+    ...options,
+    ragQuery: options?.ragQuery ?? `Prosjektrisikovurdering ${projectContext.slice(0, 180)}`,
+  });
+  const jsonMatch = response.match(/\{[\s\S]*\}/);
+  if (!jsonMatch) return [];
+  const parsed = JSON.parse(jsonMatch[0]) as { risks?: unknown };
+  if (!Array.isArray(parsed.risks)) return [];
+  return parsed.risks
+    .filter((item): item is Record<string, unknown> => Boolean(item) && typeof item === "object")
+    .map((item) => ({
+      title: typeof item.title === "string" ? item.title : "",
+      description: typeof item.description === "string" ? item.description : "",
+      consequence: typeof item.consequence === "string" ? item.consequence : "",
+      existingControls: typeof item.existingControls === "string" ? item.existingControls : "",
+      severity: typeof item.severity === "string" ? item.severity : "MEDIUM",
+      category: typeof item.category === "string" ? item.category : "SAFETY",
+      measures: Array.isArray(item.measures)
+        ? item.measures.filter((measure): measure is string => typeof measure === "string")
+        : [],
+    }))
+    .filter((item) => item.title.trim().length > 0)
+    .slice(0, 8);
+}
+
+/**
  * Utkast til tiltak for én allerede registrert risiko.
  *
  * AML § 3-1 (2) c og internkontrollforskriften § 5 (2) c krever at arbeidsgiver

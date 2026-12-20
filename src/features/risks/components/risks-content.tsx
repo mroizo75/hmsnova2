@@ -131,7 +131,10 @@ export function RisksContent({
                       href={`/dashboard/risks/assessment/${a.id}`}
                       className="flex min-w-0 flex-1 items-center justify-between gap-3"
                     >
-                      <span className="font-medium truncate">{a.title}</span>
+                      <span className="font-medium truncate">
+                        {a.title}
+                        {a.project?.name ? ` · ${a.project.name}` : ""}
+                      </span>
                       <span className="text-muted-foreground text-sm whitespace-nowrap">
                         {t("annualAssessments.riskPoints", { count: a._count.risks })}
                       </span>

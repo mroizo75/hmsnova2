@@ -4,7 +4,7 @@ import { getToken } from "next-auth/jwt";
 import { prisma } from "@/lib/db";
 import { canAccessKonsernPortal } from "@/lib/konsern-access";
 import { tenantStatusBlocksAccess } from "@/lib/tenant-access";
-import { employeeMeasureRedirect } from "@/lib/measure-assignee-path";
+import { employeePortalRedirect } from "@/lib/employee-portal-path";
 import {
   checkRateLimitPolicy,
   createRateLimitResponse,
@@ -197,13 +197,14 @@ export async function proxy(request: NextRequest) {
     if (blocked) return blocked;
 
     const extraRoles = Array.isArray(token.extraRoles) ? token.extraRoles.map(String) : [];
-    const measureTarget = employeeMeasureRedirect(
+    const employeeTarget = employeePortalRedirect(
       pathname,
+      request.nextUrl.search,
       typeof token.role === "string" ? token.role : null,
       extraRoles,
     );
-    if (measureTarget) {
-      return applySecurityHeaders(NextResponse.redirect(new URL(measureTarget, publicOrigin(request))));
+    if (employeeTarget) {
+      return applySecurityHeaders(NextResponse.redirect(new URL(employeeTarget, publicOrigin(request))));
     }
 
     // Konsern-bruker uten tenant: redirect til konsern-dashboard

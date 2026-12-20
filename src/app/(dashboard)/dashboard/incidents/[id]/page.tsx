@@ -6,6 +6,8 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { fetchIncidentDetail } from "@/server/queries/incident-detail.queries";
 import { getPermissions } from "@/lib/permissions";
 import { IncidentDetailContent } from "@/features/incidents/components/incident-detail-content";
+import { fetchDrawingPinForIncident } from "@/server/queries/drawing.queries";
+import { IncidentDrawingPin } from "@/features/incidents/components/incident-drawing-pin";
 
 export default async function IncidentDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const t = await getTranslations("dashboardIncidentDetailPage");
@@ -39,8 +41,21 @@ export default async function IncidentDetailPage({ params }: { params: Promise<{
     return <div>{t("errors.notFound")}</div>;
   }
 
+  const drawingPin = await fetchDrawingPinForIncident(id);
+
   return (
     <div className="space-y-6">
+      {drawingPin && (
+        <IncidentDrawingPin
+          previewUrl={drawingPin.previewUrl}
+          x={drawingPin.x}
+          y={drawingPin.y}
+          drawingNumber={drawingPin.drawingNumber}
+          title={drawingPin.title}
+          projectId={drawingPin.projectId}
+          drawingId={drawingPin.drawingId}
+        />
+      )}
       <IncidentDetailContent
         initialData={initialData}
         incidentId={id}

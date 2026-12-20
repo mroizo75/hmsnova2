@@ -25,6 +25,9 @@ import { UpdateInspectionStatusForm } from "@/features/inspections/components/up
 import { DeleteInspectionButton } from "@/features/inspections/components/delete-inspection-button";
 import { fetchInspectionDetail } from "@/server/queries/inspection.queries";
 import { displayedFindingStatus } from "@/lib/inspection-finding-status";
+import { isFormImageKey, parseFormFileKeys } from "@/lib/form-file-keys";
+import { inspectionImageSrc, isInspectionImageKey } from "@/lib/inspection-image-keys";
+import { ImageGallery } from "@/components/shared/image-gallery";
 
 type InspectionDetailData = NonNullable<Awaited<ReturnType<typeof fetchInspectionDetail>>>;
 
@@ -178,14 +181,65 @@ export function InspectionDetailContent({
                     const value = inspection.formSubmission!.fieldValues.find(
                       (v: any) => v.fieldId === field.id,
                     );
+                    const fileKeys = parseFormFileKeys(value?.fileKey);
                     return (
                       <div key={field.id} className="space-y-1">
                         <p className="text-sm font-medium text-muted-foreground">{field.label}</p>
-                        <p className="text-sm">{value?.value || "–"}</p>
+                        {fileKeys.length > 0 ? (
+                          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+                            {fileKeys.map((fileKey) =>
+                              isFormImageKey(fileKey) ? (
+                                <a key={fileKey} href={`/api/files/${fileKey}`} target="_blank" rel="noopener noreferrer">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img
+                                    src={`/api/files/${fileKey}`}
+                                    alt={field.label}
+                                    className="h-24 w-full rounded border object-cover"
+                                  />
+                                </a>
+                              ) : (
+                                <a
+                                  key={fileKey}
+                                  href={`/api/files/${fileKey}`}
+                                  className="text-sm text-primary underline"
+                                >
+                                  Last ned vedlegg
+                                </a>
+                              ),
+                            )}
+                          </div>
+                        ) : (
+                          <p className="text-sm">{value?.value || "–"}</p>
+                        )}
                       </div>
                     );
                   })}
                 </div>
+                {(() => {
+                  const metadata = inspection.formSubmission?.metadata;
+                  if (!metadata) return null;
+                  try {
+                    const parsed = JSON.parse(metadata) as { inspectionImageKeys?: unknown };
+                    const keys = Array.isArray(parsed.inspectionImageKeys)
+                      ? parsed.inspectionImageKeys.filter(isInspectionImageKey)
+                      : [];
+                    if (keys.length === 0) return null;
+                    return (
+                      <div className="space-y-2">
+                        <p className="text-sm font-medium">Bilder fra vernerunden</p>
+                        <ImageGallery
+                          images={keys.map((key) => ({
+                            key,
+                            src: inspectionImageSrc(key),
+                            alt: "Bilde fra vernerunden",
+                          }))}
+                        />
+                      </div>
+                    );
+                  } catch {
+                    return null;
+                  }
+                })()}
                 <Link href={`/api/forms/${inspection.formTemplate.id}/submissions/${inspection.formSubmissionId}/pdf`} target="_blank">
                   <Button variant="outline" size="sm">
                     <Download className="h-4 w-4 mr-2" />

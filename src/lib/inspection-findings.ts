@@ -5,6 +5,7 @@ export type InspectionFindingDraft = {
   location: string;
   imageKeys: string[];
   linkedFindingId?: string;
+  pin?: { x: number; y: number; pageNumber: number } | null;
 };
 
 export function createEmptyInspectionFinding(title = ""): InspectionFindingDraft {
@@ -14,6 +15,7 @@ export function createEmptyInspectionFinding(title = ""): InspectionFindingDraft
     severity: 3,
     location: "",
     imageKeys: [],
+    pin: null,
   };
 }
 
@@ -48,6 +50,20 @@ export function normalizeInspectionFinding(
     location: asString(typed.location),
     imageKeys,
     linkedFindingId,
+    pin:
+      typed.pin &&
+      typeof typed.pin === "object" &&
+      typeof (typed.pin as { x?: unknown }).x === "number" &&
+      typeof (typed.pin as { y?: unknown }).y === "number"
+        ? {
+            x: (typed.pin as { x: number }).x,
+            y: (typed.pin as { y: number }).y,
+            pageNumber:
+              typeof (typed.pin as { pageNumber?: unknown }).pageNumber === "number"
+                ? (typed.pin as { pageNumber: number }).pageNumber
+                : 1,
+          }
+        : null,
   };
 }
 

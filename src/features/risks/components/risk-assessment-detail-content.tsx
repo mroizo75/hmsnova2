@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ArrowLeft, FileDown, FileSpreadsheet } from "lucide-react";
 import Link from "next/link";
 import { RiskAssessmentItemForm } from "@/features/risks/components/risk-assessment-item-form";
+import { ProjectRiskDrafts } from "@/features/risks/components/project-risk-drafts";
 import { RiskAssessmentItemList } from "@/features/risks/components/risk-assessment-item-list";
 import { RiskAssessmentComplianceCard } from "@/features/risks/components/risk-assessment-compliance-card";
 import { RiskAssessmentDeleteButton } from "@/features/risks/components/risk-assessment-delete-button";
@@ -25,6 +26,8 @@ interface RiskAssessmentDetailContentProps {
   openAi: boolean;
   initialAiRiskType?: string;
   initialIndustryContext?: string;
+  projectAi?: boolean;
+  initialWorkType?: string;
 }
 
 export function RiskAssessmentDetailContent({
@@ -37,6 +40,8 @@ export function RiskAssessmentDetailContent({
   openAi,
   initialAiRiskType,
   initialIndustryContext,
+  projectAi = false,
+  initialWorkType,
 }: RiskAssessmentDetailContentProps) {
   const { data } = useQuery({
     queryKey: ["risks", "assessment", initialData.assessment.id],
@@ -91,7 +96,10 @@ export function RiskAssessmentDetailContent({
         </p>
         {assessment.project ? (
           <p className="text-sm text-blue-700 mt-2">
-            Knyttet til prosjekt: <strong>{assessment.project.name}</strong>
+            Knyttet til prosjekt:{" "}
+            <Link href={`/dashboard/projects/${assessment.project.id}`} className="font-semibold underline-offset-2 hover:underline">
+              {assessment.project.name}
+            </Link>
           </p>
         ) : null}
       </div>
@@ -114,11 +122,20 @@ export function RiskAssessmentDetailContent({
         canEdit={canEditAssessmentTitle}
       />
 
+      {assessment.project && (
+        <ProjectRiskDrafts
+          riskAssessmentId={assessment.id}
+          projectName={assessment.project.name}
+          initialWorkType={initialWorkType}
+          autoPreview={projectAi}
+        />
+      )}
+
       <RiskAssessmentItemForm
         riskAssessmentId={assessment.id}
         tenantId={tenantId}
         ownerId={userId}
-        autoGenerateAi={openAi}
+        autoGenerateAi={openAi && !assessment.project}
         initialAiRiskType={initialAiRiskType}
         initialIndustryContext={initialIndustryContext}
       />

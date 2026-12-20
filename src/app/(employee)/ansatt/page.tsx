@@ -3,7 +3,7 @@ import { authOptions } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Shield, Bell } from "lucide-react";
+import { Shield, Bell, Heart } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { prisma } from "@/lib/db";
@@ -80,6 +80,26 @@ export default async function AnsattDashboard() {
     select: { id: true, title: true, dueAt: true, status: true },
   });
 
+  const pendingSurveys = await prisma.wellbeingRoundRecipient.findMany({
+    where: {
+      userId: session.user.id,
+      status: "PENDING",
+      round: { tenantId: session.user.tenantId, status: "ACTIVE" },
+    },
+    include: {
+      round: {
+        select: {
+          id: true,
+          title: true,
+          dueDate: true,
+          formTemplateId: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 5,
+  });
+
   const hrWidgets = visibleWidgets.filter((widget) => EMPLOYEE_HR_WIDGET_IDS.has(widget.id));
   const otherWidgets = visibleWidgets.filter((widget) => !EMPLOYEE_HR_WIDGET_IDS.has(widget.id));
 
@@ -124,6 +144,38 @@ export default async function AnsattDashboard() {
       </div>
 
       <PendingReadConfirmations hrefBase="/ansatt/dokumenter" />
+
+      {pendingSurveys.length > 0 && (
+        <Card className="border-l-4 border-l-rose-500">
+          <CardHeader className="pb-3">
+            <div className="flex items-center gap-2">
+              <Heart className="h-5 w-5 text-rose-600" />
+              <CardTitle className="text-lg">Kartlegging venter på deg</CardTitle>
+            </div>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            {pendingSurveys.map((item) => (
+              <Link
+                key={item.id}
+                href={`/ansatt/psykososialt/${item.round.formTemplateId}/fill?runde=${item.round.id}`}
+                className="flex items-center justify-between rounded-lg border border-rose-200 bg-rose-50 p-3"
+              >
+                <div>
+                  <p className="text-sm font-medium">{item.round.title}</p>
+                  {item.round.dueDate && (
+                    <p className="text-xs text-muted-foreground">
+                      Svar innen {item.round.dueDate.toLocaleDateString("nb-NO")}
+                    </p>
+                  )}
+                </div>
+                <Badge variant="outline" className="bg-white">
+                  Svar
+                </Badge>
+              </Link>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="border-l-4 border-l-yellow-500">
         <CardHeader className="pb-3">

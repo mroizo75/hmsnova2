@@ -78,6 +78,7 @@ export async function GET(
             tenantId: tavle.tenantId,
             projectId: tavle.projectId,
             sections: tavle.sections.map((s) => ({ type: s.type, config: s.config })),
+            publicToken: token,
           })
         : null;
 

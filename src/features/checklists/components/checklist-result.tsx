@@ -51,6 +51,7 @@ export function ChecklistResult({
         <Info label="Utført av" value={run.submittedByName} />
         <Info label="Tidspunkt" value={formatWhen(run.submittedAt)} />
         <Info label="Prosjekt" value={run.projectName || "Ikke knyttet til prosjekt"} />
+        <Info label="Tegning" value={run.drawingLabel || "Ikke knyttet til tegning"} />
         <Info label="Sted" value={run.location || "Ikke oppgitt"} />
         <Info label="Resultat sendt til" value={run.recipients.length > 0 ? run.recipients.join(", ") : "Ingen mottakere"} />
         {run.note && (
@@ -68,7 +69,19 @@ export function ChecklistResult({
               <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{answer.sectionTitle}</p>
               <p className="mt-1 font-medium">{answer.prompt}</p>
               <p className="mt-2 text-sm leading-6">{answer.comment}</p>
+              {answer.location && <p className="mt-1 text-sm text-muted-foreground">Sted: {answer.location}</p>}
+              {answer.severity && <p className="text-sm text-muted-foreground">Alvorlighet: {answer.severity}</p>}
               <AnswerPhotos photos={answer.photos} />
+              {answer.pin?.previewUrl && (
+                <div className="relative mt-3 max-w-sm overflow-hidden rounded-xl border">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={answer.pin.previewUrl} alt="Merket på tegning" className="block w-full" />
+                  <span
+                    className="absolute h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-red-600"
+                    style={{ left: `${answer.pin.x * 100}%`, top: `${answer.pin.y * 100}%` }}
+                  />
+                </div>
+              )}
               {answer.incident && (
                 <Link href={incidentHref(answer.incident.id)} className="mt-3 inline-block text-sm font-medium underline">
                   Avvik {answer.incident.avviksnummer ?? "åpne saken"}

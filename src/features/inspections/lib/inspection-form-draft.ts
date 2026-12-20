@@ -2,6 +2,8 @@ import {
   normalizeInspectionFinding,
   type InspectionFindingDraft,
 } from "@/lib/inspection-findings";
+import { parseFormFileKeys } from "@/lib/form-file-keys";
+import { isInspectionImageKey } from "@/lib/inspection-image-keys";
 
 export type InspectionFormDraftState = {
   submissionId: string;
@@ -9,6 +11,8 @@ export type InspectionFormDraftState = {
   comments: Record<string, string>;
   signature: string;
   findings: Record<string, InspectionFindingDraft[]>;
+  fileKeys: Record<string, string[]>;
+  inspectionImageKeys: string[];
 };
 
 export function parseInspectionFormDraft(
@@ -17,7 +21,7 @@ export function parseInspectionFormDraft(
         id: string;
         status: string;
         metadata: string | null;
-        fieldValues: Array<{ fieldId: string; value: string | null }>;
+        fieldValues: Array<{ fieldId: string; value: string | null; fileKey?: string | null }>;
       }
     | null
     | undefined,
@@ -27,6 +31,7 @@ export function parseInspectionFormDraft(
   const comments: Record<string, string> = {};
   let signature = "";
   const findings: Record<string, InspectionFindingDraft[]> = {};
+  let inspectionImageKeys: string[] = [];
 
   if (submission.metadata) {
     try {
@@ -54,15 +59,31 @@ export function parseInspectionFormDraft(
           findings[fieldId] = [...(findings[fieldId] ?? []), draft];
         }
       }
+      if (Array.isArray(meta.inspectionImageKeys)) {
+        inspectionImageKeys = meta.inspectionImageKeys.filter(isInspectionImageKey);
+      }
     } catch {
       // Ugyldig metadata ignoreres. Feltverdiene brukes fortsatt.
     }
   }
 
   const values: Record<string, string> = {};
+  const fileKeys: Record<string, string[]> = {};
   for (const field of submission.fieldValues) {
     if (field.value) values[field.fieldId] = field.value;
+    const keys = parseFormFileKeys(field.fileKey);
+    if (keys.length > 0) {
+      fileKeys[field.fieldId] = [...(fileKeys[field.fieldId] ?? []), ...keys];
+    }
   }
 
-  return { submissionId: submission.id, values, comments, signature, findings };
+  return {
+    submissionId: submission.id,
+    values,
+    comments,
+    signature,
+    findings,
+    fileKeys,
+    inspectionImageKeys,
+  };
 }

@@ -8,7 +8,12 @@ import { ChecklistOverview } from "@/features/checklists/components/checklist-ov
 import { CategoryFormsSection } from "@/features/forms/components/category-forms-section";
 import { fetchChecklistOverview } from "@/server/queries/checklist.queries";
 
-export default async function ChecklistsPage() {
+export default async function ChecklistsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ projectId?: string }>;
+}) {
+  const { projectId } = await searchParams;
   const data = await fetchChecklistOverview();
   if (!data) redirect("/login");
   if (data.denied) redirect("/dashboard");
@@ -51,6 +56,7 @@ export default async function ChecklistsPage() {
         recentRuns={data.recentRuns}
         canManage={data.canManage}
         basePath="/dashboard/sjekklister"
+        projectId={projectId}
       />
 
       <CategoryFormsSection category="CHECKLIST" />

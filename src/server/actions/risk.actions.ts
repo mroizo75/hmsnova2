@@ -14,7 +14,13 @@ import { ControlFrequency } from "@prisma/client";
 import { calculateNextReviewDate } from "@/lib/document-utils";
 import { getActionContext } from "./action-context";
 import { AuditLog } from "@/lib/audit-log";
-import { generateRiskAnalysis, generateRiskAssessmentItemDraft } from "@/lib/ai";
+import {
+  AiDisabledError,
+  generateProjectRiskDrafts,
+  generateRiskAnalysis,
+  generateRiskAssessmentItemDraft,
+} from "@/lib/ai";
+import { buildProjectRiskPrompt, readShaMeasureText } from "@/features/risks/lib/project-risk-context";
 import { logAiFeedback } from "@/lib/ai-feedback";
 import { getIndustryLabel, isSupportedIndustry } from "@/lib/industry-packages";
 import { mapAiSeverityToValues, mapAiCategoryToRiskCategory, normalizeAiMeasures } from "@/lib/risk-ai-mapping";
@@ -428,6 +434,7 @@ export async function createRiskAssessment(input: {
         where: {
           id: validated.projectId,
           tenantId: validated.tenantId,
+          status: { in: ["PLANNING", "ACTIVE", "ON_HOLD"] },
         },
         select: { id: true },
       });
@@ -467,6 +474,7 @@ export async function updateRiskAssessment(input: {
   reviewedById?: string | null;
   reviewedAt?: string | null;
   verifyImport?: boolean;
+  projectId?: string | null;
 }) {
   try {
     const { user, tenantId, role } = await getActionContext();
@@ -511,6 +519,20 @@ export async function updateRiskAssessment(input: {
     if (validated.verifyImport && !existing.importedAt) {
       return { success: false, error: "Risikovurderingen er ikke importert" };
     }
+    if (validated.projectId !== undefined && !permissions.canCreateRisks) {
+      return { success: false, error: "Ingen tilgang til å knytte risikovurdering til prosjekt" };
+    }
+    if (validated.projectId) {
+      const project = await prisma.project.findFirst({
+        where: {
+          id: validated.projectId,
+          tenantId,
+          status: { in: ["PLANNING", "ACTIVE", "ON_HOLD"] },
+        },
+        select: { id: true },
+      });
+      if (!project) return { success: false, error: "Prosjekt ikke funnet" };
+    }
 
     const referencedUserIds = [
       validated.approvedById,
@@ -545,6 +567,7 @@ export async function updateRiskAssessment(input: {
               importVerifiedById: user.id,
             }
           : {}),
+        ...(validated.projectId !== undefined && { projectId: validated.projectId }),
         updatedAt: new Date(),
       },
     });
@@ -721,6 +744,184 @@ export async function addRiskAssessmentItem(input: z.input<typeof addRiskAssessm
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Kunne ikke legge til risikopunkt";
     return { success: false, error: message };
+  }
+}
+
+const projectRiskPreviewSchema = z.object({
+  riskAssessmentId: z.string().cuid(),
+  workType: z.string().trim().min(2, "Skriv hva som skal bygges eller utføres").max(160),
+});
+
+const projectRiskApplySchema = z.object({
+  riskAssessmentId: z.string().cuid(),
+  items: z
+    .array(
+      z.object({
+        title: z.string().trim().min(3).max(200),
+        beskrivelse: z.string().max(2000),
+        konsekvens: z.string().max(1000),
+        eksisterendeKontroller: z.string().max(2000),
+        level: z.enum(["LOW", "MEDIUM", "HIGH", "CRITICAL"]),
+        category: z.enum([
+          "PSYCHOSOCIAL",
+          "ERGONOMIC",
+          "ORGANISATIONAL",
+          "PHYSICAL",
+          "SAFETY",
+          "HEALTH",
+          "OPERATIONAL",
+          "ENVIRONMENTAL",
+        ]),
+        suggestedMeasures: z.array(z.string().trim().min(1).max(500)).max(4),
+      }),
+    )
+    .min(1)
+    .max(8),
+});
+
+export async function previewProjectRiskDrafts(input: { riskAssessmentId: string; workType: string }) {
+  try {
+    const { tenantId, role } = await getActionContext();
+    if (!getPermissions(role).canCreateRisks) {
+      return { success: false as const, error: "Ingen tilgang til å lage risikoforslag" };
+    }
+    const validated = projectRiskPreviewSchema.parse(input);
+    const assessment = await prisma.riskAssessment.findFirst({
+      where: { id: validated.riskAssessmentId, tenantId },
+      select: {
+        id: true,
+        projectId: true,
+        risks: { select: { title: true } },
+        project: {
+          select: {
+            name: true,
+            code: true,
+            location: true,
+            clientName: true,
+            description: true,
+            constructionShaPlan: { select: { specificMeasures: true } },
+          },
+        },
+      },
+    });
+    if (!assessment?.project) {
+      return { success: false as const, error: "Risikovurderingen er ikke knyttet til et prosjekt" };
+    }
+
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { industry: true },
+    });
+    const context = [
+      buildProjectRiskPrompt({
+        name: assessment.project.name,
+        code: assessment.project.code,
+        location: assessment.project.location,
+        clientName: assessment.project.clientName,
+        description: assessment.project.description,
+        workType: validated.workType,
+        shaMeasures: readShaMeasureText(assessment.project.constructionShaPlan?.specificMeasures),
+      }),
+      `Virksomhetens bransje: ${resolveIndustryPromptLabel(tenant?.industry)}`,
+    ].join("\n");
+
+    const drafts = await generateProjectRiskDrafts(
+      context,
+      assessment.risks.map((risk) => risk.title),
+      {
+        cacheScope: `tenant:${tenantId}:projectRisk:${assessment.id}:${validated.workType}`,
+        rateLimitScope: `tenant:${tenantId}`,
+        budgetScope: `tenant:${tenantId}`,
+        tenantId,
+        bypassCache: true,
+      },
+    );
+
+    const allowedCategories = [
+      "PSYCHOSOCIAL",
+      "ERGONOMIC",
+      "ORGANISATIONAL",
+      "PHYSICAL",
+      "SAFETY",
+      "HEALTH",
+      "OPERATIONAL",
+      "ENVIRONMENTAL",
+    ] as const;
+    const items = drafts
+      .map((draft) => {
+        const severity = draft.severity.trim().toUpperCase();
+        const level: "LOW" | "MEDIUM" | "HIGH" | "CRITICAL" =
+          severity === "LOW" || severity === "MEDIUM" || severity === "HIGH" || severity === "CRITICAL"
+            ? severity
+            : "MEDIUM";
+        const mapped = mapAiCategoryToRiskCategory(draft.category, "SAFETY");
+        const category = allowedCategories.includes(mapped as (typeof allowedCategories)[number])
+          ? (mapped as (typeof allowedCategories)[number])
+          : "SAFETY";
+        return {
+          title: draft.title.trim(),
+          beskrivelse: draft.description.trim(),
+          konsekvens: draft.consequence.trim(),
+          eksisterendeKontroller: draft.existingControls.trim(),
+          level,
+          category,
+          suggestedMeasures: normalizeAiMeasures(draft.measures, 4),
+        };
+      })
+      .filter((item) => item.title.length >= 3);
+
+    if (items.length === 0) {
+      return { success: false as const, error: "AI kunne ikke lage forslag for prosjektet" };
+    }
+
+    return { success: true as const, data: { items } };
+  } catch (error: unknown) {
+    if (error instanceof AiDisabledError) {
+      return { success: false as const, error: error.message };
+    }
+    return { success: false as const, error: formatActionError(error, "Kunne ikke lage prosjektforslag") };
+  }
+}
+
+export async function applyProjectRiskDrafts(input: z.input<typeof projectRiskApplySchema>) {
+  try {
+    const { tenantId, user, role } = await getActionContext();
+    if (!getPermissions(role).canCreateRisks) {
+      return { success: false as const, error: "Ingen tilgang til å lagre risikopunkt" };
+    }
+    const validated = projectRiskApplySchema.parse(input);
+    const assessment = await prisma.riskAssessment.findFirst({
+      where: { id: validated.riskAssessmentId, tenantId, projectId: { not: null } },
+      select: { id: true },
+    });
+    if (!assessment) {
+      return { success: false as const, error: "Risikovurderingen er ikke knyttet til et prosjekt" };
+    }
+
+    let saved = 0;
+    for (const item of validated.items) {
+      const result = await addRiskAssessmentItem({
+        riskAssessmentId: assessment.id,
+        tenantId,
+        ownerId: user.id,
+        title: item.title,
+        level: item.level,
+        category: item.category,
+        beskrivelse: item.beskrivelse,
+        konsekvens: item.konsekvens,
+        eksisterendeKontroller: item.eksisterendeKontroller,
+        suggestedMeasures: item.suggestedMeasures,
+        aiSuggestedTitle: item.title,
+      });
+      if (result.success) saved += 1;
+    }
+
+    if (saved === 0) {
+      return { success: false as const, error: "Ingen risikopunkt ble lagret" };
+    }
+    return { success: true as const, data: { saved } };
+  } catch (error: unknown) {
+    return { success: false as const, error: formatActionError(error, "Kunne ikke lagre prosjektforslagene") };
   }
 }
 

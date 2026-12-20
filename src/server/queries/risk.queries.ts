@@ -38,7 +38,10 @@ export async function fetchRiskAssessments() {
 
   const assessments = await prisma.riskAssessment.findMany({
     where: { tenantId },
-    include: { _count: { select: { risks: true } } },
+    include: {
+      project: { select: { id: true, name: true } },
+      _count: { select: { risks: true } },
+    },
     orderBy: [{ assessmentYear: "desc" }, { createdAt: "desc" }],
   });
 

@@ -21,6 +21,10 @@ import {
 } from "@/lib/inspection-findings";
 import { ImageGallery } from "@/components/shared/image-gallery";
 import { isFormDeviationAnswer } from "@/lib/form-deviation-answer";
+import { compressIncidentImage } from "@/lib/compress-incident-image";
+import { FORM_FILE_MAX_COUNT, isFormImageKey } from "@/lib/form-file-keys";
+import { inspectionImageSrc } from "@/lib/inspection-image-keys";
+import { DrawingViewer } from "@/features/drawings/components/drawing-viewer";
 
 function isImageFile(file: File): boolean {
   return file.type.startsWith("image/");
@@ -69,6 +73,17 @@ interface FormFillerProps {
   initialComments?: Record<string, string>;
   initialSignature?: string;
   initialFindings?: Record<string, InspectionFindingDraft[]>;
+  initialFileKeys?: Record<string, string[]>;
+  initialInspectionImageKeys?: string[];
+  drawings?: Array<{
+    id: string;
+    drawingNumber: string;
+    title: string;
+    revisionId: string | null;
+    revision: string;
+    previewUrls: string[];
+  }>;
+  initialDrawingId?: string;
 }
 
 type InlineInspectionFindingDraft = InspectionFindingDraft;
@@ -111,6 +126,10 @@ export function FormFiller({
   initialComments,
   initialSignature,
   initialFindings,
+  initialFileKeys,
+  initialInspectionImageKeys,
+  drawings = [],
+  initialDrawingId = "",
 }: FormFillerProps) {
   const isAnonymous = form.isAnonymous ?? false;
   const router = useRouter();
@@ -127,8 +146,10 @@ export function FormFiller({
     return initial;
   });
   const [signature, setSignature] = useState<string>(initialSignature ?? "");
-  const [files, setFiles] = useState<Record<string, File>>({});
-  const [imagePreviews, setImagePreviews] = useState<Record<string, string>>({});
+  const [files, setFiles] = useState<Record<string, File[]>>({});
+  const [savedFileKeys, setSavedFileKeys] = useState<Record<string, string[]>>(initialFileKeys ?? {});
+  const [imagePreviews, setImagePreviews] = useState<Record<string, string[]>>({});
+  const [addingFilesFieldId, setAddingFilesFieldId] = useState<string | null>(null);
   const [fieldComments, setFieldComments] = useState<Record<string, string>>(initialComments ?? {});
   const [deviationNotes, setDeviationNotes] = useState<Record<string, string>>({});
   const [reportDeviation, setReportDeviation] = useState<Record<string, boolean>>({});
@@ -141,6 +162,14 @@ export function FormFiller({
     Record<string, InlineInspectionFindingDraft[]>
   >(initialFindings ?? {});
   const [uploadingFindingKey, setUploadingFindingKey] = useState<string | null>(null);
+  const [inspectionImageKeys, setInspectionImageKeys] = useState<string[]>(initialInspectionImageKeys ?? []);
+  const [uploadingInspectionImages, setUploadingInspectionImages] = useState(false);
+  const [drawingId, setDrawingId] = useState(initialDrawingId || drawings[0]?.id || "");
+  const [drawingPage, setDrawingPage] = useState(1);
+  const [pinTarget, setPinTarget] = useState<string | null>(null);
+  const selectedDrawing = drawings.find((drawing) => drawing.id === drawingId) ?? null;
+  const hasFileField = form.fields.some((field) => field.type === "FILE");
+  const showInspectionPhotos = Boolean(inspectionId) && !hasFileField;
 
   // Merknader er alltid tilgjengelig i vernerunde-kontekst (inspectionId satt)
   const showComments = !!inspectionId;
@@ -217,16 +246,16 @@ export function FormFiller({
     fieldId: string,
     fieldLabel: string,
     findingIndex: number,
-    filesToUpload: FileList | null
+    filesToUpload: File[]
   ) {
-    if (!inspectionId || !filesToUpload || filesToUpload.length === 0) {
+    if (!inspectionId || filesToUpload.length === 0) {
       return;
     }
     const uploadKey = findingUploadKey(fieldId, findingIndex);
     setUploadingFindingKey(uploadKey);
     try {
       const uploadedKeys: string[] = [];
-      for (const file of Array.from(filesToUpload)) {
+      for (const file of filesToUpload) {
         const uploadFormData = new FormData();
         uploadFormData.append("file", file);
         uploadFormData.append("inspectionId", inspectionId);
@@ -292,35 +321,174 @@ export function FormFiller({
     }
   }
 
-  function handleFileChange(fieldId: string, file: File | null) {
-    // Frigjør gammel preview-URL
-    if (imagePreviews[fieldId]) {
-      URL.revokeObjectURL(imagePreviews[fieldId]);
+  function revokePreviewUrls(urls: string[] | undefined) {
+    for (const url of urls ?? []) {
+      URL.revokeObjectURL(url);
+    }
+  }
+
+  async function addFieldFiles(
+    fieldId: string,
+    fileList: FileList | null,
+    input: HTMLInputElement | null,
+  ) {
+    const selected = Array.from(fileList ?? []);
+    if (input) input.value = "";
+    if (selected.length === 0) return;
+
+    const currentCount = (savedFileKeys[fieldId]?.length ?? 0) + (files[fieldId]?.length ?? 0);
+    if (currentCount + selected.length > FORM_FILE_MAX_COUNT) {
+      toast({
+        variant: "destructive",
+        title: "For mange filer",
+        description: `Maks ${FORM_FILE_MAX_COUNT} filer per felt.`,
+      });
+      return;
     }
 
-    if (file) {
-      setFiles((prev) => ({ ...prev, [fieldId]: file }));
-      if (isImageFile(file)) {
-        setImagePreviews((prev) => ({ ...prev, [fieldId]: createObjectUrl(file) }));
-      } else {
-        setImagePreviews((prev) => {
-          const next = { ...prev };
-          delete next[fieldId];
-          return next;
-        });
+    setAddingFilesFieldId(fieldId);
+    try {
+      const prepared: File[] = [];
+      for (const file of selected) {
+        prepared.push(isImageFile(file) ? await compressIncidentImage(file) : file);
       }
-    } else {
-      setFiles((prev) => {
-        const next = { ...prev };
-        delete next[fieldId];
-        return next;
+
+      setFiles((prev) => ({
+        ...prev,
+        [fieldId]: [...(prev[fieldId] ?? []), ...prepared],
+      }));
+      setImagePreviews((prev) => ({
+        ...prev,
+        [fieldId]: [
+          ...(prev[fieldId] ?? []),
+          ...prepared.map((file) => (isImageFile(file) ? createObjectUrl(file) : "")),
+        ],
+      }));
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Kunne ikke legge til fil",
+        description: error instanceof Error ? error.message : "Prøv bildet på nytt.",
       });
-      setImagePreviews((prev) => {
+    } finally {
+      setAddingFilesFieldId(null);
+    }
+  }
+
+  function removePendingFieldFile(fieldId: string, index: number) {
+    const preview = imagePreviews[fieldId]?.[index];
+    if (preview) URL.revokeObjectURL(preview);
+
+    setFiles((prev) => {
+      const nextFiles = (prev[fieldId] ?? []).filter((_, fileIndex) => fileIndex !== index);
+      if (nextFiles.length === 0) {
         const next = { ...prev };
         delete next[fieldId];
         return next;
+      }
+      return { ...prev, [fieldId]: nextFiles };
+    });
+    setImagePreviews((prev) => {
+      const nextPreviews = (prev[fieldId] ?? []).filter((_, fileIndex) => fileIndex !== index);
+      if (nextPreviews.length === 0) {
+        const next = { ...prev };
+        delete next[fieldId];
+        return next;
+      }
+      return { ...prev, [fieldId]: nextPreviews };
+    });
+  }
+
+  function removeSavedFieldFile(fieldId: string, fileKey: string) {
+    setSavedFileKeys((prev) => {
+      const nextKeys = (prev[fieldId] ?? []).filter((key) => key !== fileKey);
+      if (nextKeys.length === 0) {
+        const next = { ...prev };
+        delete next[fieldId];
+        return next;
+      }
+      return { ...prev, [fieldId]: nextKeys };
+    });
+  }
+
+  async function uploadInspectionImages(filesToUpload: File[]) {
+    if (!inspectionId || filesToUpload.length === 0) return;
+    if (inspectionImageKeys.length + filesToUpload.length > FORM_FILE_MAX_COUNT) {
+      toast({
+        variant: "destructive",
+        title: "For mange bilder",
+        description: `Maks ${FORM_FILE_MAX_COUNT} bilder fra vernerunden.`,
+      });
+      return;
+    }
+
+    setUploadingInspectionImages(true);
+    try {
+      const uploadedKeys: string[] = [];
+      for (const file of filesToUpload) {
+        const compressed = await compressIncidentImage(file);
+        const uploadFormData = new FormData();
+        uploadFormData.append("file", compressed);
+        uploadFormData.append("inspectionId", inspectionId);
+        const response = await fetch("/api/inspections/upload", {
+          method: "POST",
+          body: uploadFormData,
+        });
+        const result = (await response.json()) as {
+          data?: { key?: string };
+          message?: string;
+        };
+        if (!response.ok || !result.data?.key) {
+          throw new Error(result.message || "Kunne ikke laste opp bilde");
+        }
+        uploadedKeys.push(result.data.key);
+      }
+      setInspectionImageKeys((current) => [...current, ...uploadedKeys]);
+    } catch (error) {
+      toast({
+        variant: "destructive",
+        title: "Feil ved bildeopplasting",
+        description: error instanceof Error ? error.message : "Kunne ikke laste opp bilde.",
+      });
+    } finally {
+      setUploadingInspectionImages(false);
+    }
+  }
+
+  async function removeInspectionImage(imageKey: string) {
+    try {
+      await fetch("/api/inspections/upload", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ key: imageKey }),
+      });
+      setInspectionImageKeys((current) => current.filter((key) => key !== imageKey));
+    } catch {
+      toast({
+        variant: "destructive",
+        title: "Feil",
+        description: "Kunne ikke fjerne bilde.",
       });
     }
+  }
+
+  function clearFieldFiles(fieldId: string) {
+    revokePreviewUrls(imagePreviews[fieldId]);
+    setFiles((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    setImagePreviews((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
+    setSavedFileKeys((prev) => {
+      const next = { ...prev };
+      delete next[fieldId];
+      return next;
+    });
   }
 
   function handleSignature(dataUrl: string) {
@@ -346,9 +514,12 @@ export function FormFiller({
       const requiredFields = form.fields.filter((f) => f.isRequired);
       for (const field of requiredFields) {
         const isMultiCheckbox = field.type === "CHECKBOX" && field.options && field.options.length > 0;
-        const isEmpty = isMultiCheckbox
-          ? getMultiCheckboxSelected(formValues[field.id]).length === 0
-          : !formValues[field.id];
+        const isFileField = field.type === "FILE";
+        const isEmpty = isFileField
+          ? (savedFileKeys[field.id]?.length ?? 0) + (files[field.id]?.length ?? 0) === 0
+          : isMultiCheckbox
+            ? getMultiCheckboxSelected(formValues[field.id]).length === 0
+            : !formValues[field.id];
         if (isEmpty) {
           toast({
             title: "❌ Manglende felt",
@@ -470,6 +641,7 @@ export function FormFiller({
                   severity: clampSeverity(draft.severity || 3),
                   location: draft.location.trim(),
                   imageKeys: draft.imageKeys,
+                  pin: draft.pin ?? null,
                 };
               })
               .filter((finding) => finding.description.length > 0);
@@ -478,15 +650,26 @@ export function FormFiller({
         if (inspectionFindings.length > 0) {
           formData.append("inspectionFindings", JSON.stringify(inspectionFindings));
         }
+        if (selectedDrawing?.revisionId) {
+          formData.append("drawingId", selectedDrawing.id);
+          formData.append("drawingRevisionId", selectedDrawing.revisionId);
+        }
+        if (showInspectionPhotos) {
+          formData.append("inspectionImageKeys", JSON.stringify(inspectionImageKeys));
+        }
       }
       if (signature) {
         formData.append("signature", signature);
       }
 
-      // Legg til filer
-      Object.entries(files).forEach(([fieldId, file]) => {
-        formData.append(`file_${fieldId}`, file);
-      });
+      // Legg til filer. Beholdte kladdfiler sendes som nøkler, nye filer som vedlegg.
+      for (const field of form.fields) {
+        if (field.type !== "FILE") continue;
+        formData.append(`retainedFileKeys_${field.id}`, JSON.stringify(savedFileKeys[field.id] ?? []));
+        for (const file of files[field.id] ?? []) {
+          formData.append(`file_${field.id}`, file);
+        }
+      }
 
       const response = await fetch("/api/forms/submit", {
         method: "POST",
@@ -567,6 +750,32 @@ export function FormFiller({
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">
+        {inspectionId && drawings.length > 0 && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Tegning</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <select
+                value={drawingId}
+                onChange={(event) => {
+                  setDrawingId(event.target.value);
+                  setDrawingPage(1);
+                }}
+                className="flex h-10 w-full rounded-md border border-border bg-transparent px-3 text-sm"
+              >
+                {drawings.map((drawing) => (
+                  <option key={drawing.id} value={drawing.id}>
+                    {drawing.drawingNumber} · {drawing.title} (rev. {drawing.revision})
+                  </option>
+                ))}
+              </select>
+              <p className="text-sm text-muted-foreground">
+                Merk funn på tegningen. Merket følger avviket.
+              </p>
+            </CardContent>
+          </Card>
+        )}
         {/* Form fields */}
         {form.fields.map((field) => {
           // SECTION_HEADER vises ikke som et felt, men som en overskrift
@@ -791,8 +1000,9 @@ export function FormFiller({
                       id={`file-${field.id}`}
                       type="file"
                       accept="image/*,application/pdf,.doc,.docx,.xlsx,.xls,.csv,.txt"
+                      multiple
                       className="hidden"
-                      onChange={(e) => handleFileChange(field.id, e.target.files?.[0] || null)}
+                      onChange={(e) => void addFieldFiles(field.id, e.target.files, e.target)}
                     />
                     {/* Skjult kamera-input (åpner bakvendt kamera) */}
                     <input
@@ -802,35 +1012,69 @@ export function FormFiller({
                       accept="image/*"
                       capture="environment"
                       className="hidden"
-                      onChange={(e) => handleFileChange(field.id, e.target.files?.[0] || null)}
+                      onChange={(e) => void addFieldFiles(field.id, e.target.files, e.target)}
                     />
 
-                    {/* Valgt fil / bilde-preview */}
-                    {files[field.id] ? (
-                      <div className="relative rounded-lg border bg-muted/30 overflow-hidden">
-                        {imagePreviews[field.id] ? (
-                          <img
-                            src={imagePreviews[field.id]}
-                            alt="Forhåndsvisning"
-                            className="w-full max-h-64 object-contain bg-black/5"
-                          />
-                        ) : (
-                          <div className="flex items-center gap-3 p-3">
-                            <Paperclip className="h-5 w-5 text-muted-foreground shrink-0" />
-                            <span className="text-sm truncate">{files[field.id].name}</span>
+                    {(savedFileKeys[field.id]?.length ?? 0) + (files[field.id]?.length ?? 0) > 0 ? (
+                      <div className="space-y-2">
+                        {(savedFileKeys[field.id] ?? []).map((fileKey) => (
+                          <div key={fileKey} className="relative rounded-lg border bg-muted/30 overflow-hidden">
+                            {isFormImageKey(fileKey) ? (
+                              <img
+                                src={`/api/files/${fileKey}`}
+                                alt="Lagret bilde"
+                                className="w-full max-h-64 object-contain bg-black/5"
+                              />
+                            ) : (
+                              <div className="flex items-center gap-3 p-3">
+                                <Paperclip className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span className="text-sm truncate">{fileKey.split("/").pop()}</span>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removeSavedFieldFile(field.id, fileKey)}
+                              className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow"
+                              aria-label="Fjern fil"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
                           </div>
-                        )}
+                        ))}
+                        {(files[field.id] ?? []).map((file, fileIndex) => (
+                          <div key={`${file.name}-${fileIndex}`} className="relative rounded-lg border bg-muted/30 overflow-hidden">
+                            {imagePreviews[field.id]?.[fileIndex] ? (
+                              <img
+                                src={imagePreviews[field.id][fileIndex]}
+                                alt="Forhåndsvisning"
+                                className="w-full max-h-64 object-contain bg-black/5"
+                              />
+                            ) : (
+                              <div className="flex items-center gap-3 p-3">
+                                <Paperclip className="h-5 w-5 text-muted-foreground shrink-0" />
+                                <span className="text-sm truncate">{file.name}</span>
+                              </div>
+                            )}
+                            <button
+                              type="button"
+                              onClick={() => removePendingFieldFile(field.id, fileIndex)}
+                              className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow"
+                              aria-label="Fjern fil"
+                            >
+                              <X className="h-3 w-3" />
+                            </button>
+                            <p className="text-xs text-muted-foreground px-3 pb-2 pt-1 truncate">
+                              {file.name}
+                            </p>
+                          </div>
+                        ))}
                         <button
                           type="button"
-                          onClick={() => handleFileChange(field.id, null)}
-                          className="absolute top-2 right-2 bg-destructive text-destructive-foreground rounded-full p-1 shadow"
-                          aria-label="Fjern fil"
+                          onClick={() => clearFieldFiles(field.id)}
+                          className="text-xs text-muted-foreground hover:text-foreground"
                         >
-                          <X className="h-3 w-3" />
+                          Fjern alle
                         </button>
-                        <p className="text-xs text-muted-foreground px-3 pb-2 pt-1 truncate">
-                          {files[field.id].name}
-                        </p>
                       </div>
                     ) : (
                       <div className="rounded-lg border-2 border-dashed border-muted-foreground/30 p-4 text-center text-sm text-muted-foreground">
@@ -839,23 +1083,29 @@ export function FormFiller({
                       </div>
                     )}
 
+                    <p className="text-xs text-muted-foreground">
+                      Hvert nytt bilde legges til. Filene lagres når du lagrer kladd eller sender inn skjemaet.
+                    </p>
+
                     {/* Knapper */}
                     <div className="flex gap-2">
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="flex-1"
+                        className="flex-1 bg-transparent"
+                        disabled={addingFilesFieldId === field.id}
                         onClick={() => cameraInputRefs.current[`camera-${field.id}`]?.click()}
                       >
                         <Camera className="h-4 w-4 mr-2" />
-                        Ta bilde
+                        {addingFilesFieldId === field.id ? "Legger til..." : "Ta bilde"}
                       </Button>
                       <Button
                         type="button"
                         variant="outline"
                         size="sm"
-                        className="flex-1"
+                        className="flex-1 bg-transparent"
+                        disabled={addingFilesFieldId === field.id}
                         onClick={() => cameraInputRefs.current[`file-${field.id}`]?.click()}
                       >
                         <Paperclip className="h-4 w-4 mr-2" />
@@ -997,6 +1247,35 @@ export function FormFiller({
                             />
                           </div>
                         </div>
+                        {selectedDrawing && selectedDrawing.previewUrls.length > 0 && (
+                          <div className="space-y-2">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              className="bg-transparent"
+                              onClick={() =>
+                                setPinTarget(pinTarget === `${field.id}-${findingIndex}` ? null : `${field.id}-${findingIndex}`)
+                              }
+                            >
+                              {draft.pin ? "Flytt merket på tegningen" : "Merk på tegningen"}
+                            </Button>
+                            {pinTarget === `${field.id}-${findingIndex}` && (
+                              <DrawingViewer
+                                previewUrls={selectedDrawing.previewUrls}
+                                pageNumber={drawingPage}
+                                selectedPin={draft.pin ?? null}
+                                interactive
+                                onPageChange={setDrawingPage}
+                                onPick={(point, pageNumber) =>
+                                  updateInlineFindingDraft(field.id, field.label, findingIndex, {
+                                    pin: { ...point, pageNumber },
+                                  })
+                                }
+                              />
+                            )}
+                          </div>
+                        )}
                         <div className="space-y-2">
                           <Label className="text-xs">Bilder (valgfritt)</Label>
                           <input
@@ -1007,14 +1286,16 @@ export function FormFiller({
                             accept="image/*"
                             multiple
                             className="hidden"
-                            onChange={(event) =>
-                              uploadInlineFindingImages(
+                            onChange={(event) => {
+                              const selected = Array.from(event.target.files ?? []);
+                              event.target.value = "";
+                              void uploadInlineFindingImages(
                                 field.id,
                                 field.label,
                                 findingIndex,
-                                event.target.files,
-                              )
-                            }
+                                selected,
+                              );
+                            }}
                             disabled={uploadingFindingKey === uploadKey}
                           />
                           <input
@@ -1025,14 +1306,16 @@ export function FormFiller({
                             accept="image/*"
                             capture="environment"
                             className="hidden"
-                            onChange={(event) =>
-                              uploadInlineFindingImages(
+                            onChange={(event) => {
+                              const selected = Array.from(event.target.files ?? []);
+                              event.target.value = "";
+                              void uploadInlineFindingImages(
                                 field.id,
                                 field.label,
                                 findingIndex,
-                                event.target.files,
-                              )
-                            }
+                                selected,
+                              );
+                            }}
                             disabled={uploadingFindingKey === uploadKey}
                           />
                           <div className="flex flex-wrap gap-2">
@@ -1126,6 +1409,83 @@ export function FormFiller({
           </Card>
           );
         })}
+
+        {showInspectionPhotos && (
+          <Card>
+            <CardHeader>
+              <CardTitle>Bilder fra vernerunden</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <p className="text-sm text-muted-foreground">
+                Bildene lastes opp med en gang. Hvert nytt kamerabilde legges til.
+              </p>
+              <input
+                ref={(el) => {
+                  cameraInputRefs.current["inspection-gallery"] = el;
+                }}
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  void uploadInspectionImages(selected);
+                }}
+                disabled={uploadingInspectionImages}
+              />
+              <input
+                ref={(el) => {
+                  cameraInputRefs.current["inspection-camera"] = el;
+                }}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(event) => {
+                  const selected = Array.from(event.target.files ?? []);
+                  event.target.value = "";
+                  void uploadInspectionImages(selected);
+                }}
+                disabled={uploadingInspectionImages}
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="bg-transparent"
+                  disabled={uploadingInspectionImages}
+                  onClick={() => cameraInputRefs.current["inspection-camera"]?.click()}
+                >
+                  <Camera className="h-4 w-4 mr-2" />
+                  {uploadingInspectionImages ? "Laster opp..." : "Ta bilde"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  className="bg-transparent"
+                  disabled={uploadingInspectionImages}
+                  onClick={() => cameraInputRefs.current["inspection-gallery"]?.click()}
+                >
+                  <ImageIcon className="h-4 w-4 mr-2" />
+                  Fra galleriet
+                </Button>
+              </div>
+              {inspectionImageKeys.length > 0 && (
+                <ImageGallery
+                  images={inspectionImageKeys.map((imageKey) => ({
+                    key: imageKey,
+                    src: inspectionImageSrc(imageKey),
+                    alt: "Bilde fra vernerunden",
+                  }))}
+                  onRemove={(imageKey) => void removeInspectionImage(imageKey)}
+                />
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Signature */}
         {form.requiresSignature && (

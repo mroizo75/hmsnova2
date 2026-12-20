@@ -81,6 +81,9 @@ function isLikelyEntityId(segment: string): boolean {
 }
 
 function formatSegmentLabel(segment: string, previousSegment?: string): string {
+  const mapped = segmentLabels[segment];
+  if (mapped) return mapped;
+
   if (isLikelyEntityId(segment)) {
     if (previousSegment === "projects") return "Prosjekt";
     if (previousSegment === "incidents") return "Avvik";
@@ -90,9 +93,6 @@ function formatSegmentLabel(segment: string, previousSegment?: string): string {
     if (previousSegment === "skjemaer") return "Skjema";
     return "Detalj";
   }
-
-  const mapped = segmentLabels[segment];
-  if (mapped) return mapped;
 
   return segment
     .replace(/-/g, " ")
