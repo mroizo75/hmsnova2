@@ -69,18 +69,18 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     return null;
   }
 
-  const userTenant = session.user.tenantId
-    ? await prisma.userTenant.findUnique({
-        where: {
-          userId_tenantId: {
-            userId: user.id,
-            tenantId: session.user.tenantId,
-          },
-        },
-      })
-    : await prisma.userTenant.findFirst({
-        where: { userId: user.id },
-      });
+  if (!session.user.tenantId) {
+    return null;
+  }
+
+  const userTenant = await prisma.userTenant.findUnique({
+    where: {
+      userId_tenantId: {
+        userId: user.id,
+        tenantId: session.user.tenantId,
+      },
+    },
+  });
 
   if (!userTenant) {
     return null;

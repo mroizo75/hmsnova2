@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
 
-export const alt = "HMS Nova. Hele HMS-systemet er allerede skrevet.";
+export const alt = "HMS Nova. Hele internkontrollen er allerede skrevet.";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -36,7 +36,7 @@ export default async function Image() {
               letterSpacing: "-0.03em",
             }}
           >
-            Hele HMS-systemet er allerede skrevet.
+            Hele internkontrollen er allerede skrevet.
           </div>
           <div style={{ fontSize: 36, fontWeight: 800, color: "#0B6E4F", marginTop: 16 }}>
             Følg veiviseren, så er du klar.

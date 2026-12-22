@@ -4,11 +4,38 @@
  * For B2B (næringsdrivende) gjelder ikke Angrerettloven direkte — den er for forbrukere.
  * HMS Nova tilbyr likevel 14 dagers betenkningstid som en kommersiell rettighet.
  */
-import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { CONTRACT_DOCUMENT_VERSION } from "@/lib/contract-terms";
 import { generateBrandedPdf } from "@/lib/pdf-brand";
+import { PDF_BASE_TEMPLATE_VERSION } from "@/lib/pdf/base-layout";
+import { getCachedPublicPdf, publicPdfResponse } from "@/lib/public-pdf-cache";
+import {
+  checkRateLimitPolicy,
+  createRateLimitResponse,
+  getClientIp,
+} from "@/lib/rate-limit";
 
-export async function GET() {
-  const pdfBuffer = await generateBrandedPdf({
+export async function GET(request: NextRequest) {
+  const rateLimit = await checkRateLimitPolicy({
+    policy: "publicDocument",
+    scope: "public-angrerett",
+    identifiers: [getClientIp(request)],
+    failClosed: true,
+  });
+  if (!rateLimit.success) {
+    return createRateLimitResponse(rateLimit);
+  }
+
+  const pdfBuffer = await getCachedPublicPdf(
+    `angrerett:${CONTRACT_DOCUMENT_VERSION}:${PDF_BASE_TEMPLATE_VERSION}`,
+    buildAngrerettPdf
+  );
+
+  return publicPdfResponse(pdfBuffer, "HMS-Nova-Angrerett.pdf");
+}
+
+function buildAngrerettPdf() {
+  return generateBrandedPdf({
     type: "formal",
     reportLabel: "Juridisk dokument",
     title: "Angrerettserklæring",
@@ -108,14 +135,5 @@ export async function GET() {
         ],
       },
     ],
-  });
-
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": 'inline; filename="HMS-Nova-Angrerett.pdf"',
-      "Cache-Control": "no-store",
-    },
   });
 }

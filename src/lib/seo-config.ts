@@ -11,9 +11,9 @@ const normalizedBaseUrl = rawBaseUrl.startsWith("http") ? rawBaseUrl : `https://
 
 export const SITE_CONFIG = {
   name: "HMS Nova",
-  tagline: "HMS-systemet er allerede skrevet",
+  tagline: "Internkontrollen er allerede skrevet",
   description:
-    "Hele HMS-systemet er allerede skrevet. KS-, HMS- og personalhåndbok med standardtekst etter ISO 9001, ISO 45001 og internkontrollforskriften. 300 kr/mnd eks. mva, ubegrenset antall brukere.",
+    "Hele internkontrollen er allerede skrevet. HMS, kvalitet og personal i samme system, med KS-, HMS- og personalhåndbok etter ISO 9001, ISO 45001 og internkontrollforskriften. 300 kr/mnd eks. mva, ubegrenset antall brukere.",
   url: normalizedBaseUrl,
   locale: "nb_NO",
   contactPhone: "+47 41 87 40 10",
@@ -154,7 +154,7 @@ export const SOFTWARE_PRODUCT_SCHEMA = {
   },
   featureList: PUBLIC_FEATURE_NAMES,
   description:
-    "HMS-system med ferdige KS-, HMS- og personalhåndbøker. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere. Valgfritt AI-tillegg 49 kr/mnd eks. mva.",
+    "Internkontroll, kvalitet og personal i samme system, med ferdige KS-, HMS- og personalhåndbøker. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere. Valgfritt AI-tillegg 49 kr/mnd eks. mva.",
   screenshot: `${SITE_CONFIG.url}/opengraph-image`,
 } as const;
 
@@ -229,9 +229,9 @@ export const getBreadcrumbSchema = (items: Array<{ name: string; url: string }>)
 // Page-spesifikke metadata templates
 export const PAGE_METADATA = {
   home: {
-    title: "HMS-systemet er allerede skrevet | HMS Nova",
+    title: "HMS-system og internkontroll – allerede skrevet | HMS Nova",
     description:
-      "Hele HMS-systemet er allerede skrevet. KS-, HMS- og personalhåndbok med standardtekst etter ISO 9001, ISO 45001 og internkontrollforskriften. 300 kr/mnd eks. mva. AI 49 kr/mnd.",
+      "Hele internkontrollen er allerede skrevet. HMS, kvalitet, personal, timer og prosjekter i samme system. KS-, HMS- og personalhåndbok etter ISO 9001, ISO 45001 og internkontrollforskriften. 300 kr/mnd eks. mva.",
     keywords: [...PRIMARY_KEYWORDS, ...SECONDARY_KEYWORDS.slice(0, 10)].join(", "),
   },
   priser: {

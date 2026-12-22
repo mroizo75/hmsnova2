@@ -4,11 +4,38 @@
  * Vilkår: 12 måneder binding, 3 måneders skriftlig oppsigelse.
  * Juridisk bindende ved elektronisk aksept i bestillingsskjema (Avtaleloven § 1).
  */
-import { NextResponse } from "next/server";
+import { NextRequest } from "next/server";
+import { CONTRACT_DOCUMENT_VERSION, CUSTOMER_LOGO_CLAUSE } from "@/lib/contract-terms";
 import { generateBrandedPdf } from "@/lib/pdf-brand";
+import { PDF_BASE_TEMPLATE_VERSION } from "@/lib/pdf/base-layout";
+import { getCachedPublicPdf, publicPdfResponse } from "@/lib/public-pdf-cache";
+import {
+  checkRateLimitPolicy,
+  createRateLimitResponse,
+  getClientIp,
+} from "@/lib/rate-limit";
 
-export async function GET() {
-  const pdfBuffer = await generateBrandedPdf({
+export async function GET(request: NextRequest) {
+  const rateLimit = await checkRateLimitPolicy({
+    policy: "publicDocument",
+    scope: "public-abonnementsavtale",
+    identifiers: [getClientIp(request)],
+    failClosed: true,
+  });
+  if (!rateLimit.success) {
+    return createRateLimitResponse(rateLimit);
+  }
+
+  const pdfBuffer = await getCachedPublicPdf(
+    `abonnementsavtale:${CONTRACT_DOCUMENT_VERSION}:${PDF_BASE_TEMPLATE_VERSION}`,
+    buildAbonnementsavtalePdf
+  );
+
+  return publicPdfResponse(pdfBuffer, "HMS-Nova-Abonnementsavtale.pdf");
+}
+
+function buildAbonnementsavtalePdf() {
+  return generateBrandedPdf({
     type: "formal",
     reportLabel: "Juridisk dokument",
     title: "Abonnementsavtale",
@@ -17,7 +44,7 @@ export async function GET() {
       name: "KKS AS",
       orgNumber: "931 869 266",
     },
-    legalReference: "Avtaleloven § 1, GDPR art. 28, AML, IK-HMS",
+    legalReference: "Avtaleloven § 1, GDPR art. 28, AML, IK-HMS, varemerkeloven § 4, åndsverkloven §§ 2 og 3, markedsføringsloven §§ 3, 25 og 26",
     sections: [
       {
         title: "§ 1  Avtaleparter",
@@ -136,6 +163,14 @@ export async function GET() {
         ],
       },
       {
+        title: "§ 13  Kundens navn og logo i markedsføring",
+        legalRef: "Varemerkeloven § 4, åndsverkloven §§ 2, 3, 67 og 68, markedsføringsloven §§ 3, 25 og 26",
+        content: CUSTOMER_LOGO_CLAUSE.split("\n\n").map((text) => ({
+          type: "paragraph" as const,
+          text,
+        })),
+      },
+      {
         title: "Aksept og signatur",
         content: [
           {
@@ -153,14 +188,5 @@ export async function GET() {
         ],
       },
     ],
-  });
-
-  return new NextResponse(new Uint8Array(pdfBuffer), {
-    status: 200,
-    headers: {
-      "Content-Type": "application/pdf",
-      "Content-Disposition": 'inline; filename="HMS-Nova-Abonnementsavtale.pdf"',
-      "Cache-Control": "no-store",
-    },
   });
 }

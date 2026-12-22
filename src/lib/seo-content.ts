@@ -6,7 +6,7 @@
 export const SEO_CONTENT = {
   // Hero headlines - optimalisert for søk og konvertering
   headlines: {
-    main: "Hele HMS-systemet er allerede skrevet",
+    main: "Hele internkontrollen er allerede skrevet",
     alternative: [
       "Digital HMS-løsning som Faktisk Fungerer i Praksis",
       "Fra Papirrot til Digital Trygghet på 5 Minutter",
@@ -16,10 +16,10 @@ export const SEO_CONTENT = {
 
   // Value propositions med keywords
   valueProps: {
-    primary: "KS-, HMS- og personalhåndbok er allerede skrevet. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere.",
+    primary: "Internkontroll, kvalitet og personal i samme system. KS-, HMS- og personalhåndbok er allerede skrevet. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere.",
     secondary: [
       "Erstatt Excel-ark og papirrot med et moderne HMS-system",
-      "500+ norske bedrifter stoler på HMS Nova",
+      "Nova samler internkontroll, kvalitet og personal",
       "Fra 300 kr/mnd - ingen skjulte kostnader, 12 måneders binding etter 14 dagers angrefrist",
     ],
   },
@@ -80,7 +80,7 @@ export const SEO_CONTENT = {
 
   // Trust builders
   trustSignals: [
-    "500+ norske bedrifter stoler på HMS Nova",
+    "Nova samler internkontroll, kvalitet og personal",
     "Standardtekst etter ISO 9001, ISO 45001 og internkontrollforskriften",
     "Data lagres i EU/EØS",
     "14 dagers angrefrist",
@@ -115,7 +115,7 @@ export const SEO_CONTENT = {
 
   // Meta descriptions for different pages
   metaDescriptions: {
-    home: "Hele HMS-systemet er allerede skrevet. KS-, HMS- og personalhåndbok med standardtekst. 300 kr/mnd eks. mva, ubegrenset antall brukere.",
+    home: "Hele internkontrollen er allerede skrevet. HMS, kvalitet og personal i samme system. 300 kr/mnd eks. mva, ubegrenset antall brukere.",
     priser: "Transparente HMS-priser: 300 kr/mnd (12 mnd abonnement). Ingen oppstartskostnader. Se alle priser.",
     kurs: "Dokumentert opplæring i HMS Nova. Sertifiserte kurs hos KKS AS. Kurspriser står på kksas.no.",
     bht: "Bedriftshelsetjeneste gjennom Dr.Dropin. HMS Nova er ikke godkjent BHT og oppgir ikke en egen BHT-pris.",

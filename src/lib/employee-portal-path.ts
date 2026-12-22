@@ -32,6 +32,12 @@ export function inspectionFillPath(inspectionId: string, employeePortal: boolean
     : `/dashboard/inspections/${inspectionId}`;
 }
 
+export function inspectionReportPath(inspectionId: string, employeePortal: boolean): string {
+  return employeePortal
+    ? `/ansatt/vernerunder/${inspectionId}`
+    : `/dashboard/inspections/${inspectionId}`;
+}
+
 /**
  * Ansatt som åpner en dashboard-lenke fra et varsel skal inn i tjenesten,
  * ikke bli sendt til ansatt-hjem.
@@ -59,7 +65,7 @@ export function employeePortalRedirect(
     inspectionFill[1] !== "new" &&
     inspectionFill[1] !== "rapport"
   ) {
-    return `/ansatt/vernerunder/${inspectionFill[1]}/fill`;
+    return `/ansatt/vernerunder/${inspectionFill[1]}`;
   }
 
   return null;

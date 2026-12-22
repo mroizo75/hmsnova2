@@ -238,6 +238,24 @@ async function main() {
       update: { status: "ACTIVE" },
       create: { groupId: group.id, tenantId: tenant.id, status: "ACTIVE" },
     });
+    await prisma.userTenant.upsert({
+      where: { userId_tenantId: { userId: consultant.id, tenantId: tenant.id } },
+      update: {
+        role: "HMS",
+        isExternalConsultant: true,
+        consultantAccessSource: "SUPERADMIN",
+        consultantAccessGrantedAt: now,
+      },
+      create: {
+        userId: consultant.id,
+        tenantId: tenant.id,
+        role: "HMS",
+        isExternalConsultant: true,
+        consultantAccessSource: "SUPERADMIN",
+        consultantAccessGrantedAt: now,
+        position: "HMS-konsulent",
+      },
+    });
 
     await clearCustomer(tenant.id);
     await seedChecklist(tenant.id, admin.id);

@@ -9,6 +9,8 @@ import { getMessagesForTenant } from "@/server/actions/corporate-group-messages.
 import { KonsernMessagesBanner } from "@/features/konsern/components/konsern-messages-banner";
 import { evaluateTenantAlerts } from "@/lib/tenant-alerts";
 import { DashboardInsightBar } from "@/features/dashboard/components/dashboard-insight-bar";
+import { ConsultantAccessBanner } from "@/features/dashboard/components/consultant-access-banner";
+import { getPendingConsultantAccessRequest } from "@/server/actions/consultant-access.actions";
 
 export default async function DashboardPage() {
   const session = await getServerSession(authOptions);
@@ -75,6 +77,8 @@ export default async function DashboardPage() {
 
   const konsernMessages = await getMessagesForTenant();
   const unreadKonsernMessages = konsernMessages.filter((m) => !m.isRead);
+  const pendingConsultantAccess =
+    selectedMembership.role === "ADMIN" ? await getPendingConsultantAccessRequest() : null;
 
   // Systematiske HMS-varsler er kun relevant for roller med oppfølgingsansvar
   const tenantAlerts =
@@ -87,6 +91,12 @@ export default async function DashboardPage() {
       {unreadKonsernMessages.length > 0 && (
         <KonsernMessagesBanner messages={unreadKonsernMessages} />
       )}
+      {pendingConsultantAccess ? (
+        <ConsultantAccessBanner
+          requestId={pendingConsultantAccess.id}
+          consultantName={pendingConsultantAccess.group.name}
+        />
+      ) : null}
       <div>
         <h1 className="text-3xl font-bold tracking-tight">
           Velkommen, {initialData.userName}

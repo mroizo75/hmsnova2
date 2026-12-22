@@ -26,6 +26,11 @@ import {
 import { isMocDefaultIndustry } from "@/lib/moc-industry";
 import { provisionIndustryPackage } from "@/server/actions/industry-provision.actions";
 import { ensureTenantHandbook } from "@/server/actions/hms-handbok.actions";
+import { canHaveMultipleTenantsForRegistration } from "@/lib/consultant-registration-guard";
+import {
+  createPendingConsultantAccessRequest,
+  emailBelongsToConsultantGroup,
+} from "@/lib/consultant-tenant-access";
 import { findConsultantInvite } from "@/server/consultant-invite";
 import { brregClient } from "@/lib/brreg";
 import { getSubIndustryFromNace } from "@/lib/nace-mapping";
@@ -203,6 +208,29 @@ export async function submitRegistrationRequest(formData: FormData) {
 
     const normalizedEmail = validated.contactEmail.toLowerCase().trim();
 
+    if (consultant && (await emailBelongsToConsultantGroup(normalizedEmail))) {
+      return {
+        success: false,
+        error: "Bruk kundens e-postadresse. Konsulenten skal ikke være administrator for kundens bedrift.",
+      };
+    }
+
+    const existingAccount = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+    if (existingAccount) {
+      const existingTenantCount = await prisma.userTenant.count({
+        where: { userId: existingAccount.id },
+      });
+      if (existingTenantCount > 0 && !(await canHaveMultipleTenantsForRegistration(existingAccount.id))) {
+        return {
+          success: false,
+          error: "Denne e-posten er allerede tilknyttet en bedrift. Logg inn eller bruk en annen adresse.",
+        };
+      }
+    }
+
     // Auto-aktivering: opprett tenant + admin-bruker + subscription i én transaksjon
     const result = await prisma.$transaction(async (tx) => {
       const tenant = await tx.tenant.create({
@@ -317,6 +345,13 @@ export async function submitRegistrationRequest(formData: FormData) {
     });
 
     const { tenant, isExistingUser, userId } = result;
+
+    if (consultant) {
+      await createPendingConsultantAccessRequest({
+        tenantId: tenant.id,
+        groupId: consultant.id,
+      });
+    }
 
     // NACE-kode fra Brreg (best-effort)
     try {

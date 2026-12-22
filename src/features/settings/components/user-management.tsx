@@ -30,6 +30,7 @@ import {
 } from "@/components/ui/dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserPlus, Trash2, Shield, User, AlertCircle, ChevronLeft, ChevronRight, Search, Upload, FileSpreadsheet, HelpCircle, Pencil, Check, X } from "lucide-react";
+import { consultantAccessSourceLabel, formatConsultantGrantDate } from "@/lib/consultant-access-policy";
 import { employeeContactLabel } from "@/lib/competence-directory";
 import {
   inviteUser,
@@ -66,6 +67,9 @@ interface UserManagementProps {
   extraRoles: string | null;
   isChiefSafetyRep?: boolean;
   notificationsMuted?: boolean;
+  isExternalConsultant?: boolean;
+  consultantAccessGrantedAt?: string | Date | null;
+  consultantAccessSource?: string | null;
   user: {
       id: string;
       name: string | null;
@@ -887,6 +891,11 @@ export function UserManagement({
                             Deg
                           </Badge>
                         )}
+                        {userTenant.isExternalConsultant && (
+                          <Badge variant="secondary" className="ml-2">
+                            Ekstern HMS-konsulent
+                          </Badge>
+                        )}
                       </TableCell>
                       <TableCell>{employeeContactLabel(userTenant.user.email)}</TableCell>
                       <TableCell>
@@ -1028,9 +1037,11 @@ export function UserManagement({
                                 <SelectValue />
                               </SelectTrigger>
                               <SelectContent>
-                                {(invitableRoles?.length
-                                  ? invitableRoles
-                                  : ["ANSATT", "LEDER", "HR", "HMS", "HMS_KOORDINATOR", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
+                                {(userTenant.isExternalConsultant
+                                  ? ["HMS", "HMS_KOORDINATOR"]
+                                  : invitableRoles?.length
+                                    ? invitableRoles
+                                    : ["ANSATT", "LEDER", "HR", "HMS", "HMS_KOORDINATOR", "VARSLINGSANSVARLIG", "VERNEOMBUD", "BHT", "REVISOR", "ADMIN"]
                                 ).map((role) => (
                                   <SelectItem key={role} value={role}>
                                     {getRoleDisplayName(role as Parameters<typeof getRoleDisplayName>[0])}
@@ -1038,6 +1049,21 @@ export function UserManagement({
                                 ))}
                               </SelectContent>
                             </Select>
+                            {userTenant.isExternalConsultant ? (
+                              <p className="text-[11px] text-muted-foreground">
+                                {consultantAccessSourceLabel(
+                                  userTenant.consultantAccessSource as
+                                    | "CUSTOMER_ADMIN"
+                                    | "SUPERADMIN"
+                                    | "CUSTOMER_REGISTRATION"
+                                    | null,
+                                )}
+                                {formatConsultantGrantDate(userTenant.consultantAccessGrantedAt)
+                                  ? ` · ${formatConsultantGrantDate(userTenant.consultantAccessGrantedAt)}`
+                                  : ""}
+                              </p>
+                            ) : null}
+                            {userTenant.isExternalConsultant ? null : (
                             <div className="space-y-1">
                               <p className="text-[11px] text-muted-foreground">Også disse rollene. Verneombud etter AML § 6-2.</p>
                               {membershipRoles(userTenant.role as Role, userTenant.extraRoles).includes("VERNEOMBUD") && (
@@ -1052,7 +1078,7 @@ export function UserManagement({
                                   Hovedverneombud (ser alle avvik)
                                 </label>
                               )}
-                              {(invitableRoles ?? [])
+                              {(userTenant.isExternalConsultant ? [] : invitableRoles ?? [])
                                 .filter((role) => role !== userTenant.role && role !== "ADMIN")
                                 .map((role) => {
                                   const selected = parseExtraRoles(userTenant.extraRoles, userTenant.role).some((item) => item === role);
@@ -1080,10 +1106,19 @@ export function UserManagement({
                                 Ingen varsler
                               </label>
                             </div>
+                            )}
                           </div>
                         ) : (
                           <div className="space-y-1">
                             {getRoleBadge(userTenant.role)}
+                            {userTenant.isExternalConsultant && (
+                              <p className="text-[11px] text-muted-foreground">
+                                Ekstern HMS-konsulent
+                                {formatConsultantGrantDate(userTenant.consultantAccessGrantedAt)
+                                  ? ` · tilgang gitt ${formatConsultantGrantDate(userTenant.consultantAccessGrantedAt)}`
+                                  : ""}
+                              </p>
+                            )}
                             {parseExtraRoles(userTenant.extraRoles, userTenant.role).map((role) => (
                               <div key={role}>{getRoleBadge(role)}</div>
                             ))}

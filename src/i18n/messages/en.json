@@ -1386,6 +1386,24 @@
       "continueDraft": "Continue draft",
       "viewReport": "View report"
     },
+    "report": {
+      "back": "Back to safety inspections",
+      "downloadPdf": "Download PDF",
+      "unanswered": "Not answered",
+      "comment": "Comment",
+      "images": "Photos from the inspection",
+      "findings": "Findings",
+      "noFindings": "No findings registered",
+      "location": "Location",
+      "participants": "Participants",
+      "date": "Date",
+      "notCompleted": "The report is available when the inspection has been submitted.",
+      "openFinding": "Open incident",
+      "findingOpen": "Open",
+      "findingInProgress": "In progress",
+      "findingResolved": "Resolved",
+      "findingClosed": "Closed"
+    },
     "info": {
       "title": "📋 Safety inspection (Working Environment Act § 6-2):",
       "description": "Regular safety inspections are required to map the working environment. You are shown here because you are responsible for or a participant in these inspections."

@@ -6,6 +6,7 @@ import { getStorage } from "@/lib/storage";
 import { resolveEffectivePermissions } from "@/lib/server-authorization";
 import { Role } from "@prisma/client";
 import { isFormImageKey, parseFormFileKeys } from "@/lib/form-file-keys";
+import { userCanViewEmployeeInspection } from "@/lib/employee-inspection-access";
 
 function formatFieldValue(fieldType: string, optionsJson: string | null, rawValue: string | null, fileKey: string | null): string {
   const storedKeys = parseFormFileKeys(fileKey);
@@ -162,7 +163,13 @@ export async function GET(
       return NextResponse.json({ error: "Submission not found" }, { status: 404 });
     }
     if (restrictedGlobalView && submission.submittedById !== activeUserId) {
-      return NextResponse.json({ error: "Ingen tilgang" }, { status: 403 });
+      const linkedInspection = await prisma.inspection.findFirst({
+        where: { tenantId: activeTenantId, formSubmissionId: submission.id },
+        select: { conductedBy: true, participants: true },
+      });
+      if (!linkedInspection || !userCanViewEmployeeInspection(linkedInspection, activeUserId)) {
+        return NextResponse.json({ error: "Ingen tilgang" }, { status: 403 });
+      }
     }
 
     const valueMap = new Map(submission.fieldValues.map((fv) => [fv.fieldId, fv]));

@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "crypto";
 import { sendEmail } from "@/lib/email";
+import { purgeTenantsInTransaction } from "@/lib/purge-tenants";
 import { deleteTenantFiles } from "@/lib/storage";
 import { getBindingPrice, standardSoftwareSubscription } from "@/lib/subscription";
 import { provisionIndustryPackage } from "@/server/actions/industry-provision.actions";
@@ -2013,28 +2014,13 @@ export async function deleteTenant(tenantId: string, confirmationText: string) {
 
     // Steg 2: Slett tenant + opprydding av bruker-kontoer som blir stående uten tenant
     console.log(`[DELETE TENANT] Sletter tenant fra database...`);
-    const deleteResult = await prisma.$transaction(async (tx) => {
-      await tx.tenant.delete({
-        where: { id: tenantId },
-      });
-
-      if (candidateUserIds.length === 0) {
-        return { deletedUsers: 0 };
-      }
-
-      const deletedUsers = await tx.user.deleteMany({
-        where: {
-          id: { in: candidateUserIds },
-          isSuperAdmin: false,
-          isSupport: false,
-          tenants: {
-            none: {},
-          },
-        },
-      });
-
-      return { deletedUsers: deletedUsers.count };
-    });
+    const deleteResult = await prisma.$transaction(
+      async (tx) => {
+        const deletedUsers = await purgeTenantsInTransaction(tx, [tenantId], candidateUserIds);
+        return { deletedUsers };
+      },
+      { maxWait: 15_000, timeout: 180_000 },
+    );
 
     console.log(`[DELETE TENANT] ✅ Tenant slettet: ${tenant.name}`);
     console.log(`[DELETE TENANT] ✅ Slettet ${deleteResult.deletedUsers} fristilte brukerkontoer`);

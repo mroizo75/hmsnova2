@@ -65,6 +65,7 @@ export function TenantSwitcher() {
         throw new Error(data.error || "Kunne ikke bytte bedrift");
       }
 
+      await fetch("/api/auth/session");
       window.location.href = "/dashboard";
     } catch (error) {
       toast({
@@ -78,7 +79,10 @@ export function TenantSwitcher() {
   };
 
   // Ikke vis hvis brukeren bare har én tenant
-  if (!session?.user?.hasMultipleTenants || tenants.length <= 1) {
+  if (
+    (!session?.user?.hasMultipleTenants && !session?.user?.hasExternalConsultantAccess) ||
+    tenants.length <= 1
+  ) {
     return null;
   }
 
@@ -102,6 +106,11 @@ export function TenantSwitcher() {
       <DropdownMenuContent align="start" className="w-[300px]">
         <DropdownMenuLabel>Dine bedrifter</DropdownMenuLabel>
         <DropdownMenuSeparator />
+        {session?.user?.hasExternalConsultantAccess ? (
+          <DropdownMenuItem onClick={() => { window.location.href = "/select-tenant"; }}>
+            Velg bedrift
+          </DropdownMenuItem>
+        ) : null}
         {tenants.map((tenant) => (
           <DropdownMenuItem
             key={tenant.id}

@@ -3,6 +3,8 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { TenantSelector } from "@/components/auth/tenant-selector";
+import { ConsultantTotpGate } from "@/components/auth/consultant-totp-gate";
+import { consultantRequiresTotp } from "@/lib/consultant-access-policy";
 
 export default async function SelectTenantPage() {
   const session = await getServerSession(authOptions);
@@ -35,12 +37,16 @@ export default async function SelectTenantPage() {
     redirect("/login");
   }
 
-  // Hvis brukeren bare har én tenant, redirect direkte
-  if (user.tenants.length === 1) {
+  const isConsultant = user.tenants.some((membership) => membership.isExternalConsultant);
+  const externalCount = user.tenants.filter((membership) => membership.isExternalConsultant).length;
+  const selectableTenants = user.tenants.filter(
+    (membership) => membership.tenant.status === "ACTIVE" || membership.tenant.status === "TRIAL",
+  );
+
+  if (!isConsultant && user.tenants.length === 1) {
     redirect("/dashboard");
   }
 
-  // Hvis brukeren ikke har noen tenants, vis feilmelding
   if (user.tenants.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
@@ -54,21 +60,41 @@ export default async function SelectTenantPage() {
     );
   }
 
+  if (isConsultant && selectableTenants.filter((row) => row.isExternalConsultant).length === 0) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="max-w-md w-full bg-white shadow-lg rounded-lg p-6">
+          <h1 className="text-2xl font-bold text-center mb-4">Ingen kundetilgang</h1>
+          <p className="text-center text-muted-foreground">
+            Du har ingen bedrifter å jobbe i før kunden eller HMS Nova har gitt HMS-tilgang.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  const needsTotp = isConsultant && consultantRequiresTotp(externalCount) && !user.totpEnabledAt;
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <TenantSelector
-        userId={user.id}
-        tenants={user.tenants.map((ut) => ({
-          id: ut.tenant.id,
-          name: ut.tenant.name,
-          slug: ut.tenant.slug,
-          status: ut.tenant.status,
-          role: ut.role,
-          employeeCount: ut.tenant.employeeCount,
-          industry: ut.tenant.industry,
-        }))}
-        lastTenantId={user.lastTenantId}
-      />
+    <div className="min-h-screen flex items-center justify-center bg-gray-50 p-4">
+      <div className="w-full max-w-3xl space-y-4">
+        {needsTotp ? <ConsultantTotpGate /> : null}
+        <TenantSelector
+          userId={user.id}
+          tenants={selectableTenants.map((membership) => ({
+            id: membership.tenant.id,
+            name: membership.tenant.name,
+            slug: membership.tenant.slug,
+            status: membership.tenant.status,
+            role: membership.role,
+            employeeCount: membership.tenant.employeeCount,
+            industry: membership.tenant.industry,
+            isExternalConsultant: membership.isExternalConsultant,
+          }))}
+          lastTenantId={user.lastTenantId}
+          requireTotp={needsTotp}
+        />
+      </div>
     </div>
   );
 }

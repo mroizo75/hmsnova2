@@ -207,9 +207,34 @@ export async function proxy(request: NextRequest) {
       return applySecurityHeaders(NextResponse.redirect(new URL(employeeTarget, publicOrigin(request))));
     }
 
+    // Konsulent uten valgt tenant: vis bedriftsvelger før dashboard eller konsern.
+    // JWT kan henge etter switch-tenant, så valget sjekkes mot databasen.
+    let consultantPickReady = false;
+    if (
+      !token.tenantId &&
+      token.hasExternalConsultantAccess === true &&
+      !token.isSuperAdmin &&
+      !token.isSupport &&
+      !pathname.startsWith("/select-tenant") &&
+      !pathname.startsWith("/api")
+    ) {
+      const userId = typeof token.sub === "string" ? token.sub : null;
+      const picked = userId
+        ? await prisma.user.findUnique({
+            where: { id: userId },
+            select: { consultantTenantSelectedAt: true, lastTenantId: true },
+          })
+        : null;
+      if (!picked?.consultantTenantSelectedAt || !picked.lastTenantId) {
+        return applySecurityHeaders(NextResponse.redirect(new URL("/select-tenant", publicOrigin(request))));
+      }
+      consultantPickReady = true;
+    }
+
     // Konsern-bruker uten tenant: redirect til konsern-dashboard
     if (
       !token.tenantId &&
+      !consultantPickReady &&
       token.corporateGroupId &&
       !token.isSuperAdmin &&
       !token.isSupport &&
@@ -223,6 +248,7 @@ export async function proxy(request: NextRequest) {
     if (
       token.hasMultipleTenants === true &&
       !token.tenantId &&
+      !consultantPickReady &&
       !pathname.startsWith("/select-tenant") &&
       !pathname.startsWith("/api")
     ) {

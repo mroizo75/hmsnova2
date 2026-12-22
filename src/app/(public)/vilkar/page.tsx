@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default function VilkarPage() {
-  const lastUpdated = "12. september 2026";
+  const lastUpdated = "20. desember 2026";
 
   return (
     <div className="bg-gradient-to-b from-background to-muted/20">
@@ -429,6 +429,32 @@ export default function VilkarPage() {
                 <p className="text-sm text-muted-foreground">
                   Hvis du gir oss tilbakemeldinger, forslag eller ideer til forbedring av HMS Nova, 
                   kan vi fritt bruke disse uten forpliktelser overfor deg.
+                </p>
+              </div>
+
+              <div>
+                <h4 className="font-semibold mb-2">8.5 Kundens navn og logo</h4>
+                <p className="text-sm text-muted-foreground">
+                  Når bedriften godtar abonnementsavtalen, gir den HMS Nova en begrenset rett til å
+                  vise bedriftens navn og logo for å fortelle at bedriften bruker Nova. Bruken skal
+                  angi et kundeforhold. Den skal ikke fremstilles som partnerskap, samarbeid,
+                  sponsorat eller godkjenning av bedriftens virksomhet, jf. markedsføringsloven
+                  §§ 25 og 26.
+                </p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Uten samtykke kan andres varemerke ikke brukes i reklame, jf. varemerkeloven § 4.
+                  Unntaket i varemerkeloven § 5 gir ikke rett til å bruke kundens logo i egen
+                  markedsføring. Dersom logoen er et åndsverk, omfatter samtykket også nødvendig
+                  bruksrett etter åndsverkloven §§ 2 og 3. Logoen kan tilpasses i størrelse og
+                  gjengis i gråtoner, uten at kjennetegnet endres, jf. åndsverkloven § 68.
+                </p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  Bruken er ikke et vilkår for tjenesten. Bedriften kan når som helst reservere seg
+                  eller trekke samtykket tilbake ved skriftlig melding til{" "}
+                  <a href="mailto:post@hmsnova.no" className="text-primary hover:underline">post@hmsnova.no</a>.
+                  Navn og logo fjernes da fra offentlig markedsføring innen 14 dager. Ved avtalens
+                  opphør fjernes de innen 30 dager, med mindre bedriften skriftlig har godtatt
+                  fortsatt bruk. Fullstendige vilkår står i abonnementsavtalen § 13.
                 </p>
               </div>
             </CardContent>

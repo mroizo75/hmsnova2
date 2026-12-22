@@ -31,6 +31,7 @@ export const RATE_LIMIT_POLICIES = {
   sensitiveLookup: { limit: 10, window: "10 m", windowSeconds: 600 },
   upload: { limit: 20, window: "10 m", windowSeconds: 600 },
   expensiveOperation: { limit: 10, window: "1 h", windowSeconds: 3600 },
+  publicDocument: { limit: 30, window: "10 m", windowSeconds: 600 },
   strict: { limit: 3, window: "60 s", windowSeconds: 60 },
 } as const satisfies Record<string, RateLimitPolicyConfig>;
 

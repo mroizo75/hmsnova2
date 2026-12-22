@@ -3,6 +3,11 @@ import ExcelJS from "exceljs";
 import { Role } from "@prisma/client";
 
 import { AuditLog } from "@/lib/audit-log";
+import { isConsultantDashboardRole } from "@/lib/consultant-access-policy";
+import {
+  grantConsultantTenantAccess,
+  userIsApprovedConsultant,
+} from "@/lib/consultant-tenant-access";
 import { prisma } from "@/lib/db";
 import { assertNoManagerCycle } from "@/lib/incident-notification-routing";
 import { getSubscriptionLimits } from "@/lib/subscription";
@@ -183,7 +188,10 @@ async function canHaveMultipleTenants(userId: string): Promise<boolean> {
   if (user?.isSuperAdmin || user?.isSupport) return true;
 
   const groupMembership = await prisma.corporateGroupUser.findFirst({
-    where: { userId, role: { in: ["GROUP_ADMIN", "GROUP_HMS"] } },
+    where: {
+      userId,
+      group: { kind: "CONSULTANT", consultantApproved: true },
+    },
     select: { id: true },
   });
   return Boolean(groupMembership);
@@ -471,6 +479,36 @@ export async function inviteUserIntoTenant(input: {
         };
       }
     }
+  }
+
+  if (existingUser && (await userIsApprovedConsultant(existingUser.id))) {
+    if (!isConsultantDashboardRole(data.role)) {
+      return {
+        success: false,
+        error: "HMS-konsulent kan bare inviteres som HMS-ansvarlig eller HMS-koordinator.",
+      };
+    }
+
+    const granted = await grantConsultantTenantAccess({
+      tenantId,
+      consultantUserId: existingUser.id,
+      role: data.role,
+      grantedByUserId: actor.id,
+      source: input.invitedByStaff ? "SUPERADMIN" : "CUSTOMER_ADMIN",
+      notifyCustomerAdmins: Boolean(input.invitedByStaff),
+    });
+    if (!granted.success) {
+      return granted;
+    }
+
+    await sendInvitationEmail({
+      to: normalizedEmail,
+      userName: existingUser.name || data.name,
+      companyName: tenant.name || "Bedrift",
+      invitedByName: actor.name || actor.email,
+    });
+
+    return { success: true };
   }
 
   if (!existingUser) {

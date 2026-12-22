@@ -121,6 +121,7 @@ export async function fetchPersonnelEmployees(): Promise<PersonnelEmployeeRow[]>
   const memberships = await prisma.userTenant.findMany({
     where: {
       tenantId: auth.tenantId,
+      isExternalConsultant: false,
       ...(leaderScope
         ? await leaderEmployeeWhere(auth.tenantId, auth.userId, auth.departmentId)
         : canAll
@@ -185,6 +186,7 @@ export async function fetchEmergencyRoster(): Promise<{
     prisma.userTenant.findMany({
       where: {
         tenantId: auth.tenantId,
+        isExternalConsultant: false,
         ...(leaderScope
           ? await leaderEmployeeWhere(auth.tenantId, auth.userId, auth.departmentId)
           : canAll

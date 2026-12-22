@@ -25,6 +25,33 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
+  if (session.user.hasExternalConsultantAccess && !session.user.tenantId) {
+    redirect("/select-tenant");
+  }
+
+  if (session.user.hasExternalConsultantAccess && session.user.tenantId && session.user.id) {
+    const membership = await prisma.userTenant.findUnique({
+      where: {
+        userId_tenantId: {
+          userId: session.user.id,
+          tenantId: session.user.tenantId,
+        },
+      },
+      select: {
+        isExternalConsultant: true,
+        user: { select: { totpEnabledAt: true } },
+      },
+    });
+    if (membership?.isExternalConsultant) {
+      const externalCount = await prisma.userTenant.count({
+        where: { userId: session.user.id, isExternalConsultant: true },
+      });
+      if (externalCount > 1 && !membership.user.totpEnabledAt) {
+        redirect("/select-tenant");
+      }
+    }
+  }
+
   // Redirect superadmin og support til admin dashboard
   const user = session.user as SessionUser;
   const sessionUser = session.user;

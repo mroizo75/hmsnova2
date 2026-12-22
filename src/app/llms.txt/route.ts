@@ -16,9 +16,9 @@ export function GET() {
 
   const body = `# HMS Nova
 
-> HMS Nova er et norsk HMS-system for bedrifter. Pris: 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere. AI-tillegg: ${AI_ADDON_NET_MONTHLY_NOK} kr/mnd eks. mva, av som standard. Leverandør: HMS Nova AS. Nettsted: ${SITE_CONFIG.url}
+> HMS Nova er internkontroll, kvalitet og personal for norske bedrifter. Pris: 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere. AI-tillegg: ${AI_ADDON_NET_MONTHLY_NOK} kr/mnd eks. mva, av som standard. Leverandør: HMS Nova AS. Nettsted: ${SITE_CONFIG.url}
 
-HMS Nova brukes til systematisk helse-, miljø- og sikkerhetsarbeid etter arbeidsmiljøloven, internkontrollforskriften og ISO 9001, 14001 og 45001. Systemet er laget for norske virksomheter, med data i EU/EØS.
+HMS Nova brukes til systematisk internkontroll etter internkontrollforskriften § 5, arbeidsmiljøloven og ISO 9001, 14001 og 45001. Systemet dekker også kvalitet, personal, timer og prosjekter. Data ligger i EU/EØS.
 
 ## Sider
 

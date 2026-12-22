@@ -450,8 +450,15 @@ export async function updateUserRole(userId: string, role: string) {
 
     const existing = await prisma.userTenant.findUnique({
       where: { userId_tenantId: { userId, tenantId } },
-      select: { extraRoles: true },
+      select: { extraRoles: true, isExternalConsultant: true },
     });
+
+    if (existing?.isExternalConsultant && role !== "HMS" && role !== "HMS_KOORDINATOR") {
+      return {
+        success: false,
+        error: "Ekstern HMS-konsulent kan bare ha rollen HMS-ansvarlig eller HMS-koordinator.",
+      };
+    }
 
     const extraRoles = serializeExtraRoles(existing?.extraRoles, role);
     const keepsSafetyRole = membershipRoles(role as Role, extraRoles).includes("VERNEOMBUD");
@@ -494,9 +501,15 @@ export async function updateUserExtraRoles(userId: string, roles: string[]) {
     }
     const membership = await prisma.userTenant.findUnique({
       where: { userId_tenantId: { userId, tenantId } },
-      select: { role: true, extraRoles: true },
+      select: { role: true, extraRoles: true, isExternalConsultant: true },
     });
     if (!membership) return { success: false, error: "Brukeren finnes ikke i bedriften" };
+    if (membership.isExternalConsultant) {
+      return {
+        success: false,
+        error: "Ekstern HMS-konsulent kan ikke få tilleggsroller.",
+      };
+    }
 
     const isSelf = userId === user.id;
     if (isSelf && actor.role !== "ADMIN") {
@@ -611,6 +624,11 @@ export async function removeUserFromTenant(userId: string) {
       return { success: false, error: "Du kan ikke fjerne deg selv" };
     }
 
+    const membership = await prisma.userTenant.findUnique({
+      where: { userId_tenantId: { userId, tenantId } },
+      select: { isExternalConsultant: true },
+    });
+
     await prisma.userTenant.delete({
       where: {
         userId_tenantId: {
@@ -620,7 +638,19 @@ export async function removeUserFromTenant(userId: string) {
       },
     });
 
-    await AuditLog.log(tenantId, user.id, "USER_REMOVED", "User", userId, {});
+    await prisma.user.updateMany({
+      where: { id: userId, lastTenantId: tenantId },
+      data: { lastTenantId: null, consultantTenantSelectedAt: null },
+    });
+
+    await AuditLog.log(
+      tenantId,
+      user.id,
+      membership?.isExternalConsultant ? "CONSULTANT_ACCESS_REVOKED" : "USER_REMOVED",
+      "User",
+      userId,
+      {},
+    );
 
     revalidatePath("/dashboard/settings");
     revalidatePath("/dashboard/brukere");

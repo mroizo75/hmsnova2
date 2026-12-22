@@ -72,6 +72,8 @@ export default function LoginPage() {
         const session = await response.json();
         if (session?.user?.isSuperAdmin || session?.user?.isSupport) {
           router.push("/admin");
+        } else if (session?.user?.hasExternalConsultantAccess) {
+          router.push("/select-tenant");
         } else if (
           session?.user?.role === "ANSATT" &&
           !session.user.extraRoles?.includes("LEDER")
@@ -144,7 +146,7 @@ export default function LoginPage() {
               className="inline-flex h-12 w-full items-center gap-2 rounded-full border border-[#D5D4CC] bg-transparent font-semibold text-[#0F1C17] disabled:opacity-60"
               style={{ justifyContent: "center" }}
               disabled={loading}
-              onClick={() => signIn("azure-ad", { callbackUrl: "/dashboard" })}
+              onClick={() => signIn("azure-ad", { callbackUrl: "/select-tenant" })}
             >
               <svg className="h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 23 23" aria-hidden="true">
                 <path fill="#f35325" d="M1 1h10v10H1z" />

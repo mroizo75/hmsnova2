@@ -27,6 +27,7 @@ import { GdprExportButton } from "@/features/admin/components/gdpr-export-button
 import { BreakGlassRequestCard } from "@/features/whistleblowing/components/break-glass-request-card";
 import { HandbookServiceFillForm } from "@/features/admin/components/handbook-service-fill-form";
 import { AdminTenantUsersCard } from "@/features/admin/components/admin-tenant-users-card";
+import { AdminConsultantAccessCard } from "@/features/admin/components/admin-consultant-access-card";
 import { 
   ArrowLeft,
   Building2, 
@@ -382,6 +383,7 @@ async function TenantDetails({
           )}
 
           <AdminTenantUsersCard tenantId={tenant.id} users={tenant.users} />
+          {isSuperAdmin ? <AdminConsultantAccessCard tenantId={tenant.id} /> : null}
         </div>
 
         {/* Right column - Actions */}

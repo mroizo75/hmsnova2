@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { RegisterDialog } from "@/components/register-dialog";
 import { RingMegDialog } from "@/components/ring-meg-dialog";
+import { HomeLogoBar } from "@/components/home/home-logo-bar";
 import { HomeWizard } from "@/components/home/home-wizard";
 import { MultipleStructuredData } from "@/components/seo/structured-data";
 import { HomeFaq } from "@/components/home/home-faq";
@@ -55,6 +56,7 @@ const faqSchema = {
 const TRUST = [
   "ISO 9001",
   "ISO 45001",
+  "ISO 14001",
   "Internkontrollforskriften",
   "Arbeidsmiljøloven",
   "GDPR",
@@ -92,6 +94,30 @@ const ORG_UNITS = [
   { title: "Administrasjon", leader: "Lise M.", people: ["Tor R."] },
 ];
 
+const SCOPE = [
+  {
+    mark: "IK",
+    stamp: "Internkontrollforskriften § 5",
+    title: "Internkontroll",
+    body: "Lover, mål, ansvar, risiko, avvik og gjennomgang. Det tilsynet spør etter, samlet og dokumentert.",
+    chips: ["Lovregister", "Risiko", "Avvik", "Vernerunde"],
+  },
+  {
+    mark: "KS",
+    stamp: "ISO 9001",
+    title: "Kvalitet",
+    body: "Prosesser, dokumentstyring, kundeklager, leverandører og ledelsens gjennomgang – i samme system som HMS.",
+    chips: ["KS-håndbok", "Klager", "Revisjon", "Leverandører"],
+  },
+  {
+    mark: "V",
+    stamp: "Når bedriften vokser",
+    title: "Folk og drift",
+    body: "Personal, timer, prosjekter og fakturagrunnlag. Dere bytter ikke system når dere blir flere.",
+    chips: ["Timeføring", "Prosjekter", "Tripletex", "Konsern"],
+  },
+];
+
 function featureCount(id: string) {
   return PUBLIC_FEATURE_GROUPS.find((group) => group.id === id)?.features.length ?? 0;
 }
@@ -110,21 +136,21 @@ export default function HomePage() {
         <section className="container mx-auto grid items-center gap-12 px-4 py-16 lg:grid-cols-[1.05fr_0.95fr] lg:py-24">
           <div>
             <p className="inline-flex items-center gap-2 rounded-full border border-[#E2E1DA] bg-white py-1.5 pl-2 pr-3.5 text-sm font-medium">
-              <span className="rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-bold text-[#0B6E4F]">500+</span>
-              norske bedrifter bruker HMS Nova
+              <span className="rounded-full bg-[#E3F1EA] px-2.5 py-0.5 text-[13px] font-bold text-[#0B6E4F]">Nova</span>
+              internkontroll, kvalitet og personal
             </p>
             <h1 className="my-[18px] max-w-[560px] font-[family-name:var(--font-display)] text-[40px] font-extrabold leading-[1.02] tracking-[-0.035em] lg:my-[22px] lg:text-[clamp(44px,6vw,72px)] lg:leading-none">
-              Hele HMS-systemet er allerede skrevet.{" "}
+              Hele internkontrollen er allerede skrevet.{" "}
               <br className="hidden lg:block" />
               <span className="text-[#0B6E4F]">Følg veiviseren, så er du klar.</span>
             </h1>
             <p className="mt-4 max-w-xl text-[17px] leading-relaxed text-[#46534D] lg:hidden">
-              Bedriften settes inn i teksten. Følg veiviseren, så er HMS-verktøyet klart. Egen tekst kan du skrive inn etterpå.
+              HMS, kvalitet og personal i samme system. Følg veiviseren, så er bedriften klar. Egen tekst kan du skrive inn etterpå.
             </p>
             <p className="mt-6 hidden max-w-xl text-[19px] leading-relaxed text-[#46534D] lg:block">
               KS-, HMS- og Personalhåndboka kommer med standardtekst etter ISO 9001, ISO 45001 og
-              internkontrollforskriften. Bedriften settes inn i teksten. Følg veiviseren, så er HMS-verktøyet klart.
-              Egen tekst kan du skrive inn etterpå.
+              internkontrollforskriften. Kvalitet, ansatte, timer og prosjekter ligger i samme system.
+              Følg veiviseren, så er bedriften klar. Egen tekst kan du skrive inn etterpå.
             </p>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row">
               <RegisterDialog>
@@ -154,6 +180,8 @@ export default function HomePage() {
 
           <HomeWizard />
         </section>
+
+        <HomeLogoBar />
 
         <section className="border-y border-[#E2E1DA] bg-white" aria-label="Standarder systemet er bygget på">
           <div className="container mx-auto hidden flex-wrap items-center justify-between gap-x-7 gap-y-3 px-6 py-[22px] text-sm font-semibold text-[#34403A] lg:flex">
@@ -225,12 +253,61 @@ export default function HomePage() {
         </section>
 
         <section className="container mx-auto px-4 pb-20">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">Hele plattformen</p>
+          <div className="mt-4 grid gap-8 lg:grid-cols-[1.1fr_0.9fr] lg:items-end">
+            <h2 className={`max-w-[640px] ${h2}`}>Internkontroll, kvalitet og drift. Ett system.</h2>
+            <p className="max-w-[420px] text-[17px] text-[#46534D] lg:hidden">
+              Dekk internkontrollforskriften, og ha plass til å vokse uten å bytte verktøy.
+            </p>
+            <p className="hidden max-w-[420px] text-[17px] text-[#46534D] lg:block">
+              Når dere skal dekke internkontrollforskriften og vokse som selskap, trenger dere ett moderne system som er enkelt å bruke.
+            </p>
+          </div>
+          <div className="mt-6 flex flex-col gap-3 lg:hidden">
+            {SCOPE.map((item) => (
+              <article key={item.title} className="flex items-start gap-3.5 rounded-[18px] border border-[#E2E1DA] bg-white p-[18px]">
+                <span className="flex h-[46px] w-[46px] shrink-0 items-center justify-center rounded-xl bg-[#E3F1EA] text-[17px] font-extrabold text-[#0B6E4F]">
+                  {item.mark}
+                </span>
+                <div>
+                  <div className="mb-1 flex flex-wrap items-center gap-2">
+                    <h3 className="text-lg font-bold">{item.title}</h3>
+                    <span className="rounded-full border border-[#D5D4CC] px-2 py-0.5 text-[11px] font-semibold">{item.stamp}</span>
+                  </div>
+                  <p className="text-sm text-[#46534D]">{item.body}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+          <div className="mt-10 hidden gap-5 lg:grid lg:grid-cols-3">
+            {SCOPE.map((item) => (
+              <article key={item.title} className="flex flex-col gap-4 rounded-[22px] border border-[#E2E1DA] bg-white p-[30px]">
+                <div className="flex items-center justify-between">
+                  <span className="flex h-[52px] w-[52px] items-center justify-center rounded-[14px] bg-[#E3F1EA] text-xl font-extrabold text-[#0B6E4F]">
+                    {item.mark}
+                  </span>
+                  <span className="rounded-full border border-[#D5D4CC] px-2.5 py-1 text-xs font-semibold text-[#34403A]">{item.stamp}</span>
+                </div>
+                <h3 className="font-[family-name:var(--font-display)] text-[26px] font-bold tracking-[-0.02em]">{item.title}</h3>
+                <p className="text-[#46534D]">{item.body}</p>
+                <div className="mt-auto flex flex-wrap gap-1.5 pt-2">
+                  {item.chips.map((chip) => (
+                    <span key={chip} className="rounded-lg bg-[#F6F5F1] px-2.5 py-1 text-[13px]">
+                      {chip}
+                    </span>
+                  ))}
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        <section className="container mx-auto px-4 pb-20">
           <div className="rounded-[32px] bg-[#101C18] p-6 text-white sm:p-10">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#8FE0BF]">Slik kommer du i gang</p>
             <div className="mt-4 grid gap-6 lg:grid-cols-[1fr_1fr] lg:items-end">
               <h2 className={`max-w-[640px] ${h2}`}>
-                <span className="lg:hidden">Fire steg. Så er systemet i bruk.</span>
-                <span className="hidden lg:inline">Fire steg. Så er HMS-systemet i bruk.</span>
+                Fire steg. Så er systemet i bruk.
               </h2>
               <p className="max-w-md text-white">
                 De fleste er ferdige på 1–2 timer. Veiviseren tar deg gjennom alt – du trenger ingen HMS-rådgiver.
@@ -420,7 +497,7 @@ export default function HomePage() {
           <div className="mt-3 grid gap-4 lg:grid-cols-[1fr_1fr] lg:items-end">
             <h2 className={h2}>{PUBLIC_FEATURE_COUNT} funksjoner. Én pris.</h2>
             <p className="max-w-md text-[#101C18]/70">
-              Ingen moduler å kjøpe til, ingen pris per bruker. Du får hele plattformen fra første dag.
+              HMS, kvalitet, personal, timer og prosjekter. Ingen moduler å kjøpe til, ingen pris per bruker.
             </p>
           </div>
           <div className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
@@ -484,10 +561,10 @@ export default function HomePage() {
           <article className="rounded-3xl bg-white p-7">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-[#0B6E4F]">Mobilapp for alle ansatte</p>
             <h2 className="mt-3 font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-[1.15] tracking-[-0.02em] lg:text-[30px]">
-              Meld avvik rett fra mobilen – også uten dekning.
+              Avvik, timer og sjekklister fra mobilen – også uten dekning.
             </h2>
             <p className="mt-4 leading-relaxed text-[#101C18]/70">
-              iOS og Android, og fungerer offline. Tale-til-tekst følger AI-tillegget. Når de ansatte faktisk bruker systemet, blir avvikene meldt.
+              iOS og Android, og fungerer offline. Tale-til-tekst følger AI-tillegget. Når de ansatte faktisk bruker systemet, blir arbeidet gjort.
             </p>
           </article>
         </section>
@@ -515,9 +592,9 @@ export default function HomePage() {
         <section className="container mx-auto px-4 pb-20">
           <div className="flex flex-col items-start justify-between gap-6 rounded-[28px] bg-[#0B6E4F] px-6 py-10 text-white sm:px-10 lg:flex-row lg:items-center">
             <h2 className="max-w-[700px] font-[family-name:var(--font-display)] text-[32px] font-extrabold leading-[1.05] tracking-[-0.03em] lg:text-[clamp(34px,4.6vw,58px)] lg:leading-[1.02]">
-              Hvis Arbeidstilsynet kommer i morgen – er du klar?
+              Internkontrollen skal tåle tilsyn. Bedriften skal kunne vokse.
             </h2>
-            <div className="shrink-0">
+            <div className="flex shrink-0 flex-col items-start gap-4 lg:items-end">
               <RegisterDialog>
                 <button
                   type="button"
@@ -526,7 +603,14 @@ export default function HomePage() {
                   Registrer bedrift
                 </button>
               </RegisterDialog>
-              <p className="mt-2 text-center text-sm text-white">Klar til bruk på 1–2 timer</p>
+              <p className="lg:text-right">
+                <span className="block text-[13px] font-semibold uppercase tracking-[0.16em] text-white/80">
+                  Klar til bruk
+                </span>
+                <span className="mt-1 block font-[family-name:var(--font-display)] text-[32px] font-extrabold leading-none tracking-[-0.03em] lg:text-[40px]">
+                  1–2 timer
+                </span>
+              </p>
             </div>
           </div>
         </section>

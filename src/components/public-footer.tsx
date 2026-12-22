@@ -36,7 +36,7 @@ export function PublicFooter() {
               <Image src="/logo-nova.png" alt="HMS Nova" width={140} height={70} className="h-10 w-auto" style={{ width: "auto", height: "2.5rem" }} />
             </Link>
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-white/70">
-              HMS-systemet er allerede skrevet. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere.
+              Internkontroll, kvalitet og personal i samme system. 300 kr/mnd eks. mva per bedrift, ubegrenset antall brukere.
             </p>
             <div className="mt-4 flex gap-3">
               <a

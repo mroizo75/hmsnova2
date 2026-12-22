@@ -501,6 +501,9 @@ export function TavleRegistreringClient({ initialPlan }: { initialPlan?: HmsTavl
                     Jeg godtar abonnementsavtalen med{" "}
                     <strong>12 måneders binding</strong> og{" "}
                     <strong>3 måneders oppsigelse</strong> etter bindingsperioden.
+                    Avtalen gir også en begrenset rett til å vise bedriftens navn og
+                    logo som kunde som bruker Nova. Retten kan trekkes tilbake uten
+                    at avtalen påvirkes.
                   </Label>
                 </div>
               </div>

@@ -21,9 +21,9 @@ import {
 } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Om HMS Nova - Vi gjør HMS-arbeid enkelt | Etablert oktober 2024",
-  description: "HMS Nova ble startet i oktober 2024 av erfarne HMS-rådgivere. Vi kombinerer lovpålagte krav med moderne teknologi for å gjøre HMS-arbeid enkelt og effektivt for norske bedrifter.",
-  keywords: "om HMS Nova, HMS Norge, HMS system etablert 2024, HMS rådgivere, digital HMS, brukervennlig HMS",
+  title: "Om HMS Nova - Internkontroll, kvalitet og personal | Etablert oktober 2024",
+  description: "HMS Nova ble startet i oktober 2024. Vi samler internkontroll, kvalitet og personal i ett moderne system som er enkelt å bruke for norske bedrifter.",
+  keywords: "om HMS Nova, internkontroll, HMS Norge, kvalitetssystem, HMS rådgivere, digital HMS, brukervennlig HMS",
 };
 
 export default function HvaErHMSNovaPage() {
@@ -36,11 +36,11 @@ export default function HvaErHMSNovaPage() {
             Etablert oktober 2024
           </Badge>
           <h1 className="text-4xl md:text-5xl font-bold mb-6">
-            Vi gjør HMS-arbeid enkelt og effektivt for norske bedrifter
+            Internkontroll, kvalitet og personal. Enkelt for norske bedrifter.
           </h1>
           <p className="text-xl text-muted-foreground mb-8">
             HMS Nova ble startet av erfarne HMS-rådgivere og teknologer som var <strong>frustrert</strong> over 
-            komplekse og tungvinte HMS-systemer. Vi bygger løsningen vi selv ønsket vi hadde.
+            komplekse og tungvinte systemer. Vi bygger løsningen vi selv ønsket vi hadde: ett sted for internkontrollforskriften, og plass til å vokse.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Link href="/registrer-bedrift">
@@ -163,8 +163,8 @@ export default function HvaErHMSNovaPage() {
               <CardContent>
                 <p className="text-muted-foreground">
                   Vi bestemte oss for å skape en plattform som kombinerer <strong>lovpålagte krav med 
-                  moderne teknologi og brukervennlighet</strong>, slik at alle virksomheter kan jobbe 
-                  effektivt med HMS uavhengig av størrelse og ressurser.
+                  moderne teknologi og brukervennlighet</strong>, slik at alle virksomheter kan dekke 
+                  internkontrollen og drive kvalitet og personal uavhengig av størrelse og ressurser.
                 </p>
               </CardContent>
             </Card>
@@ -180,7 +180,7 @@ export default function HvaErHMSNovaPage() {
               </CardHeader>
               <CardContent>
                 <p className="text-muted-foreground">
-                  Siden oppstarten har vi utviklet et solid HMS-system basert på vår erfaring og kunnskap. 
+                  Siden oppstarten har vi utviklet et system for internkontroll, kvalitet og personal, basert på vår erfaring og kunnskap. 
                   Men vi vet at det er <strong>våre kunder som bruker systemet daglig</strong> og har de beste 
                   innsiktene for hvordan det kan forbedres. Derfor inviterer vi alle våre kunder til å være 
                   med på å påvirke utviklingen av HMS Nova.

@@ -276,6 +276,18 @@ body {
   justify-content: flex-start;
 }
 
+.home-logo-bar-caption {
+  text-align: center;
+}
+
+.home-logo-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 1.5rem 2.75rem;
+}
+
 @media (pointer: coarse) {
   input,
   select,

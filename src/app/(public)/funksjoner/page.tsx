@@ -14,14 +14,14 @@ import {
   SITE_CONFIG,
 } from "@/lib/seo-config";
 
-const title = "Alle funksjoner i HMS-systemet";
-const description = `Hele funksjonslisten i HMS Nova: ${PUBLIC_FEATURE_COUNT} funksjoner for avvik, risiko, håndbøker, personal og konsern. 300 kr/mnd eks. mva. AI ${AI_ADDON_NET_MONTHLY_NOK} kr/mnd.`;
+const title = "Alle funksjoner for internkontroll, kvalitet og personal";
+const description = `Hele funksjonslisten i HMS Nova: ${PUBLIC_FEATURE_COUNT} funksjoner for internkontroll, kvalitet, avvik, risiko, håndbøker, personal, timer og konsern. 300 kr/mnd eks. mva. AI ${AI_ADDON_NET_MONTHLY_NOK} kr/mnd.`;
 
 export const metadata: Metadata = {
   title,
   description,
   keywords:
-    "hms system funksjoner, hms programvare, avvikssystem, risikovurdering, hms håndbok, stoffkartotek, konsern hms",
+    "hms system funksjoner, internkontroll system, kvalitetssystem, hms programvare, avvikssystem, risikovurdering, hms håndbok, stoffkartotek, konsern hms",
   alternates: { canonical: getCanonicalUrl("/funksjoner") },
   robots: ROBOTS_CONFIG,
   openGraph: getOpenGraphDefaults(title, description, "/funksjoner"),
@@ -64,7 +64,7 @@ export default function FunksjonerPage() {
             {PUBLIC_FEATURE_COUNT} funksjoner. Én pris.
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-[#101C18]/75">
-            HMS Nova er et HMS-system for norske bedrifter. Alt under er med i 300 kr/mnd eks. mva,
+            HMS Nova samler internkontroll, kvalitet og personal for norske bedrifter. Alt under er med i 300 kr/mnd eks. mva,
             med ubegrenset antall brukere. AI-assistent og tale-til-tekst koster {AI_ADDON_NET_MONTHLY_NOK} kr/mnd
             ekstra og er av til en administrator slår dem på.
           </p>

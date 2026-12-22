@@ -637,22 +637,29 @@ async function renderWithBaseTemplate(config: PdfReportConfig): Promise<Buffer> 
   return renderHtmlToPdf(html, buildFooterTemplate(footerInput(config)));
 }
 
+function logPdfFallback(step: string, error: unknown): void {
+  const message = error instanceof Error ? error.message : "ukjent feil";
+  console.error(`PDF-reserve (${step}): ${message}`);
+}
+
 export async function generateBrandedPdf(config: PdfReportConfig): Promise<Buffer> {
   try {
     return await renderWithBaseTemplate(config);
-  } catch {
+  } catch (error) {
+    logPdfFallback("Chromium", error);
     if (!reportNeedsEmbeddedImages(config.sections)) {
       try {
         const mergeData = await toReportMergeData(config);
         return await generatePdfFromTemplate(HMS_NOVA_REPORT_TEMPLATE, mergeData);
-      } catch {
-        // Word-malen er neste når Chromium ikke kjører.
+      } catch (templateError) {
+        logPdfFallback("Adobe Word-mal", templateError);
       }
     }
     try {
       const html = await buildReportHtml(config, { footer: "inline" });
       return await htmlToPdf(html);
-    } catch {
+    } catch (htmlError) {
+      logPdfFallback("Adobe HTML", htmlError);
       return generateFallbackPdf(config);
     }
   }
@@ -662,11 +669,13 @@ export async function generateBrandedPdf(config: PdfReportConfig): Promise<Buffe
 export async function generateDocumentPdf(config: PdfReportConfig): Promise<Buffer> {
   try {
     return await renderWithBaseTemplate(config);
-  } catch {
+  } catch (error) {
+    logPdfFallback("Chromium", error);
     try {
       const html = await buildReportHtml(config, { footer: "inline" });
       return await htmlToPdf(html);
-    } catch {
+    } catch (htmlError) {
+      logPdfFallback("Adobe HTML", htmlError);
       return generateFallbackPdf(config);
     }
   }

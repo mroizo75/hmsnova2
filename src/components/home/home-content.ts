@@ -1,5 +1,10 @@
 export const HOME_FAQS = [
   {
+    question: "Er HMS Nova bare et HMS-system?",
+    answer:
+      "Nei. Internkontrollforskriften § 5 krever lover, kompetanse, medvirkning, mål, organisering, risiko, rutiner og gjennomgang. HMS Nova dekker det, og tar med kvalitet etter ISO 9001, personal, timer, prosjekter og det bedriften trenger når den vokser. Alt ligger i samme system.",
+  },
+  {
     question: "Hvor lang tid tar det å komme i gang?",
     answer:
       "De fleste er ferdige på 1–2 timer. Håndbøkene er allerede skrevet, så du følger veiviseren, gjør risikovurderingen og inviterer de ansatte.",
@@ -73,7 +78,7 @@ export const HOME_STEPS = [
     title: "Inviter ansatte",
     hint: "Systemet er klart til bruk",
     heading: "Inviter ansatte",
-    body: "Legg inn avdelinger, ledere og ansatte – organisasjonskartet bygger seg selv. Inviter alle, så kan de melde avvik og signere rutiner fra mobilappen.",
+    body: "Legg inn avdelinger, ledere og ansatte – organisasjonskartet bygger seg selv. Inviter alle, så kan de melde avvik, føre timer og signere rutiner fra mobilappen.",
     points: [
       "Organisasjonskart bygges automatisk",
       "Kan overstyres manuelt",
@@ -149,7 +154,9 @@ export const FEATURE_CARDS = [
 
 export const PRICE_POINTS = [
   "Alle funksjonene",
+  "Internkontroll etter internkontrollforskriften § 5",
   "KS-, HMS- og Personalhåndbok ferdig utfylt",
+  "Kvalitet, personal, timer og prosjekter i samme system",
   "Veiviser med lover og forskrifter for din bransje",
   "Standard rutiner og sjekklister",
   "Automatisk organisasjonskart",

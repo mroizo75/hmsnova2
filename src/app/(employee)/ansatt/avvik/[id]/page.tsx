@@ -90,7 +90,7 @@ export default async function AnsattAvvikDetalj({
           {inspectionSourcesFromFindings(incident.inspectionFindings).map((inspection) => (
             <Link
               key={inspection.id}
-              href={`/ansatt/vernerunder/${inspection.id}/fill`}
+              href={`/ansatt/vernerunder/${inspection.id}`}
               className="block text-sm underline"
             >
               {inspection.type === "VERNERUNDE" ? "Fra vernerunde" : "Fra inspeksjon"} {inspection.title}

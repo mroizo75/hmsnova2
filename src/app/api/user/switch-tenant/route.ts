@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
+import { AuditLog } from "@/lib/audit-log";
+import { consultantRequiresTotp } from "@/lib/consultant-access-policy";
+import { countExternalConsultantTenants } from "@/lib/consultant-tenant-access";
 import { prisma } from "@/lib/db";
 import { z } from "zod";
 
@@ -33,6 +36,11 @@ export async function POST(request: NextRequest) {
             status: true,
           },
         },
+        user: {
+          select: {
+            totpEnabledAt: true,
+          },
+        },
       },
     });
 
@@ -51,13 +59,28 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Oppdater brukerens siste valgte tenant
+    if (userTenant.isExternalConsultant) {
+      const externalCount = await countExternalConsultantTenants(session.user.id);
+      if (consultantRequiresTotp(externalCount) && !userTenant.user.totpEnabledAt) {
+        return NextResponse.json(
+          { error: "Aktiver totrinnsbekreftelse før du åpner kundens bedrift." },
+          { status: 403 },
+        );
+      }
+    }
+
     await prisma.user.update({
       where: { id: session.user.id },
-      data: { lastTenantId: tenantId },
+      data: {
+        lastTenantId: tenantId,
+        consultantTenantSelectedAt: new Date(),
+      },
     });
 
-    // Session vil bli oppdatert ved neste request via proxy (tidligere middleware)
+    await AuditLog.log(tenantId, session.user.id, "TENANT_SWITCH", "Tenant", tenantId, {
+      isExternalConsultant: userTenant.isExternalConsultant,
+    });
+
     return NextResponse.json({ success: true, tenantId });
   } catch (error) {
     console.error("Switch tenant error:", error);

@@ -87,9 +87,9 @@ export const BlogNewsletterEmail = ({
 
             {/* CTA Section */}
             <Section style={ctaSection}>
-              <Heading style={h2}>HMS-systemet er allerede skrevet</Heading>
+              <Heading style={h2}>Internkontrollen er allerede skrevet</Heading>
               <Text style={text}>
-                KS-, HMS- og personalhåndbok ligger inne med standardtekst.
+                HMS, kvalitet og personal ligger i samme system, med standardtekst i håndbøkene.
                 300 kr/mnd eks. mva, ubegrenset antall brukere.
               </Text>
               <Button

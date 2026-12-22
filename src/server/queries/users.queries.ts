@@ -69,6 +69,9 @@ export async function fetchUsers() {
     extraRoles: ut.extraRoles ?? null,
     isChiefSafetyRep: ut.isChiefSafetyRep,
     notificationsMuted: ut.notificationsMuted,
+    isExternalConsultant: ut.isExternalConsultant,
+    consultantAccessGrantedAt: ut.consultantAccessGrantedAt,
+    consultantAccessSource: ut.consultantAccessSource,
   }));
 
   const { getSubscriptionLimits } = await import("@/lib/subscription");

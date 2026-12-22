@@ -56,6 +56,11 @@ export function ContractAcceptanceFields({
             Det er ikke en mangel at noe ligger et annet sted enn ved registrering, så lenge
             tilsvarende HMS-verktøy fortsatt finnes i tjenesten.
           </li>
+          <li>
+            Bedriftens navn og logo kan vises som kunde som bruker Nova. Dette er ikke
+            et samarbeid eller en godkjenning. Retten kan trekkes tilbake skriftlig til{" "}
+            <strong>post@hmsnova.no</strong> uten at avtalen påvirkes.
+          </li>
         </ul>
       </div>
 

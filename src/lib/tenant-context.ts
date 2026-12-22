@@ -35,11 +35,22 @@ export const getTenantContextSafe = async (): Promise<TenantContext | null> => {
     select: {
       userId: true,
       tenantId: true,
+      isExternalConsultant: true,
+      user: { select: { totpEnabledAt: true } },
     },
   });
 
   if (!membership) {
     return null;
+  }
+
+  if (membership.isExternalConsultant) {
+    const externalCount = await prisma.userTenant.count({
+      where: { userId: sessionUserId, isExternalConsultant: true },
+    });
+    if (externalCount > 1 && !membership.user.totpEnabledAt) {
+      return null;
+    }
   }
 
   return {

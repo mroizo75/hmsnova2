@@ -54,6 +54,8 @@ model User {
   isSuperAdmin  Boolean   @default(false)
   isSupport     Boolean   @default(false) // Support rolle: kan kun administrere tenants
   lastTenantId  String? // Siste valgte tenant for brukere med flere tenants
+  /// Når konsulenten sist valgte tenant i denne innloggingen. Nullstilles ved ny innlogging.
+  consultantTenantSelectedAt DateTime?
 
   // Kontaktinformasjon
   phone      String? // Telefonnummer
@@ -172,6 +174,8 @@ model User {
   corporateGroupMemberships       CorporateGroupUser[]
   corporateGroupMessagesAuthored  CorporateGroupMessage[]        @relation("CorporateGroupMessageAuthor")
   corporateGroupMessageReceipts   CorporateGroupMessageReceipt[] @relation("CorporateGroupMessageReceipts")
+  consultantAccessGrants          UserTenant[]                   @relation("ConsultantAccessGrantedBy")
+  consultantAccessDecisions       ConsultantAccessRequest[]      @relation("ConsultantAccessDecidedBy")
   routineVersions                 RoutineVersion[]
   requirementOverridesVerified    TenantRequirementOverride[]    @relation("RequirementOverrideVerifier")
   absences                        Absence[]                      @relation("UserAbsences")
@@ -339,6 +343,7 @@ model Tenant {
   orgChartManual        Boolean @default(false)
 
   users                              UserTenant[]
+  consultantAccessRequests           ConsultantAccessRequest[]
   departments                        Department[]
   activities                         TenantActivity[]
   documents                          Document[]
@@ -1049,12 +1054,19 @@ model UserTenant {
   // Import: null = ikke sendt invitasjon (vis «Aktiver»); satt = invitasjon sendt
   invitationSentAt DateTime?
 
+  /// Ekstern HMS-konsulent. Telles ikke som ansatt. Tilgang gis per tenant, jf. GDPR art. 5 og 32.
+  isExternalConsultant Boolean @default(false)
+  consultantAccessGrantedAt DateTime?
+  consultantAccessGrantedByUserId String?
+  consultantAccessSource ConsultantAccessSource?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
   user          User                @relation(fields: [userId], references: [id], onDelete: Cascade)
   tenant        Tenant              @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   manager       User?               @relation("UserTenantManager", fields: [managerId], references: [id], onDelete: SetNull)
+  consultantAccessGrantedBy User?   @relation("ConsultantAccessGrantedBy", fields: [consultantAccessGrantedByUserId], references: [id], onDelete: SetNull)
   orgDepartment Department?         @relation(fields: [departmentId], references: [id], onDelete: SetNull)
   hrProfile     EmployeeHrProfile?
   nextOfKin     EmployeeNextOfKin[]
@@ -1064,6 +1076,40 @@ model UserTenant {
   @@index([tenantId])
   @@index([managerId])
   @@index([departmentId])
+  @@index([consultantAccessGrantedByUserId])
+  @@index([isExternalConsultant])
+}
+
+enum ConsultantAccessSource {
+  CUSTOMER_ADMIN
+  SUPERADMIN
+  CUSTOMER_REGISTRATION
+}
+
+enum ConsultantAccessRequestStatus {
+  PENDING
+  APPROVED
+  REJECTED
+}
+
+/// Kunden må bekrefte HMS-tilgang etter registrering via konsulentlenke. GDPR art. 28 og 32.
+model ConsultantAccessRequest {
+  id              String                         @id @default(cuid())
+  tenantId        String
+  groupId         String
+  status          ConsultantAccessRequestStatus  @default(PENDING)
+  decidedAt       DateTime?
+  decidedByUserId String?
+  createdAt       DateTime                       @default(now())
+  updatedAt       DateTime                       @updatedAt
+
+  tenant    Tenant         @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  group     CorporateGroup @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  decidedBy User?          @relation("ConsultantAccessDecidedBy", fields: [decidedByUserId], references: [id], onDelete: SetNull)
+
+  @@unique([tenantId, groupId])
+  @@index([tenantId, status])
+  @@index([groupId])
 }
 
 enum Role {
@@ -7771,6 +7817,7 @@ model CorporateGroup {
   distributions CorporateGroupDistribution[]
   auditLogs     CorporateGroupAuditLog[]
   messages      CorporateGroupMessage[]
+  consultantAccessRequests ConsultantAccessRequest[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

@@ -15,12 +15,14 @@ interface Tenant {
   role: string;
   employeeCount: number | null;
   industry: string | null;
+  isExternalConsultant?: boolean;
 }
 
 interface TenantSelectorProps {
   userId: string;
   tenants: Tenant[];
   lastTenantId: string | null;
+  requireTotp?: boolean;
 }
 
 function getRoleLabel(role: string): string {
@@ -57,7 +59,7 @@ function getStatusLabel(status: string): string {
   return labels[status] || status;
 }
 
-export function TenantSelector({ userId, tenants, lastTenantId }: TenantSelectorProps) {
+export function TenantSelector({ tenants, lastTenantId, requireTotp = false }: TenantSelectorProps) {
   const { toast } = useToast();
   const [loading, setLoading] = useState(false);
   const [selectedTenantId, setSelectedTenantId] = useState<string | null>(null);
@@ -78,6 +80,7 @@ export function TenantSelector({ userId, tenants, lastTenantId }: TenantSelector
         throw new Error(data.error || "Kunne ikke bytte bedrift");
       }
 
+      await fetch("/api/auth/session");
       window.location.href = "/dashboard";
     } catch (error) {
       toast({
@@ -104,7 +107,12 @@ export function TenantSelector({ userId, tenants, lastTenantId }: TenantSelector
             <button
               key={tenant.id}
               onClick={() => handleSelectTenant(tenant.id)}
-              disabled={loading || tenant.status === "CANCELLED" || tenant.status === "SUSPENDED"}
+              disabled={
+                loading ||
+                requireTotp ||
+                tenant.status === "CANCELLED" ||
+                tenant.status === "SUSPENDED"
+              }
               className={`w-full text-left border rounded-lg p-4 transition-all ${
                 loading && selectedTenantId === tenant.id
                   ? "border-blue-500 bg-blue-50"
@@ -131,6 +139,11 @@ export function TenantSelector({ userId, tenants, lastTenantId }: TenantSelector
                       <Badge variant="secondary" className="text-xs">
                         {getRoleLabel(tenant.role)}
                       </Badge>
+                      {tenants.some((row) => row.isExternalConsultant) ? (
+                        <Badge variant="outline" className="text-xs">
+                          {tenant.isExternalConsultant ? "Kundebedrift" : "Egen bedrift"}
+                        </Badge>
+                      ) : null}
                       <Badge className={`text-xs ${getStatusColor(tenant.status)}`}>
                         {getStatusLabel(tenant.status)}
                       </Badge>

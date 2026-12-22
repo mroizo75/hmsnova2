@@ -1386,6 +1386,24 @@
       "continueDraft": "Fortsett kladd",
       "viewReport": "Se rapport"
     },
+    "report": {
+      "back": "Tilbake til vernerunder",
+      "downloadPdf": "Last ned PDF",
+      "unanswered": "Ikke besvart",
+      "comment": "Merknad",
+      "images": "Bilder fra vernerunden",
+      "findings": "Funn",
+      "noFindings": "Ingen funn registrert",
+      "location": "Sted",
+      "participants": "Deltakere",
+      "date": "Dato",
+      "notCompleted": "Rapporten blir tilgjengelig når vernerunden er sendt inn.",
+      "openFinding": "Åpne avvik",
+      "findingOpen": "Åpen",
+      "findingInProgress": "Pågår",
+      "findingResolved": "Løst",
+      "findingClosed": "Lukket"
+    },
     "info": {
       "title": "📋 Vernerunde (AML § 6-2):",
       "description": "Regelmessige vernerunder er påkrevd for å kartlegge arbeidsmiljøet. Du vises her fordi du er ansvarlig for eller deltaker i disse rundene."

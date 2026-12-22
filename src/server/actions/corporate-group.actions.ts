@@ -199,6 +199,13 @@ export async function removeTenantFromGroup(tenantId: string) {
     data: { status: "REMOVED" },
   });
 
+  const { revokeConsultantAccessForGroupTenant } = await import("@/lib/consultant-tenant-access");
+  await revokeConsultantAccessForGroupTenant({
+    groupId: context.groupId,
+    tenantId,
+    revokedByUserId: context.userId,
+  });
+
   await logGroupAction(context.groupId, context.userId, "REMOVE_TENANT", "tenant", tenantId);
   revalidatePath("/konsern");
 }

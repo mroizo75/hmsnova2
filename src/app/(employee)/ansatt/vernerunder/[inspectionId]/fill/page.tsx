@@ -38,11 +38,16 @@ export default async function FillInspectionFormPage({ params }: PageProps) {
           },
         },
       },
+      formSubmission: { select: { status: true } },
     },
   });
 
   if (!inspection) {
     notFound();
+  }
+
+  if (inspection.formSubmission && inspection.formSubmission.status !== "DRAFT") {
+    redirect(`/ansatt/vernerunder/${inspection.id}`);
   }
 
   if (!inspection.formTemplate) {

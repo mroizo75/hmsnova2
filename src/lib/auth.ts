@@ -388,6 +388,9 @@ export const authOptions: NextAuthOptions = {
           // Lagre tidspunkt for siste kjente DB-oppdatering av rollen.
           // Brukes til versjonssjekkk – ingen polling nødvendig.
           token.roleUpdatedAt = selectedTenant?.updatedAt?.getTime() ?? null;
+          token.hasExternalConsultantAccess = dbUser.tenants.some(
+            (membership) => membership.isExternalConsultant,
+          );
 
           const groupMembership = await prisma.corporateGroupUser.findFirst({
             where: { userId: dbUser.id },
@@ -408,6 +411,20 @@ export const authOptions: NextAuthOptions = {
             throw new Error("AccessDenied");
           }
 
+          // Konsulent velger tenant etter innlogging. Azure-sjekken over bruker medlemskap først.
+          if (user && token.hasExternalConsultantAccess) {
+            await prisma.user.update({
+              where: { id: dbUser.id },
+              data: { lastTenantId: null, consultantTenantSelectedAt: null },
+            });
+            token.tenantId = null;
+            token.role = undefined;
+            token.extraRoles = [];
+            token.tenantName = null;
+            token.isTavleOnly = false;
+            token.roleUpdatedAt = null;
+          }
+
           if (isAzureAdLogin && account?.access_token && token.tenantId) {
             await syncAzureAdOrgProfile({
               userId: token.id as string,
@@ -421,13 +438,24 @@ export const authOptions: NextAuthOptions = {
       if (token.id) {
         const currentUser = await prisma.user.findUnique({
           where: { id: token.id as string },
-          select: { lastTenantId: true },
+          select: { lastTenantId: true, consultantTenantSelectedAt: true },
         });
 
         const tenantCount = await prisma.userTenant.count({
           where: { userId: token.id as string },
         });
         token.hasMultipleTenants = tenantCount > 1;
+
+        const externalConsultantCount = await prisma.userTenant.count({
+          where: { userId: token.id as string, isExternalConsultant: true },
+        });
+        token.hasExternalConsultantAccess = externalConsultantCount > 0;
+
+        if (token.hasExternalConsultantAccess && !currentUser?.consultantTenantSelectedAt) {
+          token.tenantId = null;
+          token.role = undefined;
+          token.tenantName = null;
+        }
 
         const groupMembership = await prisma.corporateGroupUser.findFirst({
           where: { userId: token.id as string },
@@ -436,8 +464,12 @@ export const authOptions: NextAuthOptions = {
         token.corporateGroupId = groupMembership?.groupId ?? null;
         token.corporateGroupRole = groupMembership?.role ?? null;
 
-        const effectiveTenantId =
-          currentUser?.lastTenantId && currentUser.lastTenantId !== token.tenantId
+        const consultantPickPending =
+          token.hasExternalConsultantAccess === true && !currentUser?.consultantTenantSelectedAt;
+
+        const effectiveTenantId = consultantPickPending
+          ? null
+          : currentUser?.lastTenantId && currentUser.lastTenantId !== token.tenantId
             ? currentUser.lastTenantId
             : (token.tenantId as string | null);
 
@@ -534,6 +566,7 @@ export const authOptions: NextAuthOptions = {
         session.user.extraRoles = (token.extraRoles as Role[] | undefined) ?? [];
         session.user.tenantName = token.tenantName as string | null;
         session.user.hasMultipleTenants = token.hasMultipleTenants as boolean;
+        session.user.hasExternalConsultantAccess = token.hasExternalConsultantAccess as boolean;
         session.user.preferredLocale = (token.preferredLocale as string | undefined) ?? "nb";
         session.user.isTavleOnly = (token.isTavleOnly as boolean | undefined) ?? false;
         session.user.hasConfidentialInbox = (token.hasConfidentialInbox as boolean | undefined) ?? false;

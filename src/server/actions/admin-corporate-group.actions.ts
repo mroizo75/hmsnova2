@@ -11,7 +11,11 @@ import { prisma } from "@/lib/db";
 import { createTenantAdminAndSendEmail } from "@/lib/konsern-tenant-email";
 import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 import { isKonsernCreatedSlug } from "@/lib/orphan-konsern-tenants";
-import { purgeTenants } from "@/lib/purge-tenants";
+import {
+  deleteOrphanUsersInTransaction,
+  deleteTenantsInTransaction,
+  purgeTenants,
+} from "@/lib/purge-tenants";
 import { deleteTenantFiles } from "@/lib/storage";
 import { isMocDefaultIndustry } from "@/lib/moc-industry";
 import { standardSoftwareSubscription } from "@/lib/subscription";
@@ -414,6 +418,22 @@ export async function adminRemoveTenantFromGroup(groupId: string, tenantId: stri
     data: { status: "REMOVED" },
   });
 
+  const session = await getServerSession(authOptions);
+  const actor = session?.user?.email
+    ? await prisma.user.findUnique({
+        where: { email: session.user.email },
+        select: { id: true },
+      })
+    : null;
+  if (actor) {
+    const { revokeConsultantAccessForGroupTenant } = await import("@/lib/consultant-tenant-access");
+    await revokeConsultantAccessForGroupTenant({
+      groupId,
+      tenantId,
+      revokedByUserId: actor.id,
+    });
+  }
+
   revalidatePath("/admin/konsern");
 }
 
@@ -540,23 +560,9 @@ export async function deleteCorporateGroup(groupId: string) {
 
   await prisma.$transaction(
     async (tx) => {
-      for (const tenantId of tenantIds) {
-        await tx.tenant.delete({ where: { id: tenantId } });
-      }
-
+      await deleteTenantsInTransaction(tx, tenantIds);
       await tx.corporateGroup.delete({ where: { id: groupId } });
-
-      if (candidateUserIds.length > 0) {
-        await tx.user.deleteMany({
-          where: {
-            id: { in: candidateUserIds },
-            isSuperAdmin: false,
-            isSupport: false,
-            tenants: { none: {} },
-            corporateGroupMemberships: { none: {} },
-          },
-        });
-      }
+      await deleteOrphanUsersInTransaction(tx, candidateUserIds);
     },
     { maxWait: 15_000, timeout: 180_000 },
   );
