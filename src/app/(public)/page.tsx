@@ -3,7 +3,6 @@ import type { Metadata } from "next";
 import { Bricolage_Grotesque } from "next/font/google";
 import { RegisterDialog } from "@/components/register-dialog";
 import { RingMegDialog } from "@/components/ring-meg-dialog";
-import { HomeLogoBar } from "@/components/home/home-logo-bar";
 import { HomeWizard } from "@/components/home/home-wizard";
 import { MultipleStructuredData } from "@/components/seo/structured-data";
 import { HomeFaq } from "@/components/home/home-faq";
@@ -180,8 +179,6 @@ export default function HomePage() {
 
           <HomeWizard />
         </section>
-
-        <HomeLogoBar />
 
         <section className="border-y border-[#E2E1DA] bg-white" aria-label="Standarder systemet er bygget på">
           <div className="container mx-auto hidden flex-wrap items-center justify-between gap-x-7 gap-y-3 px-6 py-[22px] text-sm font-semibold text-[#34403A] lg:flex">

@@ -106,7 +106,9 @@ export async function grantConsultantTenantAccess(
   });
 
   if (existing && !existing.isExternalConsultant) {
-    return fail("Brukeren er allerede medlem i bedriften med en annen tilknytning.");
+    return fail(
+      "Brukeren er allerede vanlig medlem i bedriften. Superadmin må fjerne den tilknytningen før konsulenttilgang kan gis.",
+    );
   }
 
   const grantedAt = new Date();

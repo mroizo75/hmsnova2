@@ -2,6 +2,17 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import { CheckCircle2, FileSpreadsheet, Upload, UserPlus } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -15,19 +26,22 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
-import { CheckCircle2, FileSpreadsheet, Upload, UserPlus } from "lucide-react";
+import { USER_IMPORT_ROLES } from "@/lib/user-import-rows";
+import { removeUserFromTenantAsStaff } from "@/server/actions/admin-tenant-membership.actions";
 import {
   importUsersForTenantAsStaff,
   inviteUserForTenantAsStaff,
 } from "@/server/actions/admin-user-import.actions";
-import { USER_IMPORT_ROLES } from "@/lib/user-import-rows";
 
 interface AdminTenantUsersCardProps {
   tenantId: string;
+  canRemoveUsers: boolean;
   users: Array<{
     id: string;
     role: string;
+    isExternalConsultant?: boolean;
     user: {
+      id: string;
       name: string | null;
       email: string;
       emailVerified: Date | null;
@@ -36,15 +50,17 @@ interface AdminTenantUsersCardProps {
   }>;
 }
 
-export function AdminTenantUsersCard({ tenantId, users }: AdminTenantUsersCardProps) {
+export function AdminTenantUsersCard({ tenantId, users, canRemoveUsers }: AdminTenantUsersCardProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [importFile, setImportFile] = useState<File | null>(null);
   const [importPending, startImport] = useTransition();
   const [invitePending, startInvite] = useTransition();
+  const [removePending, startRemove] = useTransition();
   const [inviteEmail, setInviteEmail] = useState("");
   const [inviteName, setInviteName] = useState("");
   const [inviteRole, setInviteRole] = useState("ANSATT");
+  const [removeTarget, setRemoveTarget] = useState<{ userId: string; label: string } | null>(null);
 
   const handleImport = () => {
     if (!importFile) {
@@ -119,12 +135,38 @@ export function AdminTenantUsersCard({ tenantId, users }: AdminTenantUsersCardPr
     });
   };
 
+  const handleRemove = () => {
+    if (!removeTarget) return;
+    startRemove(async () => {
+      const result = await removeUserFromTenantAsStaff({
+        tenantId,
+        userId: removeTarget.userId,
+      });
+      if (result.success === false) {
+        toast({
+          variant: "destructive",
+          title: "Kunne ikke fjerne brukeren",
+          description: result.error,
+        });
+        setRemoveTarget(null);
+        return;
+      }
+      toast({
+        title: "Brukeren er fjernet fra bedriften",
+        description: "Kontoen er beholdt. Personen kan registreres som konsulent og få HMS-tilgang.",
+      });
+      setRemoveTarget(null);
+      router.refresh();
+    });
+  };
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Brukere ({users.length})</CardTitle>
         <CardDescription>
           Importer eller inviter brukere på vegne av bedriften. Samme filformat som bedriftene bruker.
+          Superadmin kan fjerne en vanlig medlemstilknytning slik at personen kan settes opp som konsulent.
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
@@ -235,13 +277,55 @@ export function AdminTenantUsersCard({ tenantId, users }: AdminTenantUsersCardPr
                       Verifisert
                     </Badge>
                   )}
-                  <Badge variant="secondary">{userTenant.role}</Badge>
+                  <Badge variant="secondary">
+                    {userTenant.isExternalConsultant ? "HMS-konsulent" : userTenant.role}
+                  </Badge>
+                  {canRemoveUsers ? (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="bg-transparent"
+                      onClick={() =>
+                        setRemoveTarget({
+                          userId: userTenant.user.id,
+                          label: userTenant.user.name || userTenant.user.email,
+                        })
+                      }
+                    >
+                      Fjern fra bedrift
+                    </Button>
+                  ) : null}
                 </div>
               </div>
             ))
           )}
         </div>
       </CardContent>
+      <AlertDialog open={removeTarget !== null} onOpenChange={(open) => { if (!open && !removePending) setRemoveTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Fjern fra bedriften?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {removeTarget?.label} mister tilgangen til denne bedriften. Brukerkontoen slettes ikke.
+              Hvis personen skal være HMS-konsulent, registrer vedkommende under Konsulenter og gi
+              HMS-tilgang etterpå.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={removePending}>Avbryt</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(event) => {
+                event.preventDefault();
+                handleRemove();
+              }}
+              disabled={removePending}
+            >
+              {removePending ? "Fjerner..." : "Fjern fra bedrift"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

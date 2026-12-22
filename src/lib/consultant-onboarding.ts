@@ -3,6 +3,7 @@ import { randomBytes } from "crypto";
 import bcrypt from "bcryptjs";
 
 import { prisma } from "@/lib/db";
+import { listCustomerTenantLocks } from "@/lib/tenant-membership";
 import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 
 export type RegisterConsultantResult =
@@ -139,6 +140,16 @@ export async function registerConsultant(input: {
     where: { email },
     select: { id: true, password: true, name: true },
   });
+  if (user) {
+    const locks = await listCustomerTenantLocks(user.id);
+    if (locks.length > 0) {
+      const names = locks.map((lock) => lock.tenantName).join(", ");
+      return {
+        success: false,
+        error: `Brukeren er fortsatt vanlig medlem i ${names}. Fjern brukeren fra bedriften først, deretter kan vedkommende registreres som konsulent.`,
+      };
+    }
+  }
   const createdUser = !user;
   let tempPassword: string | undefined;
 

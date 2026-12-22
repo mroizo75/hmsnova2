@@ -382,7 +382,11 @@ async function TenantDetails({
             </Card>
           )}
 
-          <AdminTenantUsersCard tenantId={tenant.id} users={tenant.users} />
+          <AdminTenantUsersCard
+            tenantId={tenant.id}
+            users={tenant.users}
+            canRemoveUsers={isSuperAdmin}
+          />
           {isSuperAdmin ? <AdminConsultantAccessCard tenantId={tenant.id} /> : null}
         </div>
 

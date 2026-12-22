@@ -24,14 +24,19 @@ export function customerLogoAlt(filename: string): string {
   return label.replace(/(^|\s)\p{L}/gu, (letter) => letter.toUpperCase());
 }
 
-export function listCustomerLogos(directory = path.join(process.cwd(), "public", "kunder")): CustomerLogo[] {
-  if (!existsSync(directory)) return [];
-
-  return readdirSync(directory)
+export function customerLogosFromFilenames(files: string[]): CustomerLogo[] {
+  return files
     .filter((file) => LOGO_EXTENSIONS.has(path.extname(file).toLowerCase()))
     .sort((left, right) => left.localeCompare(right, "nb"))
     .map((file) => ({
       src: `/kunder/${encodeURIComponent(file)}`,
       alt: customerLogoAlt(file),
     }));
+}
+
+export function listCustomerLogos(): CustomerLogo[] {
+  const directory = path.join(process.cwd(), "public", "kunder");
+  if (!existsSync(directory)) return [];
+
+  return customerLogosFromFilenames(readdirSync(directory));
 }
