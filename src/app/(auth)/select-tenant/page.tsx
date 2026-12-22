@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { TenantSelector } from "@/components/auth/tenant-selector";
 import { ConsultantTotpGate } from "@/components/auth/consultant-totp-gate";
 import { consultantRequiresTotp } from "@/lib/consultant-access-policy";
+import { userIsApprovedConsultant } from "@/lib/consultant-tenant-access";
 
 export default async function SelectTenantPage() {
   const session = await getServerSession(authOptions);
@@ -37,7 +38,9 @@ export default async function SelectTenantPage() {
     redirect("/login");
   }
 
-  const isConsultant = user.tenants.some((membership) => membership.isExternalConsultant);
+  const isApprovedConsultant = await userIsApprovedConsultant(user.id);
+  const isConsultant =
+    isApprovedConsultant || user.tenants.some((membership) => membership.isExternalConsultant);
   const externalCount = user.tenants.filter((membership) => membership.isExternalConsultant).length;
   const selectableTenants = user.tenants.filter(
     (membership) => membership.tenant.status === "ACTIVE" || membership.tenant.status === "TRIAL",
@@ -51,16 +54,20 @@ export default async function SelectTenantPage() {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="max-w-md w-full bg-white shadow-lg rounded-lg p-6">
-          <h1 className="text-2xl font-bold text-center mb-4">Ingen tilgang</h1>
+          <h1 className="text-2xl font-bold text-center mb-4">
+            {isConsultant ? "Ingen kundetilgang" : "Ingen tilgang"}
+          </h1>
           <p className="text-center text-muted-foreground">
-            Du har ikke tilgang til noen bedrifter. Kontakt support for hjelp.
+            {isConsultant
+              ? "Du har ingen bedrifter å jobbe i før kunden eller HMS Nova har gitt HMS-tilgang."
+              : "Du har ikke tilgang til noen bedrifter. Kontakt support for hjelp."}
           </p>
         </div>
       </div>
     );
   }
 
-  if (isConsultant && selectableTenants.filter((row) => row.isExternalConsultant).length === 0) {
+  if (isConsultant && selectableTenants.filter((row) => row.isExternalConsultant).length === 0 && selectableTenants.length === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-gray-50">
         <div className="max-w-md w-full bg-white shadow-lg rounded-lg p-6">

@@ -392,6 +392,15 @@ export const authOptions: NextAuthOptions = {
             (membership) => membership.isExternalConsultant,
           );
 
+          const approvedConsultant = await prisma.corporateGroupUser.findFirst({
+            where: {
+              userId: dbUser.id,
+              group: { kind: "CONSULTANT", consultantApproved: true },
+            },
+            select: { id: true },
+          });
+          token.isApprovedConsultant = Boolean(approvedConsultant);
+
           const groupMembership = await prisma.corporateGroupUser.findFirst({
             where: { userId: dbUser.id },
             select: { groupId: true, role: true },
@@ -450,6 +459,15 @@ export const authOptions: NextAuthOptions = {
           where: { userId: token.id as string, isExternalConsultant: true },
         });
         token.hasExternalConsultantAccess = externalConsultantCount > 0;
+
+        const approvedConsultant = await prisma.corporateGroupUser.findFirst({
+          where: {
+            userId: token.id as string,
+            group: { kind: "CONSULTANT", consultantApproved: true },
+          },
+          select: { id: true },
+        });
+        token.isApprovedConsultant = Boolean(approvedConsultant);
 
         if (token.hasExternalConsultantAccess && !currentUser?.consultantTenantSelectedAt) {
           token.tenantId = null;
@@ -567,6 +585,7 @@ export const authOptions: NextAuthOptions = {
         session.user.tenantName = token.tenantName as string | null;
         session.user.hasMultipleTenants = token.hasMultipleTenants as boolean;
         session.user.hasExternalConsultantAccess = token.hasExternalConsultantAccess as boolean;
+        session.user.isApprovedConsultant = token.isApprovedConsultant as boolean;
         session.user.preferredLocale = (token.preferredLocale as string | undefined) ?? "nb";
         session.user.isTavleOnly = (token.isTavleOnly as boolean | undefined) ?? false;
         session.user.hasConfidentialInbox = (token.hasConfidentialInbox as boolean | undefined) ?? false;

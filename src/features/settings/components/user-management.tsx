@@ -31,6 +31,7 @@ import {
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { UserPlus, Trash2, Shield, User, AlertCircle, ChevronLeft, ChevronRight, Search, Upload, FileSpreadsheet, HelpCircle, Pencil, Check, X } from "lucide-react";
 import { consultantAccessSourceLabel, formatConsultantGrantDate } from "@/lib/consultant-access-policy";
+import { InviteConsultantDialog } from "@/features/settings/components/invite-consultant-dialog";
 import { employeeContactLabel } from "@/lib/competence-directory";
 import {
   inviteUser,
@@ -608,6 +609,8 @@ export function UserManagement({
                     <p className="text-xs pt-1">Støtter .xlsx (Excel) og .csv. Maks 500 brukere per import, filstørrelse inntil 2 MB.</p>
                   </div>
                 </details>
+                <div className="flex flex-wrap gap-2">
+                {isAdmin ? <InviteConsultantDialog onInvited={refreshAfterSave} /> : null}
                 <Dialog
                 open={inviteOpen}
                 onOpenChange={(open) => {
@@ -750,6 +753,7 @@ export function UserManagement({
                 </form>
                 </DialogContent>
               </Dialog>
+                </div>
               </div>
             </div>
           )}

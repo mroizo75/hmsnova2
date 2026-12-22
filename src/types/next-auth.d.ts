@@ -12,6 +12,7 @@ declare module "next-auth" {
     role?: Role;
     hasMultipleTenants?: boolean;
     hasExternalConsultantAccess?: boolean;
+    isApprovedConsultant?: boolean;
     preferredLocale?: string;
     corporateGroupId?: string | null;
     corporateGroupRole?: CorporateGroupRole | null;
@@ -31,6 +32,7 @@ declare module "next-auth" {
       extraRoles?: Role[];
       hasMultipleTenants?: boolean;
       hasExternalConsultantAccess?: boolean;
+      isApprovedConsultant?: boolean;
       preferredLocale?: string;
       isTavleOnly?: boolean;
       hasConfidentialInbox?: boolean;
@@ -51,6 +53,7 @@ declare module "next-auth/jwt" {
     extraRoles?: Role[];
     hasMultipleTenants?: boolean;
     hasExternalConsultantAccess?: boolean;
+    isApprovedConsultant?: boolean;
     preferredLocale?: string;
     isTavleOnly?: boolean;
     hasConfidentialInbox?: boolean;

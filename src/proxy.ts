@@ -212,7 +212,7 @@ export async function proxy(request: NextRequest) {
     let consultantPickReady = false;
     if (
       !token.tenantId &&
-      token.hasExternalConsultantAccess === true &&
+      (token.hasExternalConsultantAccess === true || token.isApprovedConsultant === true) &&
       !token.isSuperAdmin &&
       !token.isSupport &&
       !pathname.startsWith("/select-tenant") &&

@@ -25,7 +25,10 @@ export default async function DashboardLayout({
     redirect("/login");
   }
 
-  if (session.user.hasExternalConsultantAccess && !session.user.tenantId) {
+  if (
+    (session.user.hasExternalConsultantAccess || session.user.isApprovedConsultant) &&
+    !session.user.tenantId
+  ) {
     redirect("/select-tenant");
   }
 

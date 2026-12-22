@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import Link from "next/link";
 import { useToast } from "@/hooks/use-toast";
 import {
   grantConsultantAccessAsStaff,
@@ -69,6 +70,14 @@ export function AdminConsultantAccessCard({ tenantId }: { tenantId: string }) {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-3">
+        {consultants.length === 0 ? (
+          <p className="text-sm text-muted-foreground">
+            Ingen konsulenter er registrert.{" "}
+            <Link href="/admin/konsulenter" className="underline">
+              Registrer konsulent
+            </Link>
+          </p>
+        ) : (
         <div className="space-y-1.5">
           <Label>Konsulent</Label>
           <Select value={consultantUserId} onValueChange={setConsultantUserId}>
@@ -84,6 +93,7 @@ export function AdminConsultantAccessCard({ tenantId }: { tenantId: string }) {
             </SelectContent>
           </Select>
         </div>
+        )}
         <div className="space-y-1.5">
           <Label>Rolle</Label>
           <Select value={role} onValueChange={(value) => setRole(value as "HMS" | "HMS_KOORDINATOR")}>

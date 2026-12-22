@@ -6,6 +6,7 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { isConsultantDashboardRole } from "@/lib/consultant-access-policy";
+import { listRegisteredConsultants, registerConsultant } from "@/lib/consultant-onboarding";
 import {
   grantConsultantAccessForGroup,
   grantConsultantTenantAccess,
@@ -20,6 +21,13 @@ const grantStaffSchema = z.object({
   role: z.enum(["HMS", "HMS_KOORDINATOR"]),
 });
 
+const registerConsultantSchema = z.object({
+  name: z.string().min(1, "Navn er påkrevd"),
+  email: z.string().email("Ugyldig e-postadresse"),
+  companyName: z.string().min(1, "Konsulentfirma er påkrevd"),
+  orgNumber: z.string().optional(),
+});
+
 async function requireSuperAdminActor() {
   const session = await getServerSession(authOptions);
   if (!session?.user?.email) return null;
@@ -31,6 +39,46 @@ async function requireSuperAdminActor() {
 
   if (!user?.isSuperAdmin) return null;
   return user;
+}
+
+export async function listRegisteredConsultantsForStaff() {
+  const actor = await requireSuperAdminActor();
+  if (!actor) return [];
+  const rows = await listRegisteredConsultants();
+  return rows.map((row) => ({
+    userId: row.user.id,
+    name: row.user.name,
+    email: row.user.email,
+    groupId: row.group.id,
+    groupName: row.group.name,
+    approved: row.group.consultantApproved,
+    groupRole: row.role,
+  }));
+}
+
+export async function registerConsultantAsStaff(input: {
+  name: string;
+  email: string;
+  companyName: string;
+  orgNumber?: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const actor = await requireSuperAdminActor();
+    if (!actor) {
+      return { success: false, error: "Ingen tilgang" };
+    }
+    const data = registerConsultantSchema.parse(input);
+    const result = await registerConsultant(data);
+    if (!result.success) return result;
+    revalidatePath("/admin/konsulenter");
+    revalidatePath("/admin/konsern");
+    return { success: true };
+  } catch (error: unknown) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues.map((issue) => issue.message).join(". ") };
+    }
+    return { success: false, error: "Kunne ikke registrere konsulent" };
+  }
 }
 
 export async function listApprovedConsultantsForStaff() {
@@ -201,6 +249,27 @@ export async function inviteConsultantIntoCurrentTenant(input: {
     notifyCustomerAdmins: false,
   });
   if (!result.success) return result;
+
+  try {
+    const consultant = await prisma.user.findUnique({
+      where: { id: consultantUser.id },
+      select: { name: true, email: true },
+    });
+    const tenant = await prisma.tenant.findUnique({
+      where: { id: context.tenantId },
+      select: { name: true },
+    });
+    const { sendUserInvitationEmail } = await import("@/lib/email-service");
+    await sendUserInvitationEmail({
+      to: email,
+      userName: consultant?.name || input.name,
+      userEmail: email,
+      companyName: tenant?.name || "Bedrift",
+      invitedByName: "Administrator",
+    });
+  } catch {
+    // Tilgangen er lagret. Manglende e-post skal ikke rulle tilbake invitasjonen.
+  }
 
   revalidatePath("/dashboard/brukere");
   return { success: true };

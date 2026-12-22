@@ -72,7 +72,7 @@ export default function LoginPage() {
         const session = await response.json();
         if (session?.user?.isSuperAdmin || session?.user?.isSupport) {
           router.push("/admin");
-        } else if (session?.user?.hasExternalConsultantAccess) {
+        } else if (session?.user?.hasExternalConsultantAccess || session?.user?.isApprovedConsultant) {
           router.push("/select-tenant");
         } else if (
           session?.user?.role === "ANSATT" &&
