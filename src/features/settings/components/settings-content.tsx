@@ -237,6 +237,7 @@ export function SettingsContent({
       <TabsContent value="intelligence">
         <IntelligenceConsentToggle
           initialOptedIn={intelligenceConsent?.optedIn ?? true}
+          initialPatternLearningOptedIn={intelligenceConsent?.patternLearningOptedIn ?? false}
           isAdmin={isAdmin}
         />
       </TabsContent>

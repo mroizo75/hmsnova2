@@ -18,7 +18,9 @@ export async function fetchWhistleblowings() {
 
   const tenantId = session.user.tenantId;
   const role = session.user.role;
-  const isHandler = canViewWhistleblowingInbox(role) && canViewWhistleblowingContent(role);
+  const extraRoles = session.user.extraRoles;
+  const isHandler =
+    canViewWhistleblowingInbox(role, extraRoles) && canViewWhistleblowingContent(role, extraRoles);
 
   const [cases, tenant, grants] = await Promise.all([
     isHandler
@@ -82,7 +84,7 @@ export async function fetchWhistleblowings() {
       }>).map((report) => {
         const accusedUserIds = report.parties.map((p) => p.userId).filter((id): id is string => Boolean(id));
         const decision = resolveCaseAccess({
-          actor: { userId: session.user.id, role },
+          actor: { userId: session.user.id, role, extraRoles },
           accusedUserIds,
           grants: grants.filter((g) => g.whistleblowingId === report.id),
         });
@@ -114,7 +116,7 @@ export async function fetchWhistleblowings() {
       cases: safeCases,
       tenantSlug: tenant?.slug ?? "",
       canViewContent: isHandler,
-      canHandle: canHandleWhistleblowingCases(role),
+      canHandle: canHandleWhistleblowingCases(role, extraRoles),
     }),
   );
 }

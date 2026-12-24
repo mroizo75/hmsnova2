@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
-import { GripVertical, Trash, Type, AlignLeft, Hash, Calendar, Briefcase, CheckSquare, Circle, ChevronDown, FileUp, PenTool, BarChart3, Heading2 } from "lucide-react";
+import { GripVertical, Trash, Type, AlignLeft, Hash, Calendar, Briefcase, CheckSquare, Circle, ChevronDown, FileUp, PenTool, BarChart3, Heading2, ImageIcon } from "lucide-react";
 import { FormField } from "./form-builder";
 
 interface SortableFieldProps {
@@ -43,6 +43,7 @@ export function SortableField({ field, isSelected, onSelect, onDelete }: Sortabl
     SIGNATURE: PenTool,
     LIKERT_SCALE: BarChart3,
     SECTION_HEADER: Heading2,
+    IMAGE: ImageIcon,
   };
 
   const Icon = icons[field.type] || Type;
@@ -80,6 +81,13 @@ export function SortableField({ field, isSelected, onSelect, onDelete }: Sortabl
               {field.helpText && (
                 <p className="text-xs text-muted-foreground mb-2">{field.helpText}</p>
               )}
+              {field.illustrationUrl ? (
+                <img
+                  src={field.illustrationUrl}
+                  alt={field.label}
+                  className="mb-2 w-full rounded-md border bg-white"
+                />
+              ) : null}
 
               {/* Preview of field */}
               {field.type === "SECTION_HEADER" && (

@@ -1,10 +1,9 @@
 /**
  * Feedback-logging: AI-forslag vs. brukerens endelige lagrede verdi.
  *
- * Ren bakgrunnslogging - ingen endring i AI-flyten sett fra brukeren. Grunnlag for å bygge et eget
- * datasett som senere kan brukes til finjustering av HMS Nova sine AI-forslag (ikke tredjeparts modeller).
- * Personvern: se personvernerklæringen (§ "AI-forslag og forbedring av tjenesten") - loggen skal ikke
- * inneholde unødvendige personopplysninger, og brukes aldri til å trene OpenAIs modeller.
+ * Ren bakgrunnslogging per tenant. Brukes bare til å måle om forslag i samme virksomhet blir bedre.
+ * Skal aldri brukes til kryss-tenant trening, RAG eller tredjepartsmodeller.
+ * Personvern: se personvernerklæringen (§ "AI-forslag og forbedring av tjenesten").
  */
 
 import { prisma } from "@/lib/db";
@@ -38,4 +37,21 @@ export async function logAiFeedback({
   } catch (error) {
     console.error("Kunne ikke logge AI-feedback:", error);
   }
+}
+
+/** Andel redigerte AI-forslag for én tenant. Returnerer bare tall, aldri tekst. */
+export async function getTenantAiFeedbackQuality(tenantId: string): Promise<{
+  total: number;
+  edited: number;
+  editRate: number | null;
+}> {
+  const [total, edited] = await Promise.all([
+    prisma.aiFeedbackLog.count({ where: { tenantId } }),
+    prisma.aiFeedbackLog.count({ where: { tenantId, wasEdited: true } }),
+  ]);
+  return {
+    total,
+    edited,
+    editRate: total > 0 ? edited / total : null,
+  };
 }

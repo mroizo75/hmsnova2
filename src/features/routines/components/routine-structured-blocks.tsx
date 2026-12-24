@@ -1,5 +1,6 @@
 import {
   ROUTINE_CONTENT_SECTION_KEYS,
+  routineAttachments,
   routineFigures,
   type RoutineContentSectionKey,
   type StructuredRoutineContent,
@@ -32,6 +33,50 @@ export function RoutineStructuredBlocks({
 }: RoutineStructuredBlocksProps) {
   const data = toStructuredRoutineContent(content);
   const figures = routineFigures(content);
+  const attachments = routineAttachments(content);
+  const sectionClass =
+    density === "comfortable"
+      ? "rounded-xl border border-border/80 bg-card px-4 py-4 shadow-sm sm:px-5 sm:py-5"
+      : "rounded-lg border bg-card px-4 py-4";
+
+  const mediaSections = (
+    <>
+      {figures.length > 0 && (
+        <section className={sectionClass}>
+          <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">Figurer</h3>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {figures.map((figure) => (
+              <figure key={figure.src} className="space-y-2">
+                <img src={figure.src} alt={figure.alt} className="w-full rounded-md border bg-white" />
+                {figure.caption ? (
+                  <figcaption className="text-sm leading-relaxed text-muted-foreground">{figure.caption}</figcaption>
+                ) : null}
+              </figure>
+            ))}
+          </div>
+        </section>
+      )}
+      {attachments.length > 0 && (
+        <section className={sectionClass}>
+          <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">Vedlegg</h3>
+          <ul className="space-y-2">
+            {attachments.map((attachment) => (
+              <li key={attachment.src}>
+                <a
+                  href={attachment.src}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-sm font-medium text-primary underline-offset-4 hover:underline"
+                >
+                  {attachment.name}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+    </>
+  );
 
   if (typeof content === "string" && content.trim()) {
     return (
@@ -47,21 +92,14 @@ export function RoutineStructuredBlocks({
     );
   }
 
-  if (structuredHasAnyDisplayable(data)) {
+  if (structuredHasAnyDisplayable(data) || figures.length > 0 || attachments.length > 0) {
     return (
       <div className={density === "comfortable" ? "space-y-5" : "space-y-4"}>
         {ROUTINE_CONTENT_SECTION_KEYS.map((key) => {
           if (!isNonEmptySection(data, key)) return null;
           const val = data[key];
           return (
-            <section
-              key={key}
-              className={
-                density === "comfortable"
-                  ? "rounded-xl border border-border/80 bg-card px-4 py-4 shadow-sm sm:px-5 sm:py-5"
-                  : "rounded-lg border bg-card px-4 py-4"
-              }
-            >
+            <section key={key} className={sectionClass}>
               <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">{labels[key]}</h3>
               {Array.isArray(val) ? (
                 <ul className="space-y-3 text-sm leading-relaxed text-muted-foreground">
@@ -81,27 +119,7 @@ export function RoutineStructuredBlocks({
             </section>
           );
         })}
-        {figures.length > 0 && (
-          <section
-            className={
-              density === "comfortable"
-                ? "rounded-xl border border-border/80 bg-card px-4 py-4 shadow-sm sm:px-5 sm:py-5"
-                : "rounded-lg border bg-card px-4 py-4"
-            }
-          >
-            <h3 className="mb-3 text-base font-semibold tracking-tight text-foreground">Figurer</h3>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {figures.map((figure) => (
-                <figure key={figure.src} className="space-y-2">
-                  <img src={figure.src} alt={figure.alt} className="w-full rounded-md border bg-white" />
-                  {figure.caption ? (
-                    <figcaption className="text-sm leading-relaxed text-muted-foreground">{figure.caption}</figcaption>
-                  ) : null}
-                </figure>
-              ))}
-            </div>
-          </section>
-        )}
+        {mediaSections}
       </div>
     );
   }
@@ -109,7 +127,12 @@ export function RoutineStructuredBlocks({
   if (content != null && typeof content === "object" && !Array.isArray(content)) {
     const o = content as Record<string, unknown>;
     const unknownText = Object.entries(o)
-      .filter(([k]) => !ROUTINE_CONTENT_SECTION_KEYS.includes(k as RoutineContentSectionKey))
+      .filter(
+        ([k]) =>
+          !ROUTINE_CONTENT_SECTION_KEYS.includes(k as RoutineContentSectionKey) &&
+          k !== "figurer" &&
+          k !== "vedlegg",
+      )
       .map(([k, v]) => {
         if (typeof v === "string" && v.trim()) return `${k}: ${v}`;
         if (Array.isArray(v)) {

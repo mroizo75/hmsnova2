@@ -103,6 +103,11 @@ export default async function ActionsPage({ searchParams }: ActionsPageProps) {
           { key: "inspection", label: "Inspeksjon" },
           { key: "meeting", label: "AMU" },
           { key: "goal", label: "Mål" },
+          { key: "environment", label: "Miljø" },
+          { key: "fireDrill", label: "Brannøvelse" },
+          { key: "moc", label: "MOC" },
+          { key: "sja", label: "SJA" },
+          { key: "review", label: "Gjennomgang" },
         ].map((f) => {
           const isActive = (source ?? undefined) === f.key;
           const params = new URLSearchParams();

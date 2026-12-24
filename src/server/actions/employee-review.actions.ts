@@ -434,23 +434,49 @@ export async function upsertEmployeeReviewActions(
     }
 
     const validated = actions.map((a) => EmployeeReviewActionSchema.parse(a));
+    const keepIds = validated.flatMap((action) => (action.id ? [action.id] : []));
 
-    await prisma.employeeReviewAction.deleteMany({ where: { reviewId } });
-    const created = await prisma.employeeReviewAction.createMany({
-      data: validated.map((a) => ({
-        reviewId,
-        tenantId,
-        description: a.description,
-        ansvarlig: a.ansvarlig ?? null,
-        dueDate: a.dueDate ?? null,
-        completed: a.completed,
-        note: a.note ?? null,
-      })),
+    const removed = await prisma.employeeReviewAction.findMany({
+      where: { reviewId, tenantId, ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}) },
+      select: { id: true, measure: { select: { id: true } } },
+    });
+    for (const action of removed) {
+      if (action.measure) {
+        await prisma.measure.delete({ where: { id: action.measure.id } });
+      }
+    }
+    await prisma.employeeReviewAction.deleteMany({
+      where: { reviewId, tenantId, ...(keepIds.length > 0 ? { id: { notIn: keepIds } } : {}) },
     });
 
+    for (const action of validated) {
+      const data = {
+        description: action.description,
+        ansvarlig: action.ansvarlig ?? null,
+        dueDate: action.dueDate ?? null,
+        completed: action.completed,
+        completedAt: action.completed ? new Date() : null,
+        note: action.note ?? null,
+      };
+      if (action.id) {
+        await prisma.employeeReviewAction.updateMany({
+          where: { id: action.id, reviewId, tenantId },
+          data,
+        });
+      } else {
+        await prisma.employeeReviewAction.create({
+          data: { reviewId, tenantId, ...data },
+        });
+      }
+    }
+
+    const { syncMeasuresForEmployeeReview } = await import("@/lib/hms-closed-loop");
+    await syncMeasuresForEmployeeReview(reviewId, tenantId);
+
     revalidatePath(`/dashboard/medarbeidersamtale/${reviewId}`);
+    revalidatePath("/dashboard/actions");
     triggerRealtimeEvent(tenantId, "employee-review-updated");
-    return { success: true as const, count: created.count };
+    return { success: true as const, count: validated.length };
   } catch (error: any) {
     return { success: false as const, error: error.message || "Kunne ikke lagre tiltak" };
   }

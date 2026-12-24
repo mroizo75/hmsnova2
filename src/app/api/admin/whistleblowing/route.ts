@@ -22,7 +22,10 @@ export async function GET() {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!canViewWhistleblowingInbox(session.user.role) || !canViewWhistleblowingContent(session.user.role)) {
+    if (
+      !canViewWhistleblowingInbox(session.user.role, session.user.extraRoles) ||
+      !canViewWhistleblowingContent(session.user.role, session.user.extraRoles)
+    ) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

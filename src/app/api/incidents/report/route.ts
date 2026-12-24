@@ -6,7 +6,7 @@ import { generateSequenceNumber } from "@/lib/sequence";
 import { AuditLog } from "@/lib/audit-log";
 import { getStorage, generateFileKey } from "@/lib/storage";
 import { createNotification } from "@/server/actions/notification.actions";
-import { dispatchNewIncidentNotifications } from "@/lib/incident-notification-routing.server";
+import { dispatchNewIncidentNotifications, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 import { normalizeProjectReference } from "@/lib/incident-project-reference";
 import { resolveIncidentProjectId } from "@/lib/incident-project-reference.server";
 import {
@@ -14,6 +14,7 @@ import {
   getNotifyRolesForModule,
 } from "@/lib/module-visibility";
 import { IncidentType } from "@prisma/client";
+import { ensureRuhForIncident } from "@/lib/hms-closed-loop";
 import {
   checkRateLimitPolicy,
   createRateLimitResponse,
@@ -182,6 +183,8 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: "Avdeling ikke funnet" }, { status: 400 });
       }
       validatedDepartmentId = department.id;
+    } else {
+      validatedDepartmentId = await resolveIncidentDepartmentId(tenantId, reportedBy, null);
     }
 
     let validatedProjectId: string | null = null;
@@ -300,6 +303,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    await ensureRuhForIncident(incident.id, tenantId);
+
     // Fire-and-forget: audit + notifikasjoner skal ikke blokkere brukeren
     const userId = session.user.id;
     void (async () => {
@@ -333,7 +338,7 @@ export async function POST(request: NextRequest) {
           reporterId: userId,
           projectId: validatedProjectId,
           departmentId: validatedDepartmentId,
-          fallbackRoles: getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]),
+          fallbackRoles: getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]),
           incidentId: incident.id,
           title,
           typeLabel: type,

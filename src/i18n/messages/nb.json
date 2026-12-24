@@ -2959,6 +2959,14 @@
         "title": "Åpne",
         "description": "Venter på utredning"
       },
+      "investigating": {
+        "title": "Under behandling",
+        "description": "Årsak og oppfølging"
+      },
+      "actionTaken": {
+        "title": "Tiltak iverksatt",
+        "description": "Venter på lukking"
+      },
       "closed": {
         "title": "Lukket",
         "description": "Avsluttede saker"

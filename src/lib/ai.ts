@@ -8,6 +8,7 @@ import { Redis } from "@upstash/redis";
 import { prisma } from "@/lib/db";
 import { retrieveRelevantContext, formatContextForPrompt } from "@/lib/ai-knowledge-base";
 import { composeHmsSystemPrompt, resolveAiCacheScope, sanitizeChatHistory } from "@/lib/hms-ai-policy";
+import { appendTenantLearningContext } from "@/lib/tenant-hms-memory";
 
 const OPENAI_API_URL = "https://api.openai.com/v1/chat/completions";
 const hasUpstashConfig = Boolean(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
@@ -494,6 +495,7 @@ export async function generateRiskAnalysis(
 - Antall ansatte: ${employeeCount}
 - Eksisterende risikoer i systemet: ${existingRisks.join(", ") || "Ingen registrert"}
 - Tidligere avvik/hendelser: ${existingIncidents.join(", ") || "Ingen registrert"}
+${options?.tenantId ? await appendTenantLearningContext("", options.tenantId) : ""}
 
 Foreslå 4-8 konkrete, bransjerelevante risikoer. For HVER risiko skal du gi FULLSTENDIG innhold - ikke bare en overskrift - slik at HMS-ansvarlig kan lagre punktet direkte uten å måtte skrive noe selv først.
 
@@ -522,6 +524,7 @@ Krav:
 
   const response = await generateAIResponse(prompt, "gpt-4o-mini", {
     ...options,
+    includesTenantContext: Boolean(options?.tenantId) || options?.includesTenantContext,
     ragQuery: options?.ragQuery ?? `Risikovurdering og HMS-tiltak for bransje ${industry}`,
   });
   const jsonMatch = response.match(/\{[\s\S]*\}/);
@@ -555,6 +558,7 @@ export async function generateRiskAssessmentItemDraft(
 - Foretrukket kategori: ${preferredCategory}
 - Underbransje/arbeidstype: ${businessContext?.trim() || "Ikke oppgitt"}
 - Eksisterende risikoer: ${existingRisks.join(", ") || "Ingen registrert"}
+${options?.tenantId ? await appendTenantLearningContext("", options.tenantId) : ""}
 
 Innholdet skal være fyldig nok til at HMS-ansvarlig kan lagre risikopunktet direkte i risikovurderingen uten å måtte skrive noe selv - dette brukes som reelt journalført grunnlag, ikke et forslag til overskrift.
 
@@ -578,6 +582,7 @@ Krav:
 
   const response = await generateAIResponse(prompt, "gpt-4o-mini", {
     ...options,
+    includesTenantContext: Boolean(options?.tenantId) || options?.includesTenantContext,
     ragQuery: options?.ragQuery ?? `Risiko innen ${riskType} (${preferredCategory}) for bransje ${industry}`,
   });
   const jsonMatch = response.match(/\{[\s\S]*\}/);
@@ -652,10 +657,12 @@ Krav:
 - 3 eller 4 tiltak per punkt. Hvert tiltak skal kunne utføres på prosjektet, med utstyr, avsperring, rekkefølge eller kontroll. Ikke «følg rutinene».
 - CRITICAL bare når det kan medføre død eller varig alvorlig skade.
 - Ikke gjenta titler som allerede finnes.
-- Norsk språk.`;
+- Norsk språk.
+${options?.tenantId ? await appendTenantLearningContext("", options.tenantId) : ""}`;
 
   const response = await generateAIResponse(prompt, "gpt-4o-mini", {
     ...options,
+    includesTenantContext: Boolean(options?.tenantId) || options?.includesTenantContext,
     ragQuery: options?.ragQuery ?? `Prosjektrisikovurdering ${projectContext.slice(0, 180)}`,
   });
   const jsonMatch = response.match(/\{[\s\S]*\}/);
@@ -751,8 +758,13 @@ Krav:
 - residualLikelihood og residualConsequence er heltall fra 1 til 5, og ikke høyere enn dagens vurdering (${input.likelihood} og ${input.consequence}).
 - Norsk språk, presist og praktisk.`;
 
-  const response = await generateAIResponse(prompt, "gpt-4o-mini", {
+  const learningPrompt = options?.tenantId
+    ? await appendTenantLearningContext(prompt, options.tenantId)
+    : prompt;
+
+  const response = await generateAIResponse(learningPrompt, "gpt-4o-mini", {
     ...options,
+    includesTenantContext: Boolean(options?.tenantId) || options?.includesTenantContext,
     ragQuery:
       options?.ragQuery ??
       `Risikoreduserende tiltak og tiltakshierarki for ${input.category}: ${input.title}`,

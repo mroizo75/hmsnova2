@@ -1,6 +1,7 @@
 import type { EcoLighthouseStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { ECO_LIGHTHOUSE_CRITERIA } from "@/lib/eco-lighthouse-criteria";
+import { submittedEcoCriteria } from "@/server/eco-lighthouse-forms";
 import {
   EMPTY_ECO_SIGNALS,
   displayEcoStatus,
@@ -265,6 +266,12 @@ export async function loadEcoSignals(tenantIds: string[], now = new Date()): Pro
   mark(wasteDeliveries, (current) => { current.hasWasteSetup = true; });
   mark(energy, (current) => { current.hasEnergyData = true; });
   mark(biodiversity, (current) => { current.hasBiodiversityAspect = true; });
+
+  const submitted = await submittedEcoCriteria(tenantIds);
+  for (const tenantId of tenantIds) {
+    const current = signals.get(tenantId);
+    if (current) current.submittedCriteria = [...(submitted.get(tenantId) ?? [])];
+  }
 
   return signals;
 }

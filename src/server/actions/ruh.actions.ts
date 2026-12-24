@@ -17,6 +17,7 @@ import {
   getNotifyRolesForModule,
 } from "@/lib/module-visibility";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
+import { backfillUnlinkedRuhReports, ensureIncidentForRuh, syncRuhStatusToIncident } from "@/lib/hms-closed-loop";
 
 async function getSessionContext() {
   const tenantContext = await getRequiredTenantContext();
@@ -60,6 +61,7 @@ export async function getRuhReports(_tenantId: string) {
     }
 
     const { tenantId, userId } = auth;
+    await backfillUnlinkedRuhReports(tenantId);
     // reportedById er Optional — sjekk om brukeren er den som sendte inn
     const ownerFilter = canReadAll ? {} : { reportedById: userId };
 
@@ -189,13 +191,20 @@ export async function createRuhReport(input: any) {
       });
     }
 
+    await ensureIncidentForRuh(report.id, tenantId);
+
     revalidatePath("/dashboard/ruh");
+    revalidatePath("/dashboard/incidents");
     triggerRealtimeEvent(tenantId, "incident-updated");
 
     // HMS Intelligens-motor: analyser mønstre og oppdater score
     onRuhCreated(tenantId, report.id).catch(() => {});
 
-    return { success: true, data: report };
+    const linked = await prisma.ruhReport.findFirst({
+      where: { id: report.id, tenantId },
+    });
+
+    return { success: true, data: linked ?? report };
   } catch (error: any) {
     return { success: false, error: error.message || "Kunne ikke opprette RUH-rapport" };
   }
@@ -312,8 +321,12 @@ export async function updateRuhReport(input: any) {
       }
     })();
 
+    const incidentId = report.incidentId ?? (await ensureIncidentForRuh(report.id, tenantId));
+    await syncRuhStatusToIncident(tenantId, incidentId, report.status);
+
     revalidatePath("/dashboard/ruh");
     revalidatePath(`/dashboard/ruh/${report.id}`);
+    revalidatePath("/dashboard/incidents");
     triggerRealtimeEvent(tenantId, "incident-updated");
     return { success: true, data: report };
   } catch (error: any) {

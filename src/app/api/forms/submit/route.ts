@@ -8,7 +8,7 @@ import {
   getFormSequenceType,
 } from "@/lib/sequence";
 import { notifyUsersByRoles } from "@/server/actions/notification.actions";
-import { notifyCreatedIncident } from "@/lib/incident-notification-routing.server";
+import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 import { inheritedInspectionProjectId } from "@/features/inspections/lib/inspection-project";
 import { analyzeWellbeingSubmission } from "@/server/actions/wellbeing.actions";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
@@ -309,6 +309,10 @@ export async function POST(request: NextRequest) {
     for (const field of form.fields) {
       const value = values[field.id];
 
+      if (field.fieldType === "IMAGE" || field.fieldType === "SECTION_HEADER") {
+        continue;
+      }
+
       if (field.fieldType === "PROJECT") {
         if (selectedProjectName) {
           await prisma.formFieldValue.create({
@@ -473,6 +477,11 @@ export async function POST(request: NextRequest) {
           : "";
         const incidentDescription = `${inspectionContext}${drawingContext}${fieldContext}${answerContext}\n\n${description}`;
 
+        const departmentId = await resolveIncidentDepartmentId(
+          inspection.tenantId,
+          session.user.id,
+          null,
+        );
         const incident = await prisma.incident.create({
           data: {
             tenantId: inspection.tenantId,
@@ -485,6 +494,7 @@ export async function POST(request: NextRequest) {
             reportedBy: session.user.id,
             location: location || inspection.location || null,
             projectId: inheritedInspectionProjectId(inspection.projectId),
+            departmentId,
           },
         });
         await prisma.inspectionFinding.update({

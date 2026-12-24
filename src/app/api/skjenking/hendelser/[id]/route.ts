@@ -5,11 +5,12 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { createErrorResponse, createSuccessResponse, handleApiError, ErrorCodes } from "@/lib/validations/api";
 import { skjenkeHendelsePatchSchema } from "@/features/skjenking/schemas/skjenking.schema";
+import { ensureIncidentForSkjenking } from "@/lib/hms-closed-loop";
 
 export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.tenantId) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
+    if (!session?.user?.tenantId || !session.user.id) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
 
     const perms = getPermissions(session.user.role, session.user.extraRoles);
     if (!perms.canCreateInspections) return createErrorResponse(ErrorCodes.FORBIDDEN, "Ingen tilgang", 403);
@@ -37,6 +38,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         lukketAt: parsed.data.status === "LUKKET" ? existing.lukketAt ?? new Date() : null,
       },
     });
+    await ensureIncidentForSkjenking(item.id, session.user.tenantId, session.user.id);
     return createSuccessResponse({ item });
   } catch (error) {
     return handleApiError(error);

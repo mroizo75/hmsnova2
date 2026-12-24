@@ -51,6 +51,7 @@ export async function seedGlobalFormTemplateLibrary() {
       fieldType: f.fieldType,
       label: f.label,
       helpText: f.helpText ?? null,
+      illustrationUrl: null,
       placeholder: f.placeholder ?? null,
       isRequired: f.isRequired ?? false,
       options: f.options ? JSON.stringify(f.options) : null,

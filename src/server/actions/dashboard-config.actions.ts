@@ -13,7 +13,8 @@ import {
   normalizeHmsPulseItems,
   type HmsPulseItem,
 } from "@/features/dashboard/lib/hms-pulse-config";
-import { UserTenant } from "@prisma/client";
+import { Role, UserTenant } from "@prisma/client";
+import { getPermissions } from "@/lib/permissions";
 
 export interface DashboardWidgetConfig {
   id: string;
@@ -98,6 +99,16 @@ function resolveActiveTenantId(
  * slik at fliser og enkel meny alltid er i synk.
  * Faller tilbake til bransje-config hvis simpleMenuItems er tom.
  */
+function withHandlerWhistleblowingWidget(
+  widgets: DashboardWidgetConfig[],
+  role: Role | undefined,
+  extraRoles: string | null | undefined,
+): DashboardWidgetConfig[] {
+  if (!role || !getPermissions(role, extraRoles).canViewWhistleblowing) return widgets;
+  if (widgets.some((widget) => widget.id === "whistleblowing")) return widgets;
+  return [...widgets, { id: "whistleblowing", order: widgets.length, type: "builtin" }];
+}
+
 function deriveWidgetIdsFromTenant(
   tenant: { simpleMenuItems?: unknown; industry?: string | null } | null
 ): string[] {
@@ -150,14 +161,22 @@ export async function getDashboardConfig(): Promise<{
         const lockedWidgets = tenant.lockedDashboardConfig as unknown as DashboardWidgetConfig[];
         return {
           success: true,
-          data: normalizeDashboardWidgets(lockedWidgets),
+          data: withHandlerWhistleblowingWidget(
+            normalizeDashboardWidgets(lockedWidgets),
+            membership?.role,
+            membership?.extraRoles,
+          ),
           locked: true,
         };
       }
       const widgetIds = deriveWidgetIdsFromTenant(tenant);
       return {
         success: true,
-        data: widgetIds.map((id, index) => ({ id, order: index, type: "builtin" as const })),
+        data: withHandlerWhistleblowingWidget(
+          widgetIds.map((id, index) => ({ id, order: index, type: "builtin" as const })),
+          membership?.role,
+          membership?.extraRoles,
+        ),
         locked: true,
       };
     }
@@ -170,12 +189,23 @@ export async function getDashboardConfig(): Promise<{
       const widgetIds = deriveWidgetIdsFromTenant(tenant);
       return {
         success: true,
-        data: widgetIds.map((id, index) => ({ id, order: index, type: "builtin" as const })),
+        data: withHandlerWhistleblowingWidget(
+          widgetIds.map((id, index) => ({ id, order: index, type: "builtin" as const })),
+          membership?.role,
+          membership?.extraRoles,
+        ),
       };
     }
 
     const storedWidgets = config.widgets as unknown as DashboardWidgetConfig[];
-    return { success: true, data: normalizeDashboardWidgets(storedWidgets) };
+    return {
+      success: true,
+      data: withHandlerWhistleblowingWidget(
+        normalizeDashboardWidgets(storedWidgets),
+        membership?.role,
+        membership?.extraRoles,
+      ),
+    };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Ukjent feil";
     return { success: false, error: message };

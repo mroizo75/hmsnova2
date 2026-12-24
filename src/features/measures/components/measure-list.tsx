@@ -29,6 +29,9 @@ interface MeasureWithSources extends Measure {
   goal?: { id: string; title: string } | null;
   inspectionFindings?: { id: string; title: string; inspection: { id: string; title: string } }[];
   decisionMeasures?: { id: string; title: string; meeting: { id: string; title: string } }[];
+  fireDrill?: { id: string; title: string } | null;
+  sja?: { id: string; title: string; sjaNummer: string | null } | null;
+  environmentalAspect?: { id: string; title: string } | null;
 }
 
 interface MeasureListProps {
@@ -190,6 +193,27 @@ export function MeasureList({ measures, showSourceBadges, showPhotos = false }: 
                             </Badge>
                           </Link>
                         ))}
+                        {measure.fireDrill && (
+                          <Link href={`/dashboard/fire-drills/${measure.fireDrill.id}`}>
+                            <Badge className="bg-red-100 text-red-800 border-red-200 hover:bg-red-200 text-xs">
+                              Brannøvelse: {measure.fireDrill.title}
+                            </Badge>
+                          </Link>
+                        )}
+                        {measure.sja && (
+                          <Link href={`/dashboard/sja/${measure.sja.id}`}>
+                            <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 hover:bg-indigo-200 text-xs">
+                              SJA {measure.sja.sjaNummer ?? measure.sja.title}
+                            </Badge>
+                          </Link>
+                        )}
+                        {measure.environmentalAspect && (
+                          <Link href={`/dashboard/environment/${measure.environmentalAspect.id}`}>
+                            <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 hover:bg-emerald-200 text-xs">
+                              Miljø: {measure.environmentalAspect.title}
+                            </Badge>
+                          </Link>
+                        )}
                       </div>
                     )}
                   </div>
@@ -307,6 +331,15 @@ export function MeasureList({ measures, showSourceBadges, showPhotos = false }: 
                         )}
                         {(measure.decisionMeasures?.length ?? 0) > 0 && (
                           <Badge className="bg-teal-100 text-teal-800 border-teal-200 text-xs">AMU</Badge>
+                        )}
+                        {measure.fireDrill && (
+                          <Badge className="bg-red-100 text-red-800 border-red-200 text-xs">Brannøvelse</Badge>
+                        )}
+                        {measure.sja && (
+                          <Badge className="bg-indigo-100 text-indigo-800 border-indigo-200 text-xs">SJA</Badge>
+                        )}
+                        {measure.environmentalAspect && (
+                          <Badge className="bg-emerald-100 text-emerald-800 border-emerald-200 text-xs">Miljø</Badge>
                         )}
                       </div>
                     )}

@@ -5,6 +5,7 @@ import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getActionContext } from "./action-context";
 import { generateAIResponse, generateAIResponseWithVision } from "@/lib/ai";
+import { appendTenantLearningContext } from "@/lib/tenant-hms-memory";
 import { getStorage } from "@/lib/storage";
 import { getIndustryLabel } from "@/lib/industry-packages";
 import { requirePermission } from "@/lib/server-authorization";
@@ -177,11 +178,12 @@ Krav:
 - SeveritySuggestion skal være realistisk og innen 1-5.
 - ${modeSpecificInstruction}`;
 
-    const response = await generateAIResponse(prompt, "gpt-4o-mini", {
+    const response = await generateAIResponse(await appendTenantLearningContext(prompt, tenantId), "gpt-4o-mini", {
       cacheScope: `tenant:${tenantId}:incidentDraft`,
       rateLimitScope: `tenant:${tenantId}`,
       budgetScope: `tenant:${tenantId}`,
       tenantId,
+      includesTenantContext: true,
       ragQuery: `${validated.type}: ${validated.title} - ${validated.description}`,
     });
     const match = response.match(/\{[\s\S]*\}/);
@@ -257,7 +259,6 @@ export async function suggestIncidentRootCauseAnalysis(input: { incidentId: stri
         type: true,
         immediateAction: true,
         location: true,
-        witnessName: true,
         suggestedActions: true,
         attachments: {
           select: { fileKey: true, mime: true, name: true, size: true },
@@ -312,25 +313,27 @@ Hendelsesdata:
 - Tittel: ${incident.title}
 - Beskrivelse: ${incident.description}
 - Sted: ${incident.location?.trim() || "ikke oppgitt"}
-- Vitne: ${incident.witnessName?.trim() || "ikke oppgitt"}
 - Umiddelbare tiltak: ${incident.immediateAction?.trim() || "ikke oppgitt"}
 - Foreslåtte tiltak (fra registrering): ${incident.suggestedActions?.trim() || "ikke oppgitt"}
 ${visionImages.length > 0 ? "Det følger " + visionImages.length + " bilde(r) som kontekst." : "Ingen bilder vedlagt."}`;
 
+    const learningPrompt = await appendTenantLearningContext(prompt, tenantId);
     const response =
       visionImages.length > 0
-        ? await generateAIResponseWithVision(prompt, visionImages, "gpt-4o-mini", {
+        ? await generateAIResponseWithVision(learningPrompt, visionImages, "gpt-4o-mini", {
             cacheScope: `tenant:${tenantId}:incidentRootCauseVision:${incidentId}`,
             rateLimitScope: `tenant:${tenantId}`,
             budgetScope: `tenant:${tenantId}`,
             bypassCache: true,
             tenantId,
+            includesTenantContext: true,
           })
-        : await generateAIResponse(prompt, "gpt-4o-mini", {
+        : await generateAIResponse(learningPrompt, "gpt-4o-mini", {
             cacheScope: `tenant:${tenantId}:incidentRootCause:${incidentId}:${createHash("sha256").update(incident.description).digest("hex").slice(0, 24)}`,
             rateLimitScope: `tenant:${tenantId}`,
             budgetScope: `tenant:${tenantId}`,
             tenantId,
+            includesTenantContext: true,
           });
 
     const match = response.match(/\{[\s\S]*\}/);

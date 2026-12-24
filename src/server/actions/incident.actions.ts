@@ -60,7 +60,7 @@ import {
   parseModuleVisibilityConfig,
   getNotifyRolesForModule,
 } from "@/lib/module-visibility";
-import { dispatchNewIncidentNotifications, notifyIncidentDepartmentLeaders, notifyIncidentReporter } from "@/lib/incident-notification-routing.server";
+import { dispatchNewIncidentNotifications, notifyIncidentDepartmentLeaders, notifyIncidentReporter, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 import { normalizeProjectReference } from "@/lib/incident-project-reference";
 import { logAiFeedback } from "@/lib/ai-feedback";
 import { resolveIncidentProjectId } from "@/lib/incident-project-reference.server";
@@ -71,6 +71,7 @@ import { resolveIncidentStage } from "@/lib/incident-stage";
 import { copyRolesForNewIncident } from "@/lib/incident-visibility";
 import { loadViewerIncidentAccess, viewerCanSeeIncident } from "@/server/lib/incident-access";
 import { incidentPassesSafetyQualityFilter } from "@/lib/incident-visibility";
+import { ensureRuhForIncident } from "@/lib/hms-closed-loop";
 import type { IncidentType } from "@prisma/client";
 
 async function getSessionContext() {
@@ -403,11 +404,16 @@ export async function createIncident(input: any) {
           : undefined,
     };
     const validated = createIncidentSchema.parse(normalizedInput);
+    const departmentId = await resolveIncidentDepartmentId(
+      tenantId,
+      user.id,
+      validated.departmentId ?? null,
+    );
     await assertTenantScopedRelations({
       tenantId,
       projectId: validated.projectId ?? null,
       assignmentId: validated.assignmentId ?? null,
-      departmentId: validated.departmentId ?? null,
+      departmentId,
       riskReferenceId: validated.riskReferenceId ?? null,
       reportedForUserId: validated.reportedForUserId ?? null,
       equipmentApprovalId: validated.equipmentApprovalId ?? null,
@@ -452,7 +458,7 @@ export async function createIncident(input: any) {
         customerTicketId: sanitizeString(validated.customerTicketId),
         responseDeadline: validated.responseDeadline ?? null,
         customerSatisfaction: validated.customerSatisfaction ?? null,
-        departmentId: validated.departmentId ?? null,
+        departmentId,
         // Prosjektkobling
         projectId,
         assignmentId: validated.assignmentId ?? null,
@@ -482,6 +488,8 @@ export async function createIncident(input: any) {
         stage: IncidentStage.REPORTED,
       },
     });
+
+    await ensureRuhForIncident(incident.id, tenantId);
 
     const aiSuggestedMeasures = validated.aiSuggestedMeasures ?? [];
     if (aiSuggestedMeasures.length > 0) {
@@ -518,7 +526,7 @@ export async function createIncident(input: any) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
         await dispatchNewIncidentNotifications({
           tenantId,
           reporterId: user.id,
@@ -699,7 +707,7 @@ export async function updateIncident(input: any) {
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
         if (statusChanged) {
-          const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
+          const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
           await notifyUsersByRoles(tenantId, notifyRoles, {
             type: "INCIDENT_UPDATED",
             title: "Avvik oppdatert",
@@ -829,7 +837,7 @@ export async function investigateIncident(input: any) {
         });
 
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "INCIDENT_UPDATED",
           title: "Årsaksanalyse fullført",
@@ -979,7 +987,7 @@ export async function closeIncident(input: any) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "INCIDENT_CLOSED",
           title: "Avvik lukket",
@@ -1134,6 +1142,7 @@ export async function createUploadedIncident(formData: FormData) {
       new Date().getFullYear()
     );
 
+    const departmentId = await resolveIncidentDepartmentId(tenantId, user.id, null);
     const incident = await prisma.incident.create({
       data: {
         tenantId,
@@ -1150,6 +1159,7 @@ export async function createUploadedIncident(formData: FormData) {
         status: "OPEN",
         stage: IncidentStage.REPORTED,
         source,
+        departmentId,
       },
     });
 
@@ -1186,7 +1196,7 @@ export async function createUploadedIncident(formData: FormData) {
           },
         });
         const visConfig = await getTenantModuleVisibility(tenantId);
-        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR"]);
+        const notifyRoles = getNotifyRolesForModule(visConfig, "incidents", ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"]);
         await notifyUsersByRoles(tenantId, notifyRoles, {
           type: "NEW_INCIDENT",
           title: "Nytt avvik registrert",

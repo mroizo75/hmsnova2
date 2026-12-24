@@ -9,12 +9,11 @@
  *   1. Leder for avdelingen avviket er meldt på (AML § 3-1: ansvaret ligger i linjen)
  *   2. Prosjektleder for prosjektet avviket gjelder
  *   3. Melderens nærmeste leder
- *   4. Rollebasert varsling (ADMIN/HMS) når ingen leder er satt.
- *      Andre avdelingsledere varsles ikke. De kan ikke åpne avviket.
+ *   4. Rollebasert varsling (ADMIN/HMS/LEDER) når ingen leder er satt.
  *
- * Admin og HMS-ansvarlig er alltid på kopi, slik at virksomheten har systematisk
- * oversikt (internkontrollforskriften § 5). Melderen varsles aldri som mottaker
- * av sitt eget avvik.
+ * Admin, HMS-ansvarlig og alle med lederrolle er på kopi, slik at virksomheten
+ * har systematisk oversikt (internkontrollforskriften § 5 nr. 7, AML § 3-1).
+ * Melderen varsles aldri som mottaker av sitt eget avvik.
  *
  * Oppslagene er injiserbare slik at kaskaden kan testes uten database.
  */
@@ -55,7 +54,7 @@ export interface IncidentRoutingResult {
   source: IncidentRecipientSource;
 }
 
-const DEFAULT_COPY_ROLES = ["ADMIN", "HMS", "HMS_KOORDINATOR"] as const;
+const DEFAULT_COPY_ROLES = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"] as const;
 
 /** Maks antall ledd vi følger oppover før vi antar en syklus i lederkjeden. */
 const MAX_MANAGER_CHAIN_DEPTH = 20;
@@ -101,9 +100,7 @@ export async function resolveIncidentRecipients(
   }
 
   if (recipientIds.length === 0) {
-    // LEDER varsles bare for egen avdeling over. Resten av rollen skal ikke få e-post de ikke kan åpne.
-    const broadcastRoles = input.fallbackRoles.filter((role) => role !== "LEDER");
-    recipientIds = await lookups.getUserIdsByRoles(broadcastRoles);
+    recipientIds = await lookups.getUserIdsByRoles(input.fallbackRoles);
     source = "ROLES";
   }
 

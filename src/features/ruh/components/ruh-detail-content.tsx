@@ -74,6 +74,13 @@ export function RuhDetailContent({ initialData, ruhId }: RuhDetailContentProps) 
           {getRuhStatusLabel(report.status)}
         </Badge>
         {report.injuryOccurred && <Badge variant="destructive">Personskade</Badge>}
+        {report.incident?.id && (
+          <Link href={`/dashboard/incidents/${report.incident.id}`}>
+            <Badge variant="outline">
+              Avvik {report.incident.avviksnummer ?? ""}
+            </Badge>
+          </Link>
+        )}
       </div>
 
       <div className="grid gap-6 md:grid-cols-3">

@@ -16,6 +16,7 @@ import {
 import { prisma } from "@/lib/db";
 import { validateFileSize, validateImageFile } from "@/lib/file-validation";
 import { getIndustryLabel } from "@/lib/industry-packages";
+import { appendTenantLearningContext } from "@/lib/tenant-hms-memory";
 import {
   checkRateLimitPolicy,
   createRateLimitResponse,
@@ -101,12 +102,16 @@ export async function POST(request: Request) {
       select: { industry: true },
     });
     const industry = getIndustryLabel(tenant?.industry || "other");
-    const prompt = buildSjaAiPrompt({ ...input, industry });
+    const prompt = await appendTenantLearningContext(
+      buildSjaAiPrompt({ ...input, industry }),
+      auth.tenantId,
+    );
     const options = {
       cacheScope: `tenant:${auth.tenantId}:sjaDraft`,
       rateLimitScope: `tenant:${auth.tenantId}`,
       budgetScope: `tenant:${auth.tenantId}`,
       tenantId: auth.tenantId,
+      includesTenantContext: true,
       bypassCache: true,
       ragQuery: `SJA risikovurdering ${industry} ${redactSjaBriefing(input.briefing).slice(0, 300)}`,
     };

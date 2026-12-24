@@ -96,6 +96,7 @@ export async function copyGlobalFormTemplate(formId: string) {
             label: field.label,
             placeholder: field.placeholder,
             helpText: field.helpText,
+            illustrationUrl: field.illustrationUrl,
             isRequired: field.isRequired,
             order: field.order,
             options: field.options,

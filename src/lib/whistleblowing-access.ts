@@ -1,19 +1,30 @@
 import { Role } from "@prisma/client";
 import { getPermissions } from "@/lib/permissions";
 
-export function canViewWhistleblowingInbox(role?: string | null): boolean {
+type ExtraRoles = string | readonly Role[] | null | undefined;
+
+export function canViewWhistleblowingInbox(
+  role?: string | null,
+  extraRoles?: ExtraRoles,
+): boolean {
   if (!role) return false;
-  return getPermissions(role as Role).canViewWhistleblowing;
+  return getPermissions(role as Role, extraRoles).canViewWhistleblowing;
 }
 
-export function canViewWhistleblowingContent(role?: string | null): boolean {
+export function canViewWhistleblowingContent(
+  role?: string | null,
+  extraRoles?: ExtraRoles,
+): boolean {
   if (!role) return false;
-  return getPermissions(role as Role).canViewWhistleblowingContent;
+  return getPermissions(role as Role, extraRoles).canViewWhistleblowingContent;
 }
 
-export function canHandleWhistleblowingCases(role?: string | null): boolean {
+export function canHandleWhistleblowingCases(
+  role?: string | null,
+  extraRoles?: ExtraRoles,
+): boolean {
   if (!role) return false;
-  return getPermissions(role as Role).canHandleWhistleblowing;
+  return getPermissions(role as Role, extraRoles).canHandleWhistleblowing;
 }
 
 export type WhistleblowingInboxRow = {

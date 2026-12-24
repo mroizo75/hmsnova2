@@ -904,6 +904,8 @@ export async function updateSjaAnalysis(input: any) {
         conclusion: validated.conclusion,
         conclusionComment: validated.conclusionComment ?? null,
       }).catch(() => {});
+      const { ensureMeasuresForApprovedSja } = await import("@/lib/hms-closed-loop");
+      await ensureMeasuresForApprovedSja(analysis.id, tenantId);
     }
 
     revalidatePath("/dashboard/sja");

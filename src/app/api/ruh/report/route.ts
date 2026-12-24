@@ -11,6 +11,7 @@ import {
   checkRateLimitPolicy,
   createRateLimitResponse,
 } from "@/lib/rate-limit";
+import { ensureIncidentForRuh } from "@/lib/hms-closed-loop";
 
 export async function POST(request: NextRequest) {
   try {
@@ -150,6 +151,8 @@ export async function POST(request: NextRequest) {
       message: `${category}: ${title} - Rapportert av ${reportedBy}`,
       link: `/dashboard/ruh/${report.id}`,
     });
+
+    await ensureIncidentForRuh(report.id, tenantId);
 
     return NextResponse.json({ success: true, report }, { status: 201 });
   } catch (error: any) {

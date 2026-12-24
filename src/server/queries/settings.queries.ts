@@ -6,6 +6,7 @@ import { fetchPersonnelFolder } from "@/server/queries/personnel.queries";
 import { HOSPITALITY_COURSE_KEYS } from "@/lib/hospitality-courses";
 import { ensureHospitalityCourses } from "@/server/hospitality-courses";
 import { ensureSkjenkingRutiner } from "@/server/skjenking-rutiner";
+import { ensureIncidentForGuestEvent, ensureIncidentForSkjenking } from "@/lib/hms-closed-loop";
 
 export async function fetchSettingsData() {
   const auth = await getAuthContext();
@@ -75,6 +76,15 @@ export async function fetchSettingsData() {
 export async function fetchBeredskapReiselivData() {
   const auth = await getAuthContext();
   if (!auth) return { hendelser: [], evakueringsplaner: [] };
+
+  const unlinkedGuestEvents = await prisma.gjesteHendelse.findMany({
+    where: { tenantId: auth.tenantId, incidentId: null },
+    select: { id: true },
+    take: 50,
+  });
+  for (const hendelse of unlinkedGuestEvents) {
+    await ensureIncidentForGuestEvent(hendelse.id, auth.tenantId, auth.userId);
+  }
 
   const [hendelser, evakueringsplaner] = await Promise.all([
     prisma.gjesteHendelse.findMany({
@@ -219,6 +229,15 @@ export async function fetchSkjenkingData() {
   await ensureSkjenkingRutiner(auth.tenantId);
 
   const alcoholKey = HOSPITALITY_COURSE_KEYS.alcohol;
+
+  const unlinkedSkjenking = await prisma.skjenkeHendelse.findMany({
+    where: { tenantId: auth.tenantId, incidentId: null },
+    select: { id: true },
+    take: 200,
+  });
+  for (const hendelse of unlinkedSkjenking) {
+    await ensureIncidentForSkjenking(hendelse.id, auth.tenantId, auth.userId);
+  }
 
   const [bevilling, hendelser, rutiner, gjennomganger, course, trainings, users] = await Promise.all([
     prisma.skjenkeBevilling.findFirst({

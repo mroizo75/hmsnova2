@@ -131,14 +131,16 @@ interface PendingChunk {
 }
 
 /**
- * Bygger/oppdaterer alle kunnskapschunks fra LegalReference, RoutineTemplate og DocumentTemplate.
+ * Bygger/oppdaterer kunnskapschunks fra LegalReference, RoutineTemplate,
+ * DocumentTemplate og godkjente IndustryPlaybook.
  * Kjøres som engangs-/periodisk jobb, eller trigges på nytt når kildeinnholdet endres.
  */
 export async function reindexKnowledgeBase(): Promise<{ indexed: number; skipped: number }> {
-  const [legalReferences, routineTemplates, documentTemplates] = await Promise.all([
+  const [legalReferences, routineTemplates, documentTemplates, playbooks] = await Promise.all([
     prisma.legalReference.findMany(),
     prisma.routineTemplate.findMany({ where: { isActive: true } }),
     prisma.documentTemplate.findMany(),
+    prisma.industryPlaybook.findMany({ where: { status: "APPROVED" } }),
   ]);
 
   const pending: PendingChunk[] = [];
@@ -154,6 +156,10 @@ export async function reindexKnowledgeBase(): Promise<{ indexed: number; skipped
   for (const tpl of documentTemplates) {
     const content = buildDocumentTemplateContent(tpl).slice(0, MAX_CHUNK_CHARS);
     if (content) pending.push({ sourceType: "DOCUMENT_TEMPLATE", sourceId: tpl.id, content });
+  }
+  for (const playbook of playbooks) {
+    const content = `${playbook.title}\n${playbook.content}`.slice(0, MAX_CHUNK_CHARS);
+    if (content) pending.push({ sourceType: "INDUSTRY_PLAYBOOK", sourceId: playbook.id, content });
   }
 
   let indexed = 0;
@@ -208,6 +214,11 @@ export async function reindexSingleSource(
   } else if (sourceType === "DOCUMENT_TEMPLATE") {
     const tpl = await prisma.documentTemplate.findUnique({ where: { id: sourceId } });
     if (tpl) content = buildDocumentTemplateContent(tpl);
+  } else if (sourceType === "INDUSTRY_PLAYBOOK") {
+    const playbook = await prisma.industryPlaybook.findUnique({ where: { id: sourceId } });
+    if (playbook?.status === "APPROVED") {
+      content = `${playbook.title}\n${playbook.content}`;
+    }
   }
 
   if (!content) return;
@@ -266,5 +277,5 @@ export async function retrieveRelevantContext(
 export function formatContextForPrompt(results: RelevantContextResult[]): string {
   if (results.length === 0) return "";
   const sections = results.map((r, idx) => `[${idx + 1}] ${r.content}`);
-  return `Relevant HMS-kunnskap (lovtekst og rutinemaler fra HMS Nova sitt kunnskapsgrunnlag) - bruk dette som faglig støtte der det er relevant:\n\n${sections.join("\n\n")}`;
+  return `Relevant HMS-kunnskap (lovtekst, rutinemaler og godkjente, anonymiserte bransjemønstre) - bruk dette som faglig støtte der det er relevant. Ikke gjengi saker fra andre virksomheter:\n\n${sections.join("\n\n")}`;
 }

@@ -50,6 +50,7 @@ export default function EditManagementReviewPage() {
   const [users, setUsers] = useState<TenantUser[]>([]);
   const [loadingUsers, setLoadingUsers] = useState(true);
   const [loadingEnvPrefill, setLoadingEnvPrefill] = useState(false);
+  const [loadingPrefill, setLoadingPrefill] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     period: "",
@@ -139,6 +140,43 @@ export default function EditManagementReviewPage() {
 
     fetchReview();
   }, [params.id, router, toast]);
+
+  const handlePrefillData = async () => {
+    setLoadingPrefill(true);
+    try {
+      const reviewDate = formData.reviewDate
+        ? new Date(formData.reviewDate).toISOString()
+        : new Date().toISOString();
+      const response = await fetch(`/api/management-reviews/prefill-data?reviewDate=${encodeURIComponent(reviewDate)}`);
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Kunne ikke hente data");
+      }
+      setFormData((prev) => ({
+        ...prev,
+        hmsGoalsReview: data.data.hmsGoalsReview || prev.hmsGoalsReview,
+        incidentStatistics: data.data.incidentStatistics || prev.incidentStatistics,
+        riskReview: data.data.riskReview || prev.riskReview,
+        auditResults: data.data.auditResults || prev.auditResults,
+        trainingStatus: data.data.trainingStatus || prev.trainingStatus,
+        wellbeingSummary: data.data.wellbeingSummary || prev.wellbeingSummary,
+        environmentSummary: data.data.environmentSummary || prev.environmentSummary,
+        resourcesReview: prev.resourcesReview || data.data.annualPlanSummary || prev.resourcesReview,
+      }));
+      toast({
+        title: "Data hentet",
+        description: "Feltene er forhåndsutfylt med data fra systemet.",
+      });
+    } catch (error: unknown) {
+      toast({
+        title: "Feil",
+        description: error instanceof Error ? error.message : "Kunne ikke hente data",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingPrefill(false);
+    }
+  };
 
   const handlePrefillEnvironment = async () => {
     setLoadingEnvPrefill(true);
@@ -418,10 +456,17 @@ export default function EditManagementReviewPage() {
         {/* HMS-gjennomgang */}
         <Card>
           <CardHeader>
-            <CardTitle>HMS-gjennomgang</CardTitle>
-            <CardDescription>
-              Status og resultater fra ulike HMS-områder
-            </CardDescription>
+            <div className="flex items-center justify-between gap-3">
+              <div>
+                <CardTitle>HMS-gjennomgang</CardTitle>
+                <CardDescription>
+                  Status og resultater fra ulike HMS-områder
+                </CardDescription>
+              </div>
+              <Button type="button" variant="outline" onClick={handlePrefillData} disabled={loadingPrefill}>
+                {loadingPrefill ? "Henter data..." : "Last inn data"}
+              </Button>
+            </div>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">

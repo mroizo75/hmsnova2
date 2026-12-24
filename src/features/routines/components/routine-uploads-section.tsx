@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { FileText, Trash2, Upload, BookOpen, ClipboardList } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import {
+  convertRoutineUploadedDocument,
   createRoutineUploadedDocument,
   deleteRoutineUploadedDocument,
 } from "@/server/actions/routine-upload.actions";
@@ -49,12 +51,16 @@ function UploadList({
   canRemove,
   pending,
   onDelete,
+  onConvert,
+  canConvert,
 }: {
   items: RoutineUploadRow[];
   emptyMessage: string;
   canRemove: (createdById: string | null) => boolean;
   pending: boolean;
   onDelete: (id: string) => void;
+  onConvert: (id: string) => void;
+  canConvert: boolean;
 }) {
   if (items.length === 0) {
     return <p className="py-6 text-center text-sm text-muted-foreground">{emptyMessage}</p>;
@@ -81,6 +87,17 @@ function UploadList({
                 Åpne
               </Link>
             </Button>
+            {canConvert && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-transparent"
+                disabled={pending}
+                onClick={() => onConvert(row.id)}
+              >
+                Gjør om til digital rutine
+              </Button>
+            )}
             {canRemove(row.createdById) && (
               <Button
                 variant="ghost"
@@ -106,6 +123,7 @@ export function RoutineUploadsSection({
   canManageAny,
 }: RoutineUploadsSectionProps) {
   const { toast } = useToast();
+  const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [dialogOpen, setDialogOpen] = useState(false);
 
@@ -123,6 +141,18 @@ export function RoutineUploadsSection({
     });
   };
 
+  const handleConvert = (id: string) => {
+    startTransition(async () => {
+      const r = await convertRoutineUploadedDocument(id);
+      if (r.success) {
+        toast({ title: "Rutinen er digital", description: "Du kan nå redigere innhold og bilder." });
+        router.push(`/dashboard/rutiner/${r.data.routineId}/edit`);
+      } else {
+        toast({ variant: "destructive", title: "Kunne ikke gjøre om", description: r.error.message });
+      }
+    });
+  };
+
   const rutiner = uploads.filter((u) => (u.documentType ?? "RUTINE") === "RUTINE");
   const instrukser = uploads.filter((u) => u.documentType === "INSTRUKS");
 
@@ -131,9 +161,9 @@ export function RoutineUploadsSection({
       <CardHeader>
         <div className="flex items-center justify-between gap-3">
           <div>
-            <CardTitle>Bedriftens rutiner og instrukser</CardTitle>
+            <CardTitle>Last opp rutine eller instruks</CardTitle>
             <CardDescription className="mt-1">
-              Opplastede dokumenter som er tilgjengelige for alle med tilgang til rutiner.
+              Opplastingen blir en digital rutine med samme innholdsfelt som malene. Bilder vises i rutinen, og PDF eller Word blir vedlegg.
             </CardDescription>
           </div>
           {canCreate && (
@@ -146,9 +176,9 @@ export function RoutineUploadsSection({
               </DialogTrigger>
               <DialogContent className="sm:max-w-lg">
                 <DialogHeader>
-                  <DialogTitle>Last opp dokument</DialogTitle>
+                  <DialogTitle>Last opp rutine</DialogTitle>
                   <DialogDescription>
-                    Last opp en rutine eller instruks som PDF eller Word-fil.
+                    Filen blir en digital rutine. Deretter kan du fylle ut formål, gjennomføring og bilder på samme måte som andre rutiner.
                   </DialogDescription>
                 </DialogHeader>
                 <form
@@ -157,8 +187,9 @@ export function RoutineUploadsSection({
                     startTransition(async () => {
                       const r = await createRoutineUploadedDocument(fd);
                       if (r.success) {
-                        toast({ title: "Lagret", description: "Dokumentet er lastet opp." });
+                        toast({ title: "Lagret", description: "Rutinen er opprettet. Fyll ut innholdet." });
                         setDialogOpen(false);
+                        router.push(`/dashboard/rutiner/${r.data.routineId}/edit`);
                       } else {
                         toast({
                           variant: "destructive",
@@ -229,7 +260,7 @@ export function RoutineUploadsSection({
       <CardContent>
         {uploads.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">
-            Ingen opplastede dokumenter ennå. {canCreate ? "Klikk «Last opp» for å legge til." : ""}
+            Ingen eldre fil-rutiner. {canCreate ? "Klikk «Last opp» for å lage en digital rutine." : ""}
           </p>
         ) : (
           <Tabs defaultValue="rutiner">
@@ -256,6 +287,8 @@ export function RoutineUploadsSection({
                 canRemove={canRemoveRow}
                 pending={pending}
                 onDelete={handleDelete}
+                onConvert={handleConvert}
+                canConvert={canCreate}
               />
             </TabsContent>
             <TabsContent value="instrukser" className="mt-4">
@@ -265,6 +298,8 @@ export function RoutineUploadsSection({
                 canRemove={canRemoveRow}
                 pending={pending}
                 onDelete={handleDelete}
+                onConvert={handleConvert}
+                canConvert={canCreate}
               />
             </TabsContent>
           </Tabs>

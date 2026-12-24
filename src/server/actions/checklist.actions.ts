@@ -10,6 +10,7 @@ import { generateFileKey, getStorage } from "@/lib/storage";
 import { membershipRoles, parseExtraRoles } from "@/lib/extra-roles";
 import { getAuthContext } from "@/lib/server-authorization";
 import { createNotification } from "@/server/actions/notification.actions";
+import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 import {
   nextChecklistReference,
   readIdList,
@@ -354,11 +355,12 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
     const year = new Date().getFullYear();
     const location = cleanText(data.location);
     const incidentNumbers: string[] = [];
-    for (const answer of ordered) {
+      for (const answer of ordered) {
       if (!answer.reportIncident) continue;
       incidentNumbers.push(await generateSequenceNumber(auth.tenantId, "AVVIK", year));
     }
-    const run = await prisma.$transaction(async (tx) => {
+    const departmentId = await resolveIncidentDepartmentId(auth.tenantId, auth.userId, null);
+    const submitted = await prisma.$transaction(async (tx) => {
       const latest = await tx.checklistRun.findFirst({
         where: { tenantId: auth.tenantId, reference: { startsWith: `SJK-${year}-` } },
         orderBy: { reference: "desc" },
@@ -381,6 +383,7 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
         },
       });
       let incidentIndex = 0;
+      const createdIncidentIds: string[] = [];
       for (const answer of ordered) {
         let incidentId: string | undefined;
         if (answer.reportIncident) {
@@ -406,6 +409,7 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
               location: answer.location || location,
               severity: answer.severity,
               projectId: project?.id,
+              departmentId,
               source: "CHECKLIST",
               stage: "REPORTED",
               attachments: answer.photos.length
@@ -422,6 +426,7 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
             },
           });
           incidentId = incident.id;
+          createdIncidentIds.push(incident.id);
         }
         const createdAnswer = await tx.checklistAnswer.create({
           data: {
@@ -453,8 +458,21 @@ export async function submitChecklistRun(input: SubmitChecklistInput) {
           });
         }
       }
-      return createdRun;
+      return { run: createdRun, createdIncidentIds };
     }, { maxWait: 10_000, timeout: 60_000 });
+
+    const run = submitted.run;
+    await Promise.all(
+      submitted.createdIncidentIds.map((incidentId) =>
+        notifyCreatedIncident({
+          tenantId: auth.tenantId,
+          reporterId: auth.userId,
+          incidentId,
+          title: checklist.title,
+          departmentId,
+        }),
+      ),
+    );
 
     if (checklist.status === "ACTIVE") {
       const recipients = readIdList(checklist.resultRecipientIds).filter((id) => id !== auth.userId);

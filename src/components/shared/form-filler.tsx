@@ -40,6 +40,7 @@ interface FormField {
   label: string;
   placeholder?: string;
   helpText?: string;
+  illustrationUrl?: string;
   isRequired: boolean;
   options?: string[];
 }
@@ -511,7 +512,9 @@ export function FormFiller({
   async function submitForm(status: "DRAFT" | "SUBMITTED") {
     // Validering
     if (status === "SUBMITTED") {
-      const requiredFields = form.fields.filter((f) => f.isRequired);
+      const requiredFields = form.fields.filter(
+        (f) => f.isRequired && f.type !== "IMAGE" && f.type !== "SECTION_HEADER",
+      );
       for (const field of requiredFields) {
         const isMultiCheckbox = field.type === "CHECKBOX" && field.options && field.options.length > 0;
         const isFileField = field.type === "FILE";
@@ -788,7 +791,36 @@ export function FormFiller({
                 {field.helpText && (
                   <p className="text-muted-foreground mt-2">{field.helpText}</p>
                 )}
+                {field.illustrationUrl ? (
+                  <img
+                    src={field.illustrationUrl}
+                    alt={field.label}
+                    className="mt-3 w-full max-w-xl rounded-md border bg-white"
+                  />
+                ) : null}
               </div>
+            );
+          }
+
+          if (field.type === "IMAGE") {
+            return (
+              <Card key={field.id}>
+                <CardContent className="pt-6 space-y-3">
+                  <Label className="text-base">{field.label}</Label>
+                  {field.helpText && (
+                    <p className="text-sm text-muted-foreground">{field.helpText}</p>
+                  )}
+                  {field.illustrationUrl ? (
+                    <img
+                      src={field.illustrationUrl}
+                      alt={field.label}
+                      className="w-full max-w-xl rounded-md border bg-white"
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Ingen visningsbilde er lagt inn.</p>
+                  )}
+                </CardContent>
+              </Card>
             );
           }
 
@@ -803,6 +835,13 @@ export function FormFiller({
                 {field.helpText && (
                   <p className="text-sm text-muted-foreground">{field.helpText}</p>
                 )}
+                {field.illustrationUrl ? (
+                  <img
+                    src={field.illustrationUrl}
+                    alt={field.label}
+                    className="w-full max-w-xl rounded-md border bg-white"
+                  />
+                ) : null}
 
                 {/* LIKERT_SCALE */}
                 {field.type === "LIKERT_SCALE" && (

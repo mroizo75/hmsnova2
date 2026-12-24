@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default function PersonvernPage() {
-  const lastUpdated = "2. september 2026";
+  const lastUpdated = "24. desember 2026";
 
   return (
     <div className="bg-gradient-to-b from-background to-muted/20">
@@ -145,19 +145,29 @@ export default function PersonvernPage() {
                 <div className="border-l-4 border-orange-400 pl-4">
                   <h4 className="font-semibold">3b. Anonymisert bransjestatistikk</h4>
                   <p className="text-sm text-muted-foreground">
-                    HMS Nova aggregerer anonymiserte HMS-data pa tvers av kunder for a produsere 
-                    bransjestatistikk, trendanalyser og benchmarks. Dataene anonymiseres med 
-                    k-anonymity (minimum 5 bedrifter per gruppe), slik at ingen enkeltstaaende 
-                    bedrift eller person kan identifiseres. Nar data er tilstrekkelig anonymisert 
-                    utgjor det ikke lenger personopplysninger (GDPR fortale 26).
+                    HMS Nova aggregerer anonymiserte HMS-data på tvers av kunder for å produsere
+                    bransjestatistikk, trendanalyser og benchmarks. Selve sammenstillingen er
+                    behandling av personopplysninger og bygger på berettiget interesse (art. 6.1.f).
+                    Dataene anonymiseres med k-anonymitet (minimum 5 bedrifter per gruppe), slik at
+                    ingen enkeltstående bedrift eller person kan identifiseres. Når data er
+                    tilstrekkelig anonymisert, utgjør de ikke lenger personopplysninger (GDPR fortale 26).
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    <strong>Formaal:</strong> Gi kunder verdifull innsikt i egen prestasjon mot bransjesnittet, 
-                    samt muliggjore forskning og forbedring av HMS-arbeid i Norge.
+                    <strong>Formål:</strong> Gi kunder innsikt i egen prestasjon mot bransjesnittet,
+                    samt muliggjøre forskning og forbedring av HMS-arbeid i Norge.
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
-                    <strong>Reservasjon:</strong> Du kan reservere din bedrift mot deltakelse via 
+                    <strong>Reservasjon:</strong> Du kan reservere din bedrift mot deltakelse via
                     Innstillinger &gt; Statistikk i HMS Nova.
+                  </p>
+                  <p className="text-sm text-muted-foreground mt-2">
+                    <strong>Bransjemønstre til AI-forslag:</strong> Virksomheten kan i tillegg slå på
+                    bidrag til anonymiserte mønstre (type hendelse, område, tiltakskategori og
+                    vurdert effekt). Dette er frivillig og av som standard. Fritekst, navn,
+                    skadebeskrivelser, helseopplysninger og varslingssaker inngår aldri. Mønstre
+                    brukes først etter manuell godkjenning, og bare når minst 5 virksomheter inngår.
+                    HMS Nova er behandlingsansvarlig for denne produktforbedringen (art. 28 nr. 10).
+                    DPIA gjennomføres før mønstrene tas i ordinær drift.
                   </p>
                 </div>
 
@@ -170,6 +180,8 @@ export default function PersonvernPage() {
                     og er alltid av som standard. Administrator aktiverer tillegget under
                     Innstillinger &gt; AI. Da brukes tjenesten kun for deres virksomhet.
                     Data som sendes til AI-funksjonen brukes ikke til å trene OpenAIs modeller.
+                    Når AI er på, kan forslagene bruke virksomhetens egen historikk og godkjente,
+                    anonymiserte bransjemønstre. Andre kunders saker brukes aldri.
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
                     <strong>Tale-til-tekst:</strong> Når AI-tillegget er aktivert, kan dere diktere
@@ -182,16 +194,16 @@ export default function PersonvernPage() {
                   <p className="text-sm text-muted-foreground mt-2">
                     <strong>Kunnskapsbase (RAG):</strong> For å gi mer presise og lovforankrede
                     AI-forslag henter systemet relevant kontekst fra en egen, kuratert kunnskapsbase
-                    (lovtekst og rutinemaler) - ingen egen språkmodell trenes, og ingen
-                    personopplysninger inngår i denne kunnskapsbasen.
+                    (lovtekst, rutinemaler og godkjente bransjespillbøker). Ingen egen språkmodell
+                    trenes, og ingen personopplysninger eller kundecaser inngår i denne kunnskapsbasen.
                   </p>
                   <p className="text-sm text-muted-foreground mt-2">
                     <strong>Forbedring av AI-forslag:</strong> Når du redigerer eller godkjenner et 
                     AI-forslag (f.eks. risikopunkt eller årsaksanalyse), kan HMS Nova AS logge 
-                    AI-forslaget og din endelige lagrede verdi internt, for å forbedre nøyaktigheten 
-                    til egne AI-forslag over tid. Denne loggen brukes utelukkende internt av HMS Nova 
-                    AS - aldri til å trene tredjeparts AI-modeller - og vi tilstreber å minimere 
-                    personopplysninger i loggen (rettslig grunnlag: berettiget interesse, Art. 6.1.f).
+                    AI-forslaget og din endelige lagrede verdi internt, for å måle nøyaktigheten
+                    til egne AI-forslag over tid. Loggen brukes bare per virksomhet, aldri på tvers
+                    av kunder, og aldri til å trene tredjeparts AI-modeller. Vi tilstreber å minimere
+                    personopplysninger i loggen (rettslig grunnlag: berettiget interesse, art. 6.1.f).
                   </p>
                 </div>
               </div>
@@ -253,6 +265,7 @@ export default function PersonvernPage() {
                   <ul className="list-disc list-inside text-sm text-muted-foreground space-y-1 mt-2">
                     <li><strong>Cloudflare:</strong> Hosting og sikkerhet (EU/EØS)</li>
                     <li><strong>Resend:</strong> E-postutsendelse (EU/EØS)</li>
+                    <li><strong>OpenAI:</strong> AI-forslag og tale-til-tekst når virksomheten har slått på AI-tillegget. Data brukes ikke til å trene OpenAIs modeller.</li>
                   </ul>
                   <p className="text-xs text-muted-foreground mt-2">
                     Alle databehandlere har signert databehandleravtale og følger GDPR.

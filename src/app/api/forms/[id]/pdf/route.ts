@@ -78,7 +78,9 @@ export async function GET(
 
       // Svarområde
       doc.setFont("helvetica", "normal");
-      if (field.fieldType === "TEXTAREA") {
+      if (field.fieldType === "IMAGE" || field.fieldType === "SECTION_HEADER") {
+        yPos += 4;
+      } else if (field.fieldType === "TEXTAREA") {
         // Stort felt
         doc.rect(margin, yPos, pageWidth - 2 * margin, 30);
         yPos += 35;

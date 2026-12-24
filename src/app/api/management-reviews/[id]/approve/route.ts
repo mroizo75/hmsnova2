@@ -99,6 +99,9 @@ export async function POST(
 
     await prisma.$transaction([reviewUpdate, ...documentUpdates]);
 
+    const { ensureMeasuresForApprovedManagementReview } = await import("@/lib/hms-closed-loop");
+    await ensureMeasuresForApprovedManagementReview(id, session.user.tenantId, session.user.id);
+
     revalidatePath("/dashboard/management-reviews");
     revalidatePath(`/dashboard/management-reviews/${id}`);
     revalidatePath("/dashboard/documents");

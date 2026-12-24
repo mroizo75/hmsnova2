@@ -2959,6 +2959,14 @@
         "title": "Open",
         "description": "Awaiting investigation"
       },
+      "investigating": {
+        "title": "Under review",
+        "description": "Cause and follow-up"
+      },
+      "actionTaken": {
+        "title": "Action taken",
+        "description": "Waiting to be closed"
+      },
       "closed": {
         "title": "Closed",
         "description": "Closed cases"

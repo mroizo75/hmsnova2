@@ -44,10 +44,13 @@ export interface FormField {
   order: number;
   options?: string[];
   validation?: any;
+  illustrationUrl?: string;
 }
 
 interface FormBuilderProps {
   tenantId: string;
+  saveUrl?: string;
+  redirectTo?: string;
     initialData?: {
     id?: string;
     title?: string;
@@ -64,7 +67,7 @@ interface FormBuilderProps {
   };
 }
 
-export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
+export function FormBuilder({ tenantId, initialData, saveUrl = "/api/forms", redirectTo }: FormBuilderProps) {
   const router = useRouter();
   const { toast } = useToast();
   const [isSaving, setIsSaving] = useState(false);
@@ -130,6 +133,7 @@ export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
       isRequired: false,
       order: fields.length,
       options: type === "SELECT" || type === "RADIO" || type === "CHECKBOX" ? ["Alternativ 1", "Alternativ 2"] : undefined,
+      illustrationUrl: "",
     };
 
     setFields([...fields, newField]);
@@ -151,6 +155,7 @@ export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
       SIGNATURE: "Signatur",
       LIKERT_SCALE: "Vurderingsspørsmål",
       SECTION_HEADER: "Seksjonstittel",
+      IMAGE: "Visningsbilde",
     };
     return labels[type] || "Nytt felt";
   }
@@ -188,7 +193,7 @@ export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
     setIsSaving(true);
 
     try {
-      const response = await fetch("/api/forms", {
+      const response = await fetch(saveUrl, {
         method: initialData?.id ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -219,7 +224,7 @@ export function FormBuilder({ tenantId, initialData }: FormBuilderProps) {
         description: "Skjemaet er lagret",
       });
 
-      router.push(`/dashboard/forms/${data.form.id}`);
+      router.push(redirectTo ?? `/dashboard/forms/${data.form.id}`);
       router.refresh();
     } catch (error) {
       toast({

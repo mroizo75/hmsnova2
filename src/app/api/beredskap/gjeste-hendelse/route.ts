@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { createErrorResponse, createSuccessResponse, handleApiError, ErrorCodes } from "@/lib/validations/api";
 import { z } from "zod";
+import { ensureIncidentForGuestEvent } from "@/lib/hms-closed-loop";
 
 const schema = z.object({
   type: z.enum(["SKADE_PA_GJEST", "SAVNET_GJEST", "MEDISINSK_NODSITUASJON", "BRANN", "MATFORGIFTNING", "ANNET"]),
@@ -46,7 +47,7 @@ export async function GET(req: NextRequest) {
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.tenantId) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
+    if (!session?.user?.tenantId || !session.user.id) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
 
     const body = await req.json();
     const parsed = schema.safeParse(body);
@@ -69,6 +70,8 @@ export async function POST(req: NextRequest) {
         occurredAt: new Date(parsed.data.occurredAt),
       },
     });
+
+    await ensureIncidentForGuestEvent(hendelse.id, session.user.tenantId, session.user.id);
 
     return createSuccessResponse({ hendelse }, undefined, 201);
   } catch (error) {

@@ -22,6 +22,7 @@ export interface SkjenkeHendelseView {
   korrigerendeTiltak: string | null;
   forebygging: string | null;
   status: string;
+  incidentId: string | null;
 }
 
 export interface SkjenkeRutineView {

@@ -115,6 +115,7 @@ export async function getWhistleblowCaseView(caseId: string) {
     actor: {
       userId: session.user.id,
       role: session.user.role,
+      extraRoles: session.user.extraRoles,
       isSuperAdmin: session.user.isSuperAdmin,
       isSupport: session.user.isSupport,
     },
@@ -211,6 +212,7 @@ export async function getWhistleblowCaseView(caseId: string) {
 
 async function requireHandlerForCase(caseId: string, userId: string, tenantId: string, role?: string | null) {
   await requireStepUp(userId);
+  const session = await requireSession();
   const report = await prisma.whistleblowing.findFirst({
     where: { id: caseId, tenantId },
     include: { parties: true, identity: true },
@@ -223,7 +225,7 @@ async function requireHandlerForCase(caseId: string, userId: string, tenantId: s
 
   const grants = await loadGrants(caseId);
   const decision = resolveCaseAccess({
-    actor: { userId, role },
+    actor: { userId, role, extraRoles: session.user.extraRoles },
     accusedUserIds,
     grants,
   });
@@ -588,7 +590,7 @@ export async function sendWhistleblowStatement(input: {
 export async function revokeWhistleblowGrant(grantId: string) {
   const session = await requireSession();
   await requireStepUp(session.user.id);
-  if (!canHandleWhistleblowingCases(session.user.role)) fail("FORBIDDEN", ACTION_ERROR.message);
+  if (!canHandleWhistleblowingCases(session.user.role, session.user.extraRoles)) fail("FORBIDDEN", ACTION_ERROR.message);
 
   const grant = await prisma.whistleblowAccessGrant.findFirst({
     where: { id: grantId, tenantId: session.user.tenantId },

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { FileWarning, Plus, Clock, CheckCircle, Search } from "lucide-react";
 import Link from "next/link";
 import { RuhCategory } from "@prisma/client";
+import { ensureRuhForIncident } from "@/lib/hms-closed-loop";
 
 export default async function AnsattRuh() {
   const session = await getServerSession(authOptions);
@@ -18,6 +19,20 @@ export default async function AnsattRuh() {
 
   if (!session?.user?.tenantId) {
     redirect("/login");
+  }
+
+  const missingRuhIncidents = await prisma.incident.findMany({
+    where: {
+      tenantId: session.user.tenantId,
+      reportedBy: session.user.id,
+      type: { in: ["ULYKKE", "NESTEN", "FARLIG_SITUASJON", "YRKESSYKDOM"] },
+      ruhReport: null,
+    },
+    select: { id: true },
+    take: 50,
+  });
+  for (const incident of missingRuhIncidents) {
+    await ensureRuhForIncident(incident.id, session.user.tenantId);
   }
 
   const myReports = await prisma.ruhReport.findMany({

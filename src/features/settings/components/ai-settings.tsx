@@ -147,8 +147,9 @@ export function AiSettings({
             <Info className="h-4 w-4 mt-0.5 shrink-0" />
             <span>
               Data som sendes til AI (bransje, fritekst, evt. bilder/SDS) brukes ikke til å trene
-              OpenAIs modeller. Risikovurdering skal fortsatt tilpasses egen virksomhet (AML § 3-1 /
-              internkontrollforskriften § 5).
+              OpenAIs modeller. Forslag kan bruke egen historikk og godkjente, anonymiserte
+              bransjemønstre, aldri andre kunders saker. Risikovurdering skal fortsatt tilpasses
+              egen virksomhet (AML § 3-1 / internkontrollforskriften § 5).
             </span>
           </div>
         </CardContent>

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
+import { ensureMeasureForAuditFinding } from "@/lib/hms-closed-loop";
 
 /**
  * GET /api/audits/[id]/findings
@@ -92,6 +93,8 @@ export async function POST(
         status: "OPEN",
       },
     });
+
+    await ensureMeasureForAuditFinding(finding.id, sessionTenantId);
 
     return createSuccessResponse({ finding }, "Funn registrert", 201);
   } catch (error) {

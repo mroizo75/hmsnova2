@@ -2021,6 +2021,10 @@ model Measure {
   environmentalAspectId String?
   fireDrillId           String?
   mocId                 String?
+  sjaId                 String?
+  auditFindingId        String?             @unique
+  employeeReviewActionId String?            @unique
+  managementReviewId    String?
   title                 String
   description           String?             @db.Text
   dueAt                 DateTime
@@ -2049,6 +2053,10 @@ model Measure {
   project             Project?             @relation("ProjectMeasures", fields: [projectId], references: [id], onDelete: SetNull)
   fireDrill           FireDrill?           @relation(fields: [fireDrillId], references: [id], onDelete: SetNull)
   moc                 ManagementOfChange?  @relation(fields: [mocId], references: [id], onDelete: SetNull)
+  sja                 SjaAnalysis?         @relation(fields: [sjaId], references: [id], onDelete: SetNull)
+  auditFinding        AuditFinding?        @relation(fields: [auditFindingId], references: [id], onDelete: SetNull)
+  employeeReviewAction EmployeeReviewAction? @relation(fields: [employeeReviewActionId], references: [id], onDelete: SetNull)
+  managementReview    ManagementReview?    @relation(fields: [managementReviewId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([status])
@@ -2061,6 +2069,8 @@ model Measure {
   @@index([projectId])
   @@index([fireDrillId])
   @@index([mocId])
+  @@index([sjaId])
+  @@index([managementReviewId])
 }
 
 enum ActionStatus {
@@ -2293,6 +2303,9 @@ model Incident {
   mocLinks           MocIncidentLink[]
   checklistAnswers   ChecklistAnswer[]
   drawingPins        DrawingPin[]
+  ruhReport          RuhReport?
+  skjenkeHendelse    SkjenkeHendelse?
+  gjesteHendelse     GjesteHendelse?
 
   @@index([tenantId])
   @@index([avviksnummer])
@@ -2393,9 +2406,13 @@ model RuhReport {
   createdAt         DateTime    @default(now())
   updatedAt         DateTime    @updatedAt
 
+  /// Kobling til felles avviksregister. AML § 5-1: personskader skal registreres.
+  /// IK-HMS § 5 nr. 7: avvik skal avdekkes, rettes og forebygges i samme spor.
+  incidentId        String?            @unique
   tenant            Tenant             @relation(fields: [tenantId], references: [id], onDelete: Cascade)
   attachments       Attachment[]       @relation("RuhAttachments")
   exposureRegisters ExposureRegister[]
+  incident          Incident?          @relation(fields: [incidentId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([ruhNummer])
@@ -2547,6 +2564,7 @@ model SjaAnalysis {
   assignment           Assignment?      @relation(fields: [assignmentId], references: [id], onDelete: SetNull)
   sourceRiskAssessment RiskAssessment?  @relation("SjaSourceRiskAssessment", fields: [sourceRiskAssessmentId], references: [id], onDelete: SetNull)
   mocLinks             MocSjaLink[]
+  followUpMeasures     Measure[]
 
   @@index([tenantId])
   @@index([sjaNummer])
@@ -3052,7 +3070,8 @@ model AuditFinding {
   createdAt        DateTime      @default(now())
   updatedAt        DateTime      @updatedAt
 
-  audit Audit @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  audit   Audit    @relation(fields: [auditId], references: [id], onDelete: Cascade)
+  measure Measure?
 
   @@index([auditId])
   @@index([status])
@@ -3585,6 +3604,8 @@ model FormField {
   fieldType        FieldType
   label            String
   helpText         String?          @db.Text
+  /// Visningsbilde som viser hva som skal gjøres. IK-HMS § 5.
+  illustrationUrl  String?          @db.Text
   placeholder      String?
   isRequired       Boolean          @default(false)
   order            Int // Sortering (1, 2, 3...)
@@ -3613,6 +3634,7 @@ enum FieldType {
   SIGNATURE // Digital signatur
   LIKERT_SCALE // 1-5 skala (Svært uenig → Svært enig)
   SECTION_HEADER // Overskrift/seksjon i skjema
+  IMAGE // Visningsbilde av hva som skal gjøres (IK-HMS § 5)
 }
 
 model FormSubmission {
@@ -4263,7 +4285,8 @@ model ManagementReview {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  tenant   Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  measures Measure[]
 
   @@index([tenantId])
   @@index([reviewDate])
@@ -6709,7 +6732,8 @@ model EmployeeReviewAction {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  review EmployeeReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  review  EmployeeReview @relation(fields: [reviewId], references: [id], onDelete: Cascade)
+  measure Measure?
 
   @@index([reviewId])
   @@index([tenantId])
@@ -6830,7 +6854,10 @@ model GjesteHendelse {
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Kobling til felles avviksregister. IK-HMS § 5 nr. 7.
+  incidentId            String?   @unique
+  tenant                Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  incident              Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([occurredAt])
@@ -7178,7 +7205,10 @@ model SkjenkeHendelse {
   lukketAt           DateTime?
   createdAt          DateTime  @default(now())
 
-  tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  /// Kobling til felles avvik når hendelsen er et avvik. Alkoholforskriften § 8-3, IK-HMS § 5 nr. 7.
+  incidentId         String?   @unique
+  tenant             Tenant    @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  incident           Incident? @relation(fields: [incidentId], references: [id], onDelete: SetNull)
 
   @@index([tenantId])
   @@index([occurredAt])
@@ -7284,10 +7314,49 @@ model IntelligenceConsent {
   optedIn    Boolean   @default(true)
   optedInAt  DateTime?
   optedOutAt DateTime?
+  /// Opt-in for detaljert mønsterlæring (type, område, tiltakskategori, effekt). Standard av.
+  patternLearningOptedIn    Boolean   @default(false)
+  patternLearningOptedInAt  DateTime?
+  patternLearningOptedOutAt DateTime?
   createdAt  DateTime  @default(now())
   updatedAt  DateTime  @updatedAt
 
   tenant Tenant @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+}
+
+/// K-anonymt bransjemønster. Inneholder bare strukturerte tellinger, aldri saksinnhold.
+model IndustryPatternSnapshot {
+  id           String   @id @default(cuid())
+  industry     String
+  period       String
+  tenantCount  Int
+  eventCount   Int
+  patternsJson Json
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@unique([industry, period])
+  @@index([industry])
+}
+
+/// Kuratert bransjespillbok. Bare APPROVED indekseres i RAG.
+model IndustryPlaybook {
+  id           String                  @id @default(cuid())
+  industry     String
+  patternKey   String
+  title        String
+  content      String                  @db.Text
+  status       IndustryPlaybookStatus  @default(DRAFT)
+  tenantCount  Int
+  eventCount   Int
+  approvedAt   DateTime?
+  approvedById String?
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+
+  @@unique([industry, patternKey])
+  @@index([status])
+  @@index([industry])
 }
 
 /// Aggregert bransjesnapshot — k-anonymity (k >= 5 tenants) sikrer at enkeltbedrifter ikke kan identifiseres
@@ -8697,6 +8766,13 @@ enum AiKnowledgeSourceType {
   LEGAL_REFERENCE
   ROUTINE_TEMPLATE
   DOCUMENT_TEMPLATE
+  INDUSTRY_PLAYBOOK
+}
+
+enum IndustryPlaybookStatus {
+  DRAFT
+  APPROVED
+  REJECTED
 }
 
 /// Indekserte biter av kuratert HMS-innhold (lovtekst, rutinemaler, dokumentmaler) med embedding-vektor,
@@ -8716,8 +8792,8 @@ model AiKnowledgeChunk {
 }
 
 /// Logger AI-forslag vs. brukerens endelige lagrede verdi (f.eks. risikoforslag, avviksutkast).
-/// Ren bakgrunnslogging – ingen endring i AI-flyten sett fra brukeren. Grunnlag for evt. finjustering senere.
-/// Personvern: ikke bruk til å trene tredjeparts AI-modeller, kun til intern forbedring av HMS Nova sine AI-forslag.
+/// Ren bakgrunnslogging per tenant. Skal ikke brukes til kryss-tenant trening eller tredjepartsmodeller.
+/// Personvern: ikke bruk til å trene tredjeparts AI-modeller.
 model AiFeedbackLog {
   id             String   @id @default(cuid())
   tenantId       String

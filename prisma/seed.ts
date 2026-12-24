@@ -20,7 +20,7 @@ function allTestMenuHrefs(): string[] {
 const prisma = new PrismaClient();
 
 type SeedFormFieldRow = {
-  fieldType: "TEXT" | "TEXTAREA" | "NUMBER" | "DATE" | "DATETIME" | "PROJECT" | "CHECKBOX" | "RADIO" | "SELECT" | "FILE" | "SIGNATURE" | "LIKERT_SCALE" | "SECTION_HEADER";
+  fieldType: "TEXT" | "TEXTAREA" | "NUMBER" | "DATE" | "DATETIME" | "PROJECT" | "CHECKBOX" | "RADIO" | "SELECT" | "FILE" | "SIGNATURE" | "LIKERT_SCALE" | "SECTION_HEADER" | "IMAGE";
   label: string;
   helpText: string | null;
   placeholder: string | null;

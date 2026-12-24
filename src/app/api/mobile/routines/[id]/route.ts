@@ -9,6 +9,7 @@ import {
   loadMemberRoutineAccess,
   memberCanReadRoutine,
 } from "@/server/routine-department-scope";
+import { mergeMissingRoutineFigures } from "@/lib/routine-content-model";
 
 const employeeVisibleRoutineStatuses: RoutineStatus[] = [RoutineStatus.ACTIVE, RoutineStatus.NEEDS_REVIEW];
 
@@ -68,6 +69,7 @@ export async function GET(_request: NextRequest, context: Context) {
         nextReviewAt: true,
         updatedAt: true,
         departmentLinks: { select: { departmentId: true } },
+        template: { select: { content: true } },
       },
     });
 
@@ -89,8 +91,16 @@ export async function GET(_request: NextRequest, context: Context) {
       return NextResponse.json({ error: "Rutine ikke funnet" }, { status: 404 });
     }
 
-    const { departmentLinks: _departmentLinks, ...visibleRoutine } = routine;
-    return NextResponse.json({ routine: visibleRoutine }, { status: 200 });
+    const { departmentLinks: _departmentLinks, template, ...visibleRoutine } = routine;
+    return NextResponse.json(
+      {
+        routine: {
+          ...visibleRoutine,
+          content: mergeMissingRoutineFigures(visibleRoutine.content, template?.content),
+        },
+      },
+      { status: 200 },
+    );
   } catch (error) {
     console.error("[Mobile Routine Details] Error:", error);
     return NextResponse.json({ error: "Kunne ikke hente rutine" }, { status: 500 });

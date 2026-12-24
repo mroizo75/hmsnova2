@@ -48,6 +48,7 @@ export default function NewManagementReviewPage() {
     trainingStatus: "",
     resourcesReview: "",
     externalChanges: "",
+    wellbeingSummary: "",
     environmentSummary: "",
     conclusions: "",
     notes: "",
@@ -105,6 +106,7 @@ export default function NewManagementReviewPage() {
         riskReview: data.data.riskReview || prev.riskReview,
         auditResults: data.data.auditResults || prev.auditResults,
         trainingStatus: data.data.trainingStatus || prev.trainingStatus,
+        wellbeingSummary: data.data.wellbeingSummary || prev.wellbeingSummary,
         environmentSummary: data.data.environmentSummary || prev.environmentSummary,
       }));
 
@@ -392,6 +394,19 @@ export default function NewManagementReviewPage() {
                 }
                 placeholder="Endringer i lover, forskrifter, standarder..."
                 rows={4}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="wellbeingSummary">Psykososialt arbeidsmiljø (AML § 4-3)</Label>
+              <Textarea
+                id="wellbeingSummary"
+                value={formData.wellbeingSummary}
+                onChange={(e) =>
+                  setFormData({ ...formData, wellbeingSummary: e.target.value })
+                }
+                placeholder="Oppsummering av psykososiale kartlegginger..."
+                rows={6}
               />
             </div>
 

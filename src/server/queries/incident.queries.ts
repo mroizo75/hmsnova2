@@ -5,6 +5,7 @@ import { getAuthContext } from "@/lib/server-authorization";
 import { incidentPassesSafetyQualityFilter } from "@/lib/incident-visibility";
 import { loadViewerIncidentAccess } from "@/server/lib/incident-access";
 import type { IncidentType } from "@prisma/client";
+import { backfillUnlinkedRuhReports } from "@/lib/hms-closed-loop";
 
 export async function fetchIncidents(options?: { kilde?: string; assignmentId?: string }) {
   const auth = await getAuthContext();
@@ -22,6 +23,8 @@ export async function fetchIncidents(options?: { kilde?: string; assignmentId?: 
   const where = access.where;
 
   if (!where) return [];
+
+  await backfillUnlinkedRuhReports(tenantId);
 
   const sourceFilter = options?.kilde === "ik-mat" ? { projectReference: "IK-MAT" } : {};
   const assignmentFilter = options?.assignmentId ? { assignmentId: options.assignmentId } : {};

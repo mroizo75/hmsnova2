@@ -275,6 +275,22 @@ export async function GET(
         continue;
       }
 
+      if (field.fieldType === "IMAGE") {
+        checkPageBreak(16);
+        doc.setFontSize(11);
+        doc.setFont("helvetica", "bold");
+        doc.text(field.label, margin, yPos);
+        yPos += 8;
+        if (field.helpText) {
+          doc.setFont("helvetica", "italic");
+          doc.setFontSize(9);
+          const htLines = doc.splitTextToSize(field.helpText, contentWidth);
+          doc.text(htLines, margin, yPos);
+          yPos += htLines.length * 5 + 4;
+        }
+        continue;
+      }
+
       const fieldValue = valueMap.get(field.id);
       const rawValue = fieldValue?.value ?? null;
       const fileKey = fieldValue?.fileKey ?? null;

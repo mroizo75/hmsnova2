@@ -536,7 +536,7 @@ export function RegisterDialog({ trigger, children, onOpenChange, aiAddon = fals
             </div>
 
             <p className="text-xs text-center text-muted-foreground px-1">
-              Ved å registrere godtar du våre vilkår og personvernerklæring, inkludert deltakelse i anonymisert bransjestatistikk.
+              Ved å registrere godtar du våre vilkår og personvernerklæring, inkludert deltakelse i anonymisert bransjestatistikk. Bidrag til anonymiserte bransjemønstre er valgfritt og slås på i innstillingene.
             </p>
           </form>
         </ScrollArea>

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { Plus } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -190,13 +191,14 @@ export function SkjenkingHendelser({ hendelser, canEdit, onSaved }: Props) {
               <th className="p-3">Type</th>
               <th className="p-3">Tiltak</th>
               <th className="p-3">Status</th>
+              <th className="p-3">Avvik</th>
               <th className="p-3">Av</th>
             </tr>
           </thead>
           <tbody>
             {hendelser.length === 0 && (
               <tr>
-                <td colSpan={5} className="p-6 text-muted-foreground">Ingen skjenkehendelser registrert ennå.</td>
+                <td colSpan={6} className="p-6 text-muted-foreground">Ingen skjenkehendelser registrert ennå.</td>
               </tr>
             )}
             {hendelser.map((item) => (
@@ -227,6 +229,15 @@ export function SkjenkingHendelser({ hendelser, canEdit, onSaved }: Props) {
                         </Button>
                       )}
                     </div>
+                  )}
+                </td>
+                <td className="p-3">
+                  {item.incidentId ? (
+                    <Link href={`/dashboard/incidents/${item.incidentId}`} className="text-sm underline">
+                      Åpne avvik
+                    </Link>
+                  ) : (
+                    "—"
                   )}
                 </td>
                 <td className="p-3">{item.registeredBy ?? "—"}</td>

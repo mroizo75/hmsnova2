@@ -51,7 +51,9 @@ export function copyRolesForNewIncident(
   type: IncidentType | string,
   subcategoryKeysRaw?: string | null,
 ): Role[] {
-  const roles: Role[] = ["ADMIN", "HMS", "HMS_KOORDINATOR"];
+  // AML § 3-1 og IK-HMS § 5 nr. 7: ledelsen skal kunne følge opp avvik.
+  // Alle med lederrolle får kopi, også når én avdelingsleder er hovedmottaker.
+  const roles: Role[] = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"];
   if (!isQualityOnlyIncident(type as IncidentType, subcategoryKeysRaw)) {
     roles.push("VERNEOMBUD");
   }
@@ -70,7 +72,15 @@ export function employeeOwnIncidentsWhere(tenantId: string, userId: string) {
   return { tenantId, reportedBy: userId };
 }
 
-const FULL_INCIDENT_ACCESS_ROLES = new Set<Role>(["ADMIN", "HMS", "HMS_KOORDINATOR", "HR", "BHT", "REVISOR"]);
+const FULL_INCIDENT_ACCESS_ROLES = new Set<Role>([
+  "ADMIN",
+  "HMS",
+  "HMS_KOORDINATOR",
+  "LEDER",
+  "HR",
+  "BHT",
+  "REVISOR",
+]);
 
 /**
  * Virkeområde for verneombud.
@@ -145,8 +155,9 @@ export function receivesSafetyIncidentNotice(input: {
   incidentDepartmentId: string | null;
   reporterDepartmentId: string | null;
   hasFullCopyRole: boolean;
+  hasLeaderRole?: boolean;
 }): boolean {
-  if (input.hasFullCopyRole) return true;
+  if (input.hasFullCopyRole || input.hasLeaderRole) return true;
   const scope = resolveSafetyIncidentScope(input);
   if (scope.kind === "none" || scope.kind === "all-hms") return true;
   if (input.incidentDepartmentId && scope.departmentIds.includes(input.incidentDepartmentId)) return true;
@@ -210,15 +221,9 @@ export function canRoleSeeIncident(opts: {
   }
 
   const isLeader = opts.isLeader ?? opts.role === "LEDER";
-  if (isLeader) {
-    const departments = opts.viewerDepartmentIds?.length
-      ? opts.viewerDepartmentIds
-      : opts.viewerDepartmentId
-        ? [opts.viewerDepartmentId]
-        : [];
-    if (opts.incidentDepartmentId && departments.includes(opts.incidentDepartmentId)) return true;
-    if (departments.length === 0) return false;
-    return Boolean(opts.reporterDepartmentId && departments.includes(opts.reporterDepartmentId));
+  // LEDER har canReadIncidents og skal kunne åpne avvik de varsles om (AML § 3-1).
+  if (isLeader && opts.canReadIncidents) {
+    return true;
   }
 
   if (opts.role === "VERNEOMBUD") return false;

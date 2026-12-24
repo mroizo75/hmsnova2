@@ -13,6 +13,8 @@ import {
   SyncHrDocumentsButton,
 } from "@/features/admin/components/template-library-sync-buttons";
 import { getTemplateLibraryHubStatus } from "@/server/actions/template-library.actions";
+import Link from "next/link";
+import { Button } from "@/components/ui/button";
 import {
   FileText,
   ClipboardList,
@@ -29,9 +31,10 @@ interface LibraryCardProps {
   inLib?: number;
   description: string;
   syncButton?: React.ReactNode;
+  href?: string;
 }
 
-function LibraryCard({ title, icon, inDb, inLib, description, syncButton }: LibraryCardProps) {
+function LibraryCard({ title, icon, inDb, inLib, description, syncButton, href }: LibraryCardProps) {
   const isSynced = inLib !== undefined ? inDb >= inLib : true;
   return (
     <Card>
@@ -63,6 +66,13 @@ function LibraryCard({ title, icon, inDb, inLib, description, syncButton }: Libr
             {isSynced ? "OK" : `Mangler ${(inLib ?? 0) - inDb}`}
           </Badge>
         </div>
+        {href ? (
+          <Link href={href} className="mt-4 inline-block">
+            <Button variant="outline" size="sm" className="bg-transparent">
+              Rediger maler
+            </Button>
+          </Link>
+        ) : null}
       </CardContent>
     </Card>
   );
@@ -104,6 +114,7 @@ export default async function TemplateLibraryHubPage() {
           inLib={s.routines.inLib}
           description="IK-HMS § 5 — rutiner og prosedyrer"
           syncButton={<SyncRoutinesButton />}
+          href="/admin/malbibliotek/rutiner"
         />
 
         <LibraryCard
@@ -113,6 +124,7 @@ export default async function TemplateLibraryHubPage() {
           inLib={s.forms.inLib}
           description="Vernerunde, SJA, HMS-møte osv."
           syncButton={<SyncFormsButton />}
+          href="/admin/malbibliotek/skjema"
         />
 
         <LibraryCard

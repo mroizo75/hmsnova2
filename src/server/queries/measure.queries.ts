@@ -54,6 +54,10 @@ export async function fetchMeasures(source?: string) {
           meeting: { select: { id: true, title: true } },
         },
       },
+      fireDrill: { select: { id: true, title: true } },
+      moc: { select: { id: true, number: true, title: true } },
+      sja: { select: { id: true, title: true, sjaNummer: true } },
+      environmentalAspect: { select: { id: true, title: true } },
     },
     orderBy: [
       { status: "asc" },

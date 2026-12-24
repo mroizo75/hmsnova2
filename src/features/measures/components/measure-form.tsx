@@ -57,6 +57,7 @@ interface MeasureFormProps {
   incidentId?: string;
   auditId?: string;
   goalId?: string;
+  fireDrillId?: string;
   users: Array<{ id: string; name: string | null; email: string }>;
   trigger?: React.ReactNode;
 }
@@ -68,6 +69,7 @@ export function MeasureForm({
   incidentId,
   auditId,
   goalId,
+  fireDrillId,
   users,
   trigger,
 }: MeasureFormProps) {
@@ -91,6 +93,7 @@ export function MeasureForm({
       incidentId,
       auditId,
       goalId,
+      fireDrillId,
       title: formData.get("title") as string,
       description: formData.get("description") as string,
       dueAt: formData.get("dueAt") as string,

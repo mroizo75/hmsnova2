@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { createErrorResponse, createSuccessResponse, handleApiError, ErrorCodes } from "@/lib/validations/api";
 import { skjenkeHendelseSchema } from "@/features/skjenking/schemas/skjenking.schema";
+import { ensureIncidentForSkjenking } from "@/lib/hms-closed-loop";
 
 export async function GET() {
   try {
@@ -16,7 +17,19 @@ export async function GET() {
       orderBy: { occurredAt: "desc" },
       take: 200,
     });
-    return createSuccessResponse({ items });
+    if (session.user.id) {
+      for (const item of items) {
+        if (!item.incidentId) {
+          await ensureIncidentForSkjenking(item.id, session.user.tenantId, session.user.id);
+        }
+      }
+    }
+    const linkedItems = await prisma.skjenkeHendelse.findMany({
+      where: { tenantId: session.user.tenantId },
+      orderBy: { occurredAt: "desc" },
+      take: 200,
+    });
+    return createSuccessResponse({ items: linkedItems });
   } catch (error) {
     return handleApiError(error);
   }
@@ -25,7 +38,7 @@ export async function GET() {
 export async function POST(req: NextRequest) {
   try {
     const session = await getServerSession(authOptions);
-    if (!session?.user?.tenantId) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
+    if (!session?.user?.tenantId || !session.user.id) return createErrorResponse(ErrorCodes.UNAUTHORIZED, "Ikke autentisert", 401);
 
     const perms = getPermissions(session.user.role, session.user.extraRoles);
     if (!perms.canCreateInspections) return createErrorResponse(ErrorCodes.FORBIDDEN, "Ingen tilgang", 403);
@@ -49,6 +62,7 @@ export async function POST(req: NextRequest) {
         lukketAt: status === "LUKKET" ? new Date() : null,
       },
     });
+    await ensureIncidentForSkjenking(item.id, session.user.tenantId, session.user.id);
     return createSuccessResponse({ item }, undefined, 201);
   } catch (error) {
     return handleApiError(error);

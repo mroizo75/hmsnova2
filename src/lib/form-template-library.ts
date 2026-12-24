@@ -1,5 +1,6 @@
 import type { FieldType, FormCategory } from "@prisma/client";
 import { AUTOMOTIVE_FORM_TEMPLATES } from "@/lib/automotive-forms";
+import { ECO_LIGHTHOUSE_FORMS } from "@/lib/eco-lighthouse-forms";
 
 /** Globale skjemamaler med bransje-scope (JSON i FormTemplate.industryScope). */
 export interface FormTemplateLibraryFieldDef {
@@ -1104,5 +1105,6 @@ export function getGlobalFormTemplateLibrary(): FormTemplateLibraryEntry[] {
     ...otherTemplates,
     ...inspectionTemplates,
     ...AUTOMOTIVE_FORM_TEMPLATES,
+    ...ECO_LIGHTHOUSE_FORMS,
   ];
 }

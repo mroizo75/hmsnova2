@@ -3,9 +3,11 @@
  * Rolle gir aldri automatisk innsyn — unntatt VARSLINGSANSVARLIG som ikke er omvarslet.
  */
 
+import type { Role } from "@prisma/client";
 import type { AccessObject } from "@/lib/whistleblowing-objects";
 import { FULL_CASE_OBJECTS, hasAccessObject, parseAccessObjects } from "@/lib/whistleblowing-objects";
 import { isAccusedOfCase } from "@/lib/whistleblowing-impartiality";
+import { membershipRoles } from "@/lib/extra-roles";
 
 export type GrantSnapshot = {
   id: string;
@@ -19,6 +21,7 @@ export type GrantSnapshot = {
 export type AccessActor = {
   userId: string;
   role?: string | null;
+  extraRoles?: string | readonly string[] | null;
   isSuperAdmin?: boolean;
   isSupport?: boolean;
 };
@@ -82,7 +85,12 @@ export function resolveCaseAccess(input: {
     return { allowed: false, reason: "INHABILE", objects: [] };
   }
 
-  if (input.actor.role === "VARSLINGSANSVARLIG") {
+  if (
+    membershipRoles(
+      (input.actor.role as Role | null | undefined) ?? null,
+      input.actor.extraRoles,
+    ).includes("VARSLINGSANSVARLIG")
+  ) {
     return { allowed: true, reason: "HANDLER", objects: [...FULL_CASE_OBJECTS] };
   }
 

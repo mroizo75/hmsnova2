@@ -175,7 +175,28 @@ export function FormSubmissionDetailContent({ initialData, formId, submissionId 
               <div key={field.id} className="mt-6 mb-2">
                 <h2 className="text-xl font-bold text-primary border-b-2 border-primary pb-2">{field.label}</h2>
                 {field.helpText && <p className="text-sm text-muted-foreground mt-1">{field.helpText}</p>}
+                {field.illustrationUrl ? (
+                  <img src={field.illustrationUrl} alt={field.label} className="mt-3 w-full max-w-xl rounded-md border bg-white" />
+                ) : null}
               </div>
+            );
+          }
+
+          if (field.fieldType === "IMAGE") {
+            return (
+              <Card key={field.id}>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base font-semibold">{field.label}</CardTitle>
+                  {field.helpText && <p className="text-sm text-muted-foreground">{field.helpText}</p>}
+                </CardHeader>
+                <CardContent>
+                  {field.illustrationUrl ? (
+                    <img src={field.illustrationUrl} alt={field.label} className="w-full max-w-xl rounded-md border bg-white" />
+                  ) : (
+                    <p className="text-sm text-muted-foreground">Ingen visningsbilde</p>
+                  )}
+                </CardContent>
+              </Card>
             );
           }
 
@@ -193,6 +214,9 @@ export function FormSubmissionDetailContent({ initialData, formId, submissionId 
                   {field.isRequired && <span className="text-destructive text-xs">*</span>}
                 </CardTitle>
                 {field.helpText && <p className="text-sm text-muted-foreground">{field.helpText}</p>}
+                {field.illustrationUrl ? (
+                  <img src={field.illustrationUrl} alt={field.label} className="mt-2 w-full max-w-xl rounded-md border bg-white" />
+                ) : null}
               </CardHeader>
               <CardContent>
                 <div className="text-sm">

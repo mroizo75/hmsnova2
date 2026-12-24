@@ -23,6 +23,10 @@ import {
   loadMemberRoutineAccess,
   memberCanReadRoutine,
 } from "@/server/routine-department-scope";
+import {
+  emptyRoutineContent,
+  mergeMissingRoutineFigures,
+} from "@/lib/routine-content-model";
 
 type RoutineTemplateListInput = {
   query?: string;
@@ -434,7 +438,13 @@ export async function getRoutineById(
       }
     }
 
-    return { success: true, data: routine };
+    return {
+      success: true,
+      data: {
+        ...routine,
+        content: mergeMissingRoutineFigures(routine.content, routine.template?.content),
+      },
+    };
   } catch (error: any) {
     console.error("getRoutineById error:", error);
     return { success: false, error: error.message || "Kunne ikke hente rutine" };
@@ -505,6 +515,58 @@ export async function createRoutineFromTemplate(templateId: string) {
   } catch (error: any) {
     console.error("createRoutineFromTemplate error:", error);
     return { success: false, error: error.message || "Kunne ikke opprette rutine fra mal" };
+  }
+}
+
+export async function createBlankRoutine(input?: {
+  title?: string;
+  description?: string | null;
+  documentKind?: RoutineDocumentKind;
+}) {
+  try {
+    const context = await requirePermission("canCreateDocuments");
+    const title = (input?.title ?? "Ny rutine").trim() || "Ny rutine";
+    const description = input?.description?.trim() || null;
+    const documentKind =
+      input?.documentKind === RoutineDocumentKind.PROSEDYRE
+        ? RoutineDocumentKind.PROSEDYRE
+        : RoutineDocumentKind.RUTINE;
+    const content = emptyRoutineContent();
+
+    const routine = await prisma.routine.create({
+      data: {
+        tenantId: context.tenantId,
+        title,
+        description,
+        documentKind,
+        content,
+        status: RoutineStatus.DRAFT,
+        createdBy: context.userId,
+      },
+    });
+
+    const changeNumber = await generateChangeNumber(context.tenantId);
+    await prisma.routineVersion.create({
+      data: {
+        routineId: routine.id,
+        versionNumber: 1,
+        changeNumber,
+        changeSummary: "Rutine opprettet",
+        content,
+        changedById: context.userId,
+      },
+    });
+
+    AuditLog.log(context.tenantId, context.userId, "ROUTINE_CREATED", "Routine", routine.id, {
+      title: routine.title,
+    }).catch(() => {});
+
+    revalidatePath("/dashboard/rutiner");
+    triggerRealtimeEvent(context.tenantId, "routine-updated");
+    return { success: true as const, data: routine };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Kunne ikke opprette rutine";
+    return { success: false as const, error: message };
   }
 }
 

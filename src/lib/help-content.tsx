@@ -2013,7 +2013,7 @@ export const helpContent: Record<string, HelpContent> = {
         heading: "Opplastede rutiner",
         emoji: "📎",
         content:
-          "Har du rutiner som PDF eller Word-filer? Last dem opp under «Egne rutiner og instrukser» slik at alle med tilgang kan åpne dem direkte fra systemet.",
+          "Har du rutiner som PDF, Word eller bilde? Last dem opp under «Last opp rutine eller instruks». Filen blir en digital rutine med samme innholdsfelt som malene, og bilder vises i rutinen.",
       },
     ],
     isoStandards: [

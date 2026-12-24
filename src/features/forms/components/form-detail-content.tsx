@@ -436,6 +436,7 @@ function getFieldTypeLabel(fieldType: string): string {
     DATETIME: "Dato og tid", PROJECT: "Prosjekt", CHECKBOX: "Avkrysning",
     RADIO: "Radioknapper", SELECT: "Rullegardin", FILE: "Fil", SIGNATURE: "Signatur",
     LIKERT_SCALE: "Likert-skala (1-5)", SECTION_HEADER: "Seksjonsoverskrift",
+    IMAGE: "Visningsbilde",
   };
   return labels[fieldType] || fieldType;
 }

@@ -15,10 +15,14 @@ import {
   routineCategoryToPresetAndCustom,
 } from "@/lib/routine-categories";
 import {
+  mergeMissingRoutineFigures,
   mergeRoutineContentFromForm,
+  routineAttachments,
+  routineFigures,
   stringArrayToMultiline,
   toStructuredRoutineContent,
 } from "@/lib/routine-content-model";
+import { RoutineFiguresEditor } from "@/features/routines/components/routine-figures-editor";
 import {
   assignRoutineResponsible,
   getRoutineById,
@@ -143,6 +147,7 @@ export default async function EditRoutinePage({
         lastReviewedAt: true,
         reviewIntervalMonths: true,
         status: true,
+        template: { select: { content: true } },
       },
     });
 
@@ -166,7 +171,10 @@ export default async function EditRoutinePage({
     const mocId = String(formData.get("mocId") || "").trim();
     const departmentIds = formData.getAll("departmentIds").map((value) => String(value));
 
-    const content = mergeRoutineContentFromForm(formData, existingRow?.content ?? null);
+    const content = mergeRoutineContentFromForm(
+      formData,
+      mergeMissingRoutineFigures(existingRow?.content ?? null, existingRow?.template?.content),
+    );
 
     const interval = Math.max(
       1,
@@ -649,6 +657,43 @@ export default async function EditRoutinePage({
                 placeholder="Lover, forskrifter eller standarder"
               />
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle>Bilder i rutinen</CardTitle>
+            <CardDescription>
+              Bildene vises for ansatte sammen med rutineteksten. Bruk JPEG, PNG eller WebP.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <RoutineFiguresEditor
+              routineId={routine.id}
+              initialFigures={routineFigures(
+                mergeMissingRoutineFigures(routine.content, routine.template?.content),
+              )}
+              disabled={routine.isLockedByGroup}
+            />
+            {routineAttachments(routine.content).length > 0 ? (
+              <div className="space-y-2">
+                <p className="text-sm font-medium">Vedlegg</p>
+                <ul className="space-y-1">
+                  {routineAttachments(routine.content).map((attachment) => (
+                    <li key={attachment.src}>
+                      <a
+                        href={attachment.src}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-sm text-primary underline-offset-4 hover:underline"
+                      >
+                        {attachment.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
           </CardContent>
         </Card>
 

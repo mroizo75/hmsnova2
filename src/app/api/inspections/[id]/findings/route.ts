@@ -4,7 +4,7 @@ import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
 import { generateSequenceNumber } from "@/lib/sequence";
-import { notifyCreatedIncident } from "@/lib/incident-notification-routing.server";
+import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 
 /**
  * GET /api/inspections/[id]/findings
@@ -118,6 +118,11 @@ export async function POST(
       ? `${inspectionContext}\nLokasjon i funn: ${findingLocation}\n\n${findingDescription}`
       : `${inspectionContext}\n\n${findingDescription}`;
 
+    const departmentId = await resolveIncidentDepartmentId(
+      inspection.tenantId,
+      session.user.id,
+      null,
+    );
     const incident = await prisma.incident.create({
       data: {
         tenantId: inspection.tenantId,
@@ -132,6 +137,7 @@ export async function POST(
         occurredAt,
         reportedBy: session.user.id,
         location: findingLocation || inspection.location || null,
+        departmentId,
       },
     });
 

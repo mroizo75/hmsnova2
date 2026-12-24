@@ -39,6 +39,14 @@ export async function GET(req: NextRequest) {
       aspects,
       measurements,
       environmentGoals,
+      ruhReports,
+      sjaAnalyses,
+      fireDrills,
+      chemicals,
+      exposures,
+      mocCases,
+      checklistRuns,
+      wellbeingRounds,
     ] = await Promise.all([
       // HMS-mål
       db.goal.findMany({
@@ -143,6 +151,39 @@ export async function GET(req: NextRequest) {
         },
         orderBy: { createdAt: "desc" },
       }),
+
+      db.ruhReport.findMany({
+        where: { tenantId, occurredAt: { gte: startDate, lte: endDate } },
+        select: { category: true, status: true, injuryOccurred: true },
+      }),
+      db.sjaAnalysis.findMany({
+        where: { tenantId, plannedDate: { gte: startDate, lte: endDate } },
+        select: { status: true, conclusion: true },
+      }),
+      db.fireDrill.findMany({
+        where: { tenantId, plannedDate: { gte: startDate, lte: endDate } },
+        select: { status: true, drillType: true },
+      }),
+      db.chemical.findMany({
+        where: { tenantId, status: "ACTIVE" },
+        select: { nextReviewDate: true, sdsKey: true },
+      }),
+      db.exposureRegister.findMany({
+        where: { tenantId, status: "ACTIVE" },
+        select: { id: true },
+      }),
+      db.managementOfChange.findMany({
+        where: { tenantId, createdAt: { gte: startDate, lte: endDate } },
+        select: { status: true },
+      }),
+      db.checklistRun.findMany({
+        where: { tenantId, submittedAt: { gte: startDate, lte: endDate } },
+        select: { deviationCount: true },
+      }),
+      db.wellbeingRound.findMany({
+        where: { tenantId, createdAt: { gte: startDate, lte: endDate } },
+        select: { status: true, title: true },
+      }),
     ]);
 
     const planRows = await db.hmsAnnualPlanCompletion.findMany({
@@ -171,16 +212,54 @@ export async function GET(req: NextRequest) {
       ? "Ingen kundevurderinger er innhentet i perioden (ISO 9001 pkt. 9.1.2)."
       : `Kundetilfredshet i perioden: snitt ${satisfactionAverage} av 5, basert på ${rated.length} vurderinger (ISO 9001 pkt. 9.1.2).`;
 
-    const incidentStatistics = `Periode: ${period.label}.\n\n${generateIncidentStatistics(incidents)}\n${satisfactionText}\n`;
+    const ruhOpen = ruhReports.filter((row) => row.status !== "COMPLETED").length;
+    const ruhInjuries = ruhReports.filter((row) => row.injuryOccurred).length;
+    const sjaApproved = sjaAnalyses.filter((row) => row.conclusion === "APPROVED" || row.conclusion === "CONDITIONAL").length;
+    const drillsDone = fireDrills.filter((row) => row.status === "COMPLETED" || row.status === "EVALUATED").length;
+    const chemicalsDue = chemicals.filter((row) => row.nextReviewDate && row.nextReviewDate < endDate).length;
+    const chemicalsMissingSds = chemicals.filter((row) => !row.sdsKey).length;
+    const mocOpen = mocCases.filter((row) => row.status !== "CLOSED" && row.status !== "CANCELLED" && row.status !== "REJECTED").length;
+    const checklistDeviations = checklistRuns.reduce((sum, row) => sum + row.deviationCount, 0);
+    const openWellbeing = wellbeingRounds.filter((row) => row.status === "ACTIVE").length;
+
+    const incidentStatistics = [
+      `Periode: ${period.label}.`,
+      "",
+      generateIncidentStatistics(incidents),
+      satisfactionText,
+      "",
+      "## Øvrige hendelseskilder",
+      `RUH i perioden: ${ruhReports.length}, herav ${ruhInjuries} med personskade og ${ruhOpen} ikke fullført. AML § 5-1.`,
+      `Sjekklisteavvik i perioden: ${checklistDeviations}.`,
+      `Åpne psykososiale runder: ${openWellbeing}. AML § 4-3.`,
+    ].join("\n");
 
     // Generer tekst for risikovurderinger
-    const riskReview = generateRiskReview(risks);
+    const riskReview = [
+      generateRiskReview(risks),
+      "",
+      "## SJA, kjemikalier og endringer",
+      `SJA i perioden: ${sjaAnalyses.length}, godkjent eller vilkårlig godkjent: ${sjaApproved}.`,
+      `Aktive kjemikalier: ${chemicals.length}, mangler SDS: ${chemicalsMissingSds}, SDS til revisjon: ${chemicalsDue}.`,
+      `Aktive eksponeringsregister: ${exposures.length}.`,
+      `MOC i perioden: ${mocCases.length}, fortsatt åpne: ${mocOpen}.`,
+    ].join("\n");
 
     // Generer tekst for revisjoner
-    const auditResults = generateAuditResults(audits, inspections);
+    const auditResults = [
+      generateAuditResults(audits, inspections),
+      "",
+      `Brannøvelser i perioden: ${fireDrills.length}, gjennomført eller evaluert: ${drillsDone}. Forskrift om brannforebygging § 12.`,
+    ].join("\n");
 
     // Generer tekst for opplæring
     const trainingStatus = generateTrainingStatus(trainings);
+
+    const wellbeingSummary = [
+      `Psykososiale runder i perioden: ${wellbeingRounds.length}.`,
+      `Aktive runder: ${openWellbeing}.`,
+      "AML § 4-3: krav, emosjonelle krav, arbeidsmengde og støtte skal kartlegges.",
+    ].join("\n");
     const environmentSummary = generateEnvironmentReviewSummary({
       aspects,
       measurements,
@@ -199,6 +278,7 @@ export async function GET(req: NextRequest) {
         riskReview,
         auditResults,
         trainingStatus,
+        wellbeingSummary,
         environmentSummary,
         // Raw data for evt. videre prosessering
         raw: {

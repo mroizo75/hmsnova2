@@ -86,6 +86,20 @@ export function createIncidentRoutingLookups(tenantId: string): IncidentRoutingL
   };
 }
 
+/** Avdeling på avviket, ellers melderens avdeling, slik at linjeleder kan varsles. */
+export async function resolveIncidentDepartmentId(
+  tenantId: string,
+  reporterId: string,
+  departmentId?: string | null,
+): Promise<string | null> {
+  if (departmentId) return departmentId;
+  const reporter = await prisma.userTenant.findUnique({
+    where: { userId_tenantId: { userId: reporterId, tenantId } },
+    select: { departmentId: true },
+  });
+  return reporter?.departmentId ?? null;
+}
+
 async function safetyCopiesWhoCanOpen(input: {
   tenantId: string;
   incidentDepartmentId: string | null;
@@ -121,6 +135,7 @@ async function safetyCopiesWhoCanOpen(input: {
       incidentDepartmentId: input.incidentDepartmentId,
       reporterDepartmentId: reporter?.departmentId ?? null,
       hasFullCopyRole: roles.includes("ADMIN") || roles.includes("HMS") || roles.includes("HMS_KOORDINATOR"),
+      hasLeaderRole: roles.includes("LEDER"),
     });
   });
 }
@@ -145,11 +160,17 @@ interface DispatchNewIncidentNotificationsInput {
 export async function dispatchNewIncidentNotifications(
   input: DispatchNewIncidentNotificationsInput
 ) {
+  const reporter = await prisma.userTenant.findUnique({
+    where: { userId_tenantId: { userId: input.reporterId, tenantId: input.tenantId } },
+    select: { departmentId: true },
+  });
+  const departmentId = input.departmentId ?? reporter?.departmentId ?? null;
+
   const routing = await resolveIncidentRecipients(
     {
       reporterId: input.reporterId,
       projectId: input.projectId,
-      departmentId: input.departmentId ?? null,
+      departmentId,
       fallbackRoles: input.fallbackRoles,
       copyRoles: copyRolesForNewIncident(input.typeLabel, input.subcategoryKeys),
     },
@@ -160,7 +181,7 @@ export async function dispatchNewIncidentNotifications(
   const message = `${input.typeLabel}: ${input.title}`;
   const copyRecipientIds = await safetyCopiesWhoCanOpen({
     tenantId: input.tenantId,
-    incidentDepartmentId: input.departmentId ?? null,
+    incidentDepartmentId: departmentId,
     reporterId: input.reporterId,
     candidateIds: routing.copyRecipientIds,
   });
@@ -201,12 +222,15 @@ export async function notifyIncidentDepartmentLeaders(input: {
     link?: string;
   };
 }) {
-  if (!input.departmentId) return;
-  const leaderIds = await createIncidentRoutingLookups(input.tenantId).getDepartmentLeaderIds(
-    input.departmentId,
-  );
+  const lookups = createIncidentRoutingLookups(input.tenantId);
+  const leaderIds = new Set(await lookups.getUserIdsByRoles(["LEDER"]));
+  if (input.departmentId) {
+    for (const userId of await lookups.getDepartmentLeaderIds(input.departmentId)) {
+      leaderIds.add(userId);
+    }
+  }
   await Promise.all(
-    leaderIds.map((userId) =>
+    [...leaderIds].map((userId) =>
       createNotification({
         tenantId: input.tenantId,
         userId,
@@ -234,14 +258,23 @@ export async function notifyCreatedIncident(input: {
   const fallbackRoles = getNotifyRolesForModule(
     parseModuleVisibilityConfig(tenant?.moduleVisibilityConfig),
     "incidents",
-    ["ADMIN", "HMS", "HMS_KOORDINATOR"],
+    ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"],
   );
+
+  const incident = await prisma.incident.findFirst({
+    where: { id: input.incidentId, tenantId: input.tenantId },
+    select: { departmentId: true, projectId: true },
+  });
+  const reporter = await prisma.userTenant.findUnique({
+    where: { userId_tenantId: { userId: input.reporterId, tenantId: input.tenantId } },
+    select: { departmentId: true },
+  });
 
   return dispatchNewIncidentNotifications({
     tenantId: input.tenantId,
     reporterId: input.reporterId,
-    projectId: input.projectId ?? null,
-    departmentId: input.departmentId ?? null,
+    projectId: input.projectId ?? incident?.projectId ?? null,
+    departmentId: input.departmentId ?? incident?.departmentId ?? reporter?.departmentId ?? null,
     fallbackRoles,
     incidentId: input.incidentId,
     title: input.title,

@@ -25,7 +25,7 @@ export async function POST(
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
-    if (!canHandleWhistleblowingCases(session.user.role)) {
+    if (!canHandleWhistleblowingCases(session.user.role, session.user.extraRoles)) {
       return NextResponse.json({ error: "Forbidden" }, { status: 403 });
     }
 

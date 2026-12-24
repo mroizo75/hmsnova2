@@ -231,7 +231,7 @@ export async function GET(
     const displayNameMap = new Map(userTenants.map((ut) => [ut.userId, ut.displayName]));
 
     // Filtrer bort SECTION_HEADER – de er ikke reelle svar-felt
-    const answerFields = form.fields.filter((f) => f.fieldType !== "SECTION_HEADER");
+    const answerFields = form.fields.filter((f) => f.fieldType !== "SECTION_HEADER" && f.fieldType !== "IMAGE");
 
     // ── Bygg arbeidsbok ───────────────────────────────────
     const workbook = new ExcelJS.Workbook();

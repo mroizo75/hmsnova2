@@ -399,6 +399,7 @@ async function copyFormTemplates(
             fieldType: field.fieldType,
             label: text(field.label) ?? field.label,
             helpText: text(field.helpText),
+            illustrationUrl: field.illustrationUrl,
             placeholder: text(field.placeholder),
             isRequired: field.isRequired,
             order: field.order,

@@ -80,6 +80,18 @@ export function toStructuredRoutineContent(raw: unknown): StructuredRoutineConte
 
 export type RoutineFigure = { src: string; alt: string; caption: string };
 
+export type RoutineAttachment = { src: string; name: string; mime: string };
+
+export function isAllowedRoutineMediaSrc(src: string): boolean {
+  const value = src.trim();
+  if (!value || value.includes("..") || value.includes("\\") || value.includes("://")) {
+    return false;
+  }
+  if (value.startsWith("/routine-figures/")) return true;
+  if (value.startsWith("/api/files/") && value.length > "/api/files/".length) return true;
+  return false;
+}
+
 export function routineFigures(raw: unknown): RoutineFigure[] {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
   const value = (raw as Record<string, unknown>).figurer;
@@ -88,11 +100,74 @@ export function routineFigures(raw: unknown): RoutineFigure[] {
     if (!item || typeof item !== "object") return [];
     const row = item as Record<string, unknown>;
     const src = typeof row.src === "string" ? row.src.trim() : "";
-    const alt = typeof row.alt === "string" ? row.alt.trim() : "";
     const caption = typeof row.caption === "string" ? row.caption.trim() : "";
-    if (!src.startsWith("/routine-figures/") || src.includes("..") || !alt) return [];
+    const altRaw = typeof row.alt === "string" ? row.alt.trim() : "";
+    const alt = altRaw || caption || "Figur";
+    if (!isAllowedRoutineMediaSrc(src)) return [];
     return [{ src, alt, caption }];
   });
+}
+
+export function routineAttachments(raw: unknown): RoutineAttachment[] {
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) return [];
+  const value = (raw as Record<string, unknown>).vedlegg;
+  if (!Array.isArray(value)) return [];
+  return value.flatMap((item) => {
+    if (!item || typeof item !== "object") return [];
+    const row = item as Record<string, unknown>;
+    const src = typeof row.src === "string" ? row.src.trim() : "";
+    const name = typeof row.name === "string" ? row.name.trim() : "";
+    const mime = typeof row.mime === "string" ? row.mime.trim() : "";
+    if (!isAllowedRoutineMediaSrc(src) || !name) return [];
+    return [{ src, name, mime }];
+  });
+}
+
+export function mergeMissingRoutineFigures(content: unknown, templateContent: unknown): unknown {
+  if (content && typeof content === "object" && !Array.isArray(content) && "figurer" in content) {
+    return content;
+  }
+  const fromTemplate = routineFigures(templateContent);
+  if (fromTemplate.length === 0) return content;
+  const base =
+    content && typeof content === "object" && !Array.isArray(content)
+      ? { ...(content as Record<string, unknown>) }
+      : {};
+  return { ...base, figurer: fromTemplate };
+}
+
+export function emptyRoutineContent(): Prisma.InputJsonValue {
+  return {
+    formaal: "",
+    omfang: "",
+    ansvar: [],
+    gjennomforing: [],
+    dokumentasjon: [],
+    avvikOppfolging: [],
+    revisjon: "",
+    kilder: [],
+    figurer: [],
+    vedlegg: [],
+  };
+}
+
+export function withRoutineFigures(content: unknown, figures: RoutineFigure[]): Prisma.InputJsonValue {
+  const base =
+    content && typeof content === "object" && !Array.isArray(content)
+      ? { ...(content as Record<string, unknown>) }
+      : (emptyRoutineContent() as Record<string, unknown>);
+  return { ...base, figurer: figures } as Prisma.InputJsonValue;
+}
+
+export function withRoutineAttachments(
+  content: unknown,
+  attachments: RoutineAttachment[],
+): Prisma.InputJsonValue {
+  const base =
+    content && typeof content === "object" && !Array.isArray(content)
+      ? { ...(content as Record<string, unknown>) }
+      : (emptyRoutineContent() as Record<string, unknown>);
+  return { ...base, vedlegg: attachments } as Prisma.InputJsonValue;
 }
 
 export function structuredHasAnyDisplayable(data: StructuredRoutineContent): boolean {

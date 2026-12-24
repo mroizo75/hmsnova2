@@ -52,7 +52,12 @@ export async function POST(request: Request) {
     }
 
     for (const field of form.fields) {
-      if (field.fieldType === "SECTION_HEADER" || field.fieldType === "FILE" || field.fieldType === "SIGNATURE") {
+      if (
+        field.fieldType === "SECTION_HEADER" ||
+        field.fieldType === "IMAGE" ||
+        field.fieldType === "FILE" ||
+        field.fieldType === "SIGNATURE"
+      ) {
         continue;
       }
       if (field.isRequired && !String(body.values[field.id] ?? "").trim()) {

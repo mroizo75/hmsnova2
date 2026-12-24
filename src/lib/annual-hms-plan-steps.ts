@@ -141,7 +141,7 @@ export const ANNUAL_HMS_PLAN_STEPS: AnnualHmsPlanStep[] = [
     description: "Relevante endringer i lover og forskrifter er vurdert og eventuelle tiltak iverksatt.",
     category: "annen",
     order: 14,
-    href: null,
+    href: "/dashboard/juridisk-register",
     legalRef: "Lovpålagt oppdatering",
   },
   {

@@ -5,6 +5,7 @@ import { getTenantContextSafe } from "@/lib/tenant-context";
 import { getAuthContext } from "@/lib/server-authorization";
 import { viewerCanSeeIncident } from "@/server/lib/incident-access";
 import type { IncidentType } from "@prisma/client";
+import { ensureRuhForIncident } from "@/lib/hms-closed-loop";
 
 export async function fetchIncidentDetail(id: string) {
   const ctx = await getTenantContextSafe();
@@ -79,11 +80,25 @@ export async function fetchIncidentDetail(id: string) {
       project: {
         select: { id: true, name: true, code: true, orderNumber: true, status: true },
       },
+      ruhReport: { select: { id: true, ruhNummer: true, title: true, status: true } },
+      skjenkeHendelse: { select: { id: true, type: true, status: true } },
+      gjesteHendelse: { select: { id: true, type: true, status: true } },
     },
   });
 
   if (!rawIncident) {
     return null;
+  }
+
+  let ruhReport = rawIncident.ruhReport;
+  if (!ruhReport) {
+    const ruhId = await ensureRuhForIncident(rawIncident.id, tenantId);
+    if (ruhId) {
+      ruhReport = await prisma.ruhReport.findFirst({
+        where: { id: ruhId, tenantId },
+        select: { id: true, ruhNummer: true, title: true, status: true },
+      });
+    }
   }
 
   if (auth) {
@@ -117,6 +132,7 @@ export async function fetchIncidentDetail(id: string) {
 
   const incident = {
     ...rawIncident,
+    ruhReport,
     comments,
     reporterName: reporter?.name?.trim() || reporter?.email || null,
   };

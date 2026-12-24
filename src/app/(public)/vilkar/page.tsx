@@ -18,7 +18,7 @@ export const metadata: Metadata = {
 };
 
 export default function VilkarPage() {
-  const lastUpdated = "20. desember 2026";
+  const lastUpdated = "24. desember 2026";
 
   return (
     <div className="bg-gradient-to-b from-background to-muted/20">
@@ -415,12 +415,17 @@ export default function VilkarPage() {
                   rapportene. Bedriftsnavn, organisasjonsnummer og personopplysninger er aldri inkludert.
                 </p>
                 <p className="text-sm text-muted-foreground mt-2">
-                  <strong>Rettslig grunnlag:</strong> GDPR art. 6(1)(f) — berettiget interesse for anonymiserte, 
-                  aggregerte data som ikke utgjor personopplysninger.
+                  <strong>Rettslig grunnlag:</strong> Sammenstilling og anonymisering bygger på
+                  GDPR art. 6.1.f. Når dataene er reelt anonymisert, er de ikke lenger personopplysninger.
                 </p>
                 <p className="text-sm text-muted-foreground mt-2">
                   <strong>Reservasjon:</strong> Du kan nar som helst reservere din bedrift mot deltakelse i 
                   bransjestatistikken via Innstillinger &gt; Statistikk i HMS Nova-dashboardet.
+                </p>
+                <p className="text-sm text-muted-foreground mt-2">
+                  <strong>Bransjemønstre:</strong> Bidrag til anonymiserte mønstre for AI-forslag er
+                  frivillig og av som standard. Bare strukturerte felt brukes, aldri fritekst eller
+                  saker fra enkeltvirksomheter. Du slår dette av og på under Innstillinger &gt; Statistikk.
                 </p>
               </div>
 

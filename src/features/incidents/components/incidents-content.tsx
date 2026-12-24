@@ -4,12 +4,22 @@ import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { IncidentTabs } from "@/features/incidents/components/incident-tabs";
-import { AlertCircle, Clock, CheckCircle, ShieldAlert, FileWarning } from "lucide-react";
+import {
+  AlertCircle,
+  Clock,
+  CheckCircle,
+  ShieldAlert,
+  FileWarning,
+  Search,
+  Wrench,
+  type LucideIcon,
+} from "lucide-react";
 import { useTranslations } from "next-intl";
 import { fetchIncidents } from "@/server/queries/incident.queries";
 import { useServerQuery } from "@/hooks/use-server-query";
 import {
   matchesIncidentStatus,
+  summarizeIncidentOverview,
   type IncidentCategoryFilter,
   type IncidentStatusFilter,
 } from "@/lib/follow-up-filters";
@@ -26,8 +36,6 @@ interface IncidentsContentProps {
   categoryFilter?: IncidentCategoryFilter;
 }
 
-const RUH_TYPES = new Set(["ULYKKE", "NESTEN", "FARLIG_SITUASJON", "YRKESSYKDOM", "SKADE"]);
-
 export function IncidentsContent({
   initialData,
   kilde,
@@ -43,15 +51,7 @@ export function IncidentsContent({
     initialData,
   });
 
-  const stats = {
-    total: incidents.length,
-    avvik: incidents.filter((i: any) => !RUH_TYPES.has(i.type)).length,
-    ruh: incidents.filter((i: any) => RUH_TYPES.has(i.type)).length,
-    open: incidents.filter((i: any) => i.status === "OPEN").length,
-    investigating: incidents.filter((i: any) => i.status === "INVESTIGATING").length,
-    actionTaken: incidents.filter((i: any) => i.status === "ACTION_TAKEN").length,
-    closed: incidents.filter((i: any) => i.status === "CLOSED").length,
-  };
+  const stats = summarizeIncidentOverview(incidents, categoryFilter);
   const visibleIncidents = incidents.filter((incident) =>
     matchesIncidentStatus(incident, statusFilter),
   );
@@ -90,71 +90,80 @@ export function IncidentsContent({
         ))}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-5">
-        <Link href={clearHref} className={cn("rounded-xl", !statusFilter && !categoryFilter && "ring-2 ring-primary")}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{t("stats.total.title")}</CardTitle>
-              <AlertCircle className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">{stats.total}</div>
-              <p className="text-xs text-muted-foreground">{t("stats.total.description")}</p>
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
+        <OverviewCard
+          href={clearHref}
+          active={!statusFilter && !categoryFilter}
+          title={t("stats.total.title")}
+          description={t("stats.total.description")}
+          value={stats.total}
+          icon={AlertCircle}
+        />
+        <OverviewCard
+          href={listHref(statusFilter, "avvik")}
+          active={categoryFilter === "avvik"}
+          title={t("stats.avvik.title")}
+          description={t("stats.avvik.description")}
+          value={stats.avvik}
+          icon={FileWarning}
+          valueClassName="text-blue-600"
+          iconClassName="text-blue-600"
+          borderClassName="border-l-4 border-l-blue-400"
+        />
+        <OverviewCard
+          href={listHref(statusFilter, "ruh")}
+          active={categoryFilter === "ruh"}
+          title={t("stats.ruh.title")}
+          description={t("stats.ruh.description")}
+          value={stats.ruh}
+          icon={ShieldAlert}
+          valueClassName="text-orange-600"
+          iconClassName="text-orange-600"
+          borderClassName="border-l-4 border-l-orange-400"
+        />
+      </div>
 
-        <Link href={listHref(statusFilter, "avvik")} className={cn("rounded-xl", categoryFilter === "avvik" && "ring-2 ring-primary")}>
-          <Card className="border-l-4 border-l-blue-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{t("stats.avvik.title")}</CardTitle>
-              <FileWarning className="h-4 w-4 text-blue-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-blue-600">{stats.avvik}</div>
-              <p className="text-xs text-muted-foreground">{t("stats.avvik.description")}</p>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href={listHref(statusFilter, "ruh")} className={cn("rounded-xl", categoryFilter === "ruh" && "ring-2 ring-primary")}>
-          <Card className="border-l-4 border-l-orange-400">
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{t("stats.ruh.title")}</CardTitle>
-              <ShieldAlert className="h-4 w-4 text-orange-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-orange-600">{stats.ruh}</div>
-              <p className="text-xs text-muted-foreground">{t("stats.ruh.description")}</p>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href={listHref("registered", categoryFilter)} className={cn("rounded-xl", statusFilter === "registered" && "ring-2 ring-primary")}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{t("stats.open.title")}</CardTitle>
-              <Clock className="h-4 w-4 text-red-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-red-600">{stats.open}</div>
-              <p className="text-xs text-muted-foreground">{t("stats.open.description")}</p>
-            </CardContent>
-          </Card>
-        </Link>
-
-        <Link href={listHref("closed", categoryFilter)} className={cn("rounded-xl", statusFilter === "closed" && "ring-2 ring-primary")}>
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">{t("stats.closed.title")}</CardTitle>
-              <CheckCircle className="h-4 w-4 text-green-600" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold text-green-600">{stats.closed}</div>
-              <p className="text-xs text-muted-foreground">{t("stats.closed.description")}</p>
-            </CardContent>
-          </Card>
-        </Link>
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <OverviewCard
+          href={listHref("registered", categoryFilter)}
+          active={statusFilter === "registered"}
+          title={t("stats.open.title")}
+          description={t("stats.open.description")}
+          value={stats.open}
+          icon={Clock}
+          valueClassName="text-red-600"
+          iconClassName="text-red-600"
+        />
+        <OverviewCard
+          href={listHref("investigating", categoryFilter)}
+          active={statusFilter === "investigating"}
+          title={t("stats.investigating.title")}
+          description={t("stats.investigating.description")}
+          value={stats.investigating}
+          icon={Search}
+          valueClassName="text-amber-600"
+          iconClassName="text-amber-600"
+        />
+        <OverviewCard
+          href={listHref("action", categoryFilter)}
+          active={statusFilter === "action"}
+          title={t("stats.actionTaken.title")}
+          description={t("stats.actionTaken.description")}
+          value={stats.actionTaken}
+          icon={Wrench}
+          valueClassName="text-blue-600"
+          iconClassName="text-blue-600"
+        />
+        <OverviewCard
+          href={listHref("closed", categoryFilter)}
+          active={statusFilter === "closed"}
+          title={t("stats.closed.title")}
+          description={t("stats.closed.description")}
+          value={stats.closed}
+          icon={CheckCircle}
+          valueClassName="text-green-600"
+          iconClassName="text-green-600"
+        />
       </div>
 
       {statusFilter === "open" ? (
@@ -174,5 +183,42 @@ export function IncidentsContent({
         </CardContent>
       </Card>
     </>
+  );
+}
+
+function OverviewCard({
+  href,
+  active,
+  title,
+  description,
+  value,
+  icon: Icon,
+  valueClassName,
+  iconClassName,
+  borderClassName,
+}: {
+  href: string;
+  active: boolean;
+  title: string;
+  description: string;
+  value: number;
+  icon: LucideIcon;
+  valueClassName?: string;
+  iconClassName?: string;
+  borderClassName?: string;
+}) {
+  return (
+    <Link href={href} className={cn("rounded-xl", active && "ring-2 ring-primary")}>
+      <Card className={borderClassName}>
+        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+          <CardTitle className="text-sm font-medium">{title}</CardTitle>
+          <Icon className={cn("h-4 w-4 text-muted-foreground", iconClassName)} />
+        </CardHeader>
+        <CardContent>
+          <div className={cn("text-2xl font-bold", valueClassName)}>{value}</div>
+          <p className="text-xs text-muted-foreground">{description}</p>
+        </CardContent>
+      </Card>
+    </Link>
   );
 }

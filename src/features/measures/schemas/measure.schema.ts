@@ -52,6 +52,11 @@ export const createMeasureSchema = z.object({
   incidentId: z.string().cuid().optional(),
   auditId: z.string().cuid().optional(),
   goalId: z.string().cuid().optional(),
+  fireDrillId: z.string().cuid().optional(),
+  environmentalAspectId: z.string().cuid().optional(),
+  mocId: z.string().cuid().optional(),
+  sjaId: z.string().cuid().optional(),
+  managementReviewId: z.string().cuid().optional(),
   title: z.string().min(3, "Tittel må være minst 3 tegn"),
   description: z.preprocess(
     (v) => (v === "" || v == null ? undefined : v),

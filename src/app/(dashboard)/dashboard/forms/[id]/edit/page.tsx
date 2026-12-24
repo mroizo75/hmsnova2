@@ -62,6 +62,7 @@ export default async function EditFormPage({ params }: { params: Promise<{ id: s
       label: field.label,
       placeholder: field.placeholder || "",
       helpText: field.helpText || "",
+      illustrationUrl: field.illustrationUrl || "",
       isRequired: field.isRequired,
       order: field.order,
       options: field.options ? JSON.parse(field.options) : undefined,

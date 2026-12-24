@@ -27,7 +27,11 @@ export default async function RootPage() {
     redirect("/admin");
   }
 
-  if (session.user.role === "ANSATT" && !session.user.extraRoles?.includes("LEDER")) {
+  if (
+    session.user.role === "ANSATT" &&
+    !session.user.extraRoles?.includes("LEDER") &&
+    !session.user.extraRoles?.includes("VARSLINGSANSVARLIG")
+  ) {
     const managesProject = session.user.tenantId
       ? await prisma.project.count({
           where: { tenantId: session.user.tenantId, projectManagerId: session.user.id },

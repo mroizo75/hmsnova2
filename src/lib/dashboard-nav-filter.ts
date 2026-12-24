@@ -33,6 +33,9 @@ export function getIndustrySimpleHrefs(industry: string | null | undefined): str
   return BRANSJE_MODULES[key]?.modules ?? [];
 }
 
+/** AML kap. 2 A: varslingsmottak og konfidensiell oppfølging kan ikke skjules av lagret meny. */
+const HANDLER_ALWAYS_VISIBLE_HREFS = new Set(["/dashboard/whistleblowing", "/konfidensielt"]);
+
 export function isHrefVisibleInSimpleMode(
   href: string,
   defaultSimple: boolean,
@@ -40,6 +43,7 @@ export function isHrefVisibleInSimpleMode(
   simpleMenuItems: string[] | null,
   industryHrefs: string[],
 ): boolean {
+  if (HANDLER_ALWAYS_VISIBLE_HREFS.has(href)) return true;
   // Lagret utvalg er menyen. alwaysShow og bransjepakke gjelder bare før noe er lagret.
   if (simpleMenuItems !== null) return simpleMenuItems.includes(href);
   if (alwaysShow) return true;

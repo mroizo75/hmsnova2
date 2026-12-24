@@ -35,6 +35,14 @@
     {
       "path": "/api/cron/ai-knowledge-reindex",
       "schedule": "0 4 * * 1"
+    },
+    {
+      "path": "/api/cron/intelligence-snapshot",
+      "schedule": "0 3 1 * *"
+    },
+    {
+      "path": "/api/cron/industry-patterns",
+      "schedule": "0 4 1 * *"
     }
   ]
 }

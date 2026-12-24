@@ -102,23 +102,6 @@ export async function fetchUserGapAnalysis(userId: string): Promise<UserGapResul
     },
   });
 
-  if (assignedProfiles.length === 0) {
-    return {
-      userId,
-      userName: userTenant.user.name,
-      userEmail: userTenant.user.email,
-      department: userTenant.department,
-      profiles: [],
-      totalRequirements: 0,
-      fulfilled: 0,
-      expired: 0,
-      missing: 0,
-      gapPercent: 100,
-      items: [],
-      criticalMissing: [],
-    };
-  }
-
   const reqMap = new Map<string, { requiredLevel: string; legalRef: string | null }>();
   for (const ap of assignedProfiles) {
     for (const req of ap.profile.requirements) {
@@ -127,6 +110,38 @@ export async function fetchUserGapAnalysis(userId: string): Promise<UserGapResul
         reqMap.set(req.courseKey, { requiredLevel: req.requiredLevel, legalRef: req.legalRef });
       }
     }
+  }
+
+  // AML § 3-1 og IK-HMS § 5 nr. 2: opplæringskrav fra risikovurderingen skal dekkes.
+  const riskRequirements = await prisma.riskTrainingRequirement.findMany({
+    where: { tenantId, isMandatory: true, risk: { ownerId: userId } },
+    select: { courseKey: true, reason: true },
+  });
+  for (const req of riskRequirements) {
+    const existing = reqMap.get(req.courseKey);
+    if (!existing) {
+      reqMap.set(req.courseKey, {
+        requiredLevel: "REQUIRED",
+        legalRef: req.reason ?? "Risikovurdering",
+      });
+    }
+  }
+
+  if (reqMap.size === 0) {
+    return {
+      userId,
+      userName: userTenant.user.name,
+      userEmail: userTenant.user.email,
+      department: userTenant.department,
+      profiles: assignedProfiles.map((ap) => ({ id: ap.profile.id, name: ap.profile.name })),
+      totalRequirements: 0,
+      fulfilled: 0,
+      expired: 0,
+      missing: 0,
+      gapPercent: 100,
+      items: [],
+      criticalMissing: [],
+    };
   }
 
   const trainings = await prisma.training.findMany({
@@ -208,9 +223,15 @@ export async function fetchTeamGapAnalysis() {
     select: { userId: true },
     distinct: ["userId"],
   });
+  const riskOwners = await prisma.risk.findMany({
+    where: { tenantId, trainingRequirements: { some: { isMandatory: true } } },
+    select: { ownerId: true },
+    distinct: ["ownerId"],
+  });
+  const userIds = [...new Set([...usersWithProfiles.map((row) => row.userId), ...riskOwners.map((row) => row.ownerId)])];
 
   const results: UserGapResult[] = [];
-  for (const { userId } of usersWithProfiles) {
+  for (const userId of userIds) {
     const gap = await fetchUserGapAnalysis(userId);
     if (gap) results.push(gap);
   }

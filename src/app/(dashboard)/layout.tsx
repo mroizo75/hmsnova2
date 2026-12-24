@@ -73,7 +73,8 @@ export default async function DashboardLayout({
         })
       : 0;
     const isSafetyRep = extraRoles.includes("VERNEOMBUD");
-    if (!isLeader && !isSafetyRep && managesProject === 0) {
+    const isWhistleblowHandler = extraRoles.includes("VARSLINGSANSVARLIG");
+    if (!isLeader && !isSafetyRep && !isWhistleblowHandler && managesProject === 0) {
       const tenantId = user.tenantId;
       const [membership, safetyAreas] = tenantId
         ? await Promise.all([

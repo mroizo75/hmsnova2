@@ -11,6 +11,7 @@ import {
 } from "@/features/audits/schemas/audit.schema";
 import { AuditLog } from "@/lib/audit-log";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
+import { ensureMeasureForAuditFinding } from "@/lib/hms-closed-loop";
 
 async function getSessionContext() {
   const tenantContext = await getRequiredTenantContext();
@@ -293,6 +294,8 @@ export async function createFinding(input: any) {
       },
     });
 
+    await ensureMeasureForAuditFinding(finding.id, tenantId);
+
     await AuditLog.log(
       tenantId,
       user.id,
@@ -337,6 +340,8 @@ export async function updateFinding(input: any) {
         updatedAt: new Date(),
       },
     });
+
+    await ensureMeasureForAuditFinding(finding.id, tenantId);
 
     await AuditLog.log(
       tenantId,

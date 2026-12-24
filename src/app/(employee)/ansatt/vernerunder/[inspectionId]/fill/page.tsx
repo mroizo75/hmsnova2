@@ -71,6 +71,7 @@ export default async function FillInspectionFormPage({ params }: PageProps) {
       label: field.label,
       placeholder: field.placeholder ?? undefined,
       helpText: field.helpText ?? undefined,
+      illustrationUrl: field.illustrationUrl ?? undefined,
       isRequired: field.isRequired,
       options: field.options ? JSON.parse(field.options as string) : undefined,
     })),

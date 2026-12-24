@@ -76,7 +76,8 @@ export default function LoginPage() {
           router.push("/select-tenant");
         } else if (
           session?.user?.role === "ANSATT" &&
-          !session.user.extraRoles?.includes("LEDER")
+          !session.user.extraRoles?.includes("LEDER") &&
+          !session.user.extraRoles?.includes("VARSLINGSANSVARLIG")
         ) {
           router.push("/ansatt");
         } else if (session?.user?.isTavleOnly) {

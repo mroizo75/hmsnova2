@@ -14,7 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getTranslations } from "next-intl/server";
 import { fetchRoutines, fetchRegulatoryRoutineSuggestions } from "@/server/queries/routine.queries";
-import { listRoutineFolders } from "@/server/actions/routine.actions";
+import { createBlankRoutine, listRoutineFolders } from "@/server/actions/routine.actions";
 import { RoutinesListContent } from "@/features/routines/components/routines-list-content";
 import { RegulatoryRoutinesSection } from "@/features/routines/components/regulatory-routines-section";
 
@@ -93,11 +93,27 @@ export default async function RutinerPage({
             </Button>
           </Link>
           <Link href="/dashboard/rutiner/maler">
-            <Button>
+            <Button variant="outline">
               <Plus className="h-4 w-4 mr-2" />
               {t("actions.createFromTemplate")}
             </Button>
           </Link>
+          {routinePerms?.canCreateRoutines ? (
+            <form
+              action={async () => {
+                "use server";
+                const created = await createBlankRoutine();
+                if (created.success) {
+                  redirect(`/dashboard/rutiner/${created.data.id}/edit`);
+                }
+              }}
+            >
+              <Button type="submit">
+                <Plus className="mr-2 h-4 w-4" />
+                Ny rutine
+              </Button>
+            </form>
+          ) : null}
         </div>
       </div>
 

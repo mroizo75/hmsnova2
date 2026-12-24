@@ -23,6 +23,7 @@ export interface EcoSignals {
   hasWasteSetup: boolean;
   hasEnergyData: boolean;
   hasBiodiversityAspect: boolean;
+  submittedCriteria: string[];
 }
 
 export const EMPTY_ECO_SIGNALS: EcoSignals = {
@@ -44,6 +45,7 @@ export const EMPTY_ECO_SIGNALS: EcoSignals = {
   hasWasteSetup: false,
   hasEnergyData: false,
   hasBiodiversityAspect: false,
+  submittedCriteria: [],
 };
 
 const AUTO_RULES: Record<string, (signals: EcoSignals) => boolean> = {
@@ -201,6 +203,7 @@ export function parseEvidenceKey(value: string): { kind: EvidenceKind; id: strin
 }
 
 export function criterionIsAutoSatisfied(criterionId: string, signals: EcoSignals): boolean {
+  if (signals.submittedCriteria.includes(criterionId)) return true;
   return AUTO_RULES[criterionId]?.(signals) ?? false;
 }
 

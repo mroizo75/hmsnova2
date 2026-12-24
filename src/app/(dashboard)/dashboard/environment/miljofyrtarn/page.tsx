@@ -6,6 +6,8 @@ import { prisma } from "@/lib/db";
 import { getPermissions } from "@/lib/permissions";
 import { getEcoBoard } from "@/server/eco-lighthouse-data";
 import { EcoLighthouseBoard } from "@/features/environment/components/eco-lighthouse-board";
+import { EcoLighthouseFormPack } from "@/features/environment/components/eco-lighthouse-form-pack";
+import { listEcoFormsForTenant } from "@/server/eco-lighthouse-forms";
 
 export default async function EcoLighthousePage() {
   const session = await getServerSession(authOptions);
@@ -20,7 +22,10 @@ export default async function EcoLighthousePage() {
   const permissions = getPermissions(membership.role, membership.extraRoles);
   if (!permissions.canReadEnvironment) return <div>Ingen tilgang til miljøstyring</div>;
 
-  const board = await getEcoBoard(session.user.tenantId);
+  const [board, forms] = await Promise.all([
+    getEcoBoard(session.user.tenantId),
+    listEcoFormsForTenant(session.user.tenantId),
+  ]);
 
   return (
     <div className="space-y-6">
@@ -42,6 +47,11 @@ export default async function EcoLighthousePage() {
             : ""}
         </p>
       ) : null}
+      <EcoLighthouseFormPack
+        forms={forms}
+        canGive={permissions.canUpdateEnvironment}
+        fillLinks
+      />
       <EcoLighthouseBoard
         rows={board.rows}
         percent={board.progress.percent}

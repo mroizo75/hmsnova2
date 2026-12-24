@@ -80,6 +80,7 @@ export async function GET(
           fieldType: field.fieldType,
           label: field.label,
           helpText: field.helpText,
+          illustrationUrl: field.illustrationUrl,
           placeholder: field.placeholder,
           isRequired: field.isRequired,
           options: parseOptions(field.options),

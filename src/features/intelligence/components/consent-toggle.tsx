@@ -6,25 +6,47 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { BarChart3, Shield, TrendingUp } from "lucide-react";
-import { updateIntelligenceConsent } from "@/server/actions/intelligence-consent.actions";
+import {
+  updateIntelligenceConsent,
+  updatePatternLearningConsent,
+} from "@/server/actions/intelligence-consent.actions";
 
 interface ConsentToggleProps {
   initialOptedIn: boolean;
+  initialPatternLearningOptedIn: boolean;
   isAdmin: boolean;
 }
 
-export function IntelligenceConsentToggle({ initialOptedIn, isAdmin }: ConsentToggleProps) {
+export function IntelligenceConsentToggle({
+  initialOptedIn,
+  initialPatternLearningOptedIn,
+  isAdmin,
+}: ConsentToggleProps) {
   const [optedIn, setOptedIn] = useState(initialOptedIn);
+  const [patternLearningOptedIn, setPatternLearningOptedIn] = useState(initialPatternLearningOptedIn);
   const [isPending, startTransition] = useTransition();
 
   function handleToggle(checked: boolean) {
     if (!isAdmin) return;
 
     setOptedIn(checked);
+    if (!checked) setPatternLearningOptedIn(false);
     startTransition(async () => {
       const result = await updateIntelligenceConsent(checked);
       if (!result.success) {
         setOptedIn(!checked);
+      }
+    });
+  }
+
+  function handlePatternToggle(checked: boolean) {
+    if (!isAdmin || !optedIn) return;
+
+    setPatternLearningOptedIn(checked);
+    startTransition(async () => {
+      const result = await updatePatternLearningConsent(checked);
+      if (!result.success) {
+        setPatternLearningOptedIn(!checked);
       }
     });
   }
@@ -93,6 +115,25 @@ export function IntelligenceConsentToggle({ initialOptedIn, isAdmin }: ConsentTo
             checked={optedIn}
             onCheckedChange={handleToggle}
             disabled={!isAdmin || isPending}
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border p-4">
+          <div className="space-y-1">
+            <Label htmlFor="pattern-learning-consent" className="text-base font-medium">
+              Bidra til anonymiserte bransjemønstre
+            </Label>
+            <p className="text-sm text-muted-foreground">
+              Valgfritt. Bare strukturerte felt som type, område, tiltakskategori og effekt brukes.
+              Fritekst, navn, skadebeskrivelser og varslingssaker inngår aldri. Krever minst 5
+              virksomheter før et mønster kan brukes. Av som standard.
+            </p>
+          </div>
+          <Switch
+            id="pattern-learning-consent"
+            checked={patternLearningOptedIn}
+            onCheckedChange={handlePatternToggle}
+            disabled={!isAdmin || isPending || !optedIn}
           />
         </div>
 

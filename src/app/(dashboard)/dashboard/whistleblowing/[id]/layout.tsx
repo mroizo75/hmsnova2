@@ -15,7 +15,7 @@ export default async function WhistleblowingDetailLayout({
     redirect("/dashboard");
   }
 
-  const handler = canViewWhistleblowingContent(session.user.role);
+  const handler = canViewWhistleblowingContent(session.user.role, session.user.extraRoles);
   const grant = handler
     ? true
     : await prisma.whistleblowAccessGrant.findFirst({

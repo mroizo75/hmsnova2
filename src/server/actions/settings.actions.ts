@@ -160,7 +160,11 @@ export async function updateTenantSimpleMenuItems(hrefs: string[]) {
       return { success: false, error: "Kun administratorer kan endre enkel meny" };
     }
 
-    const menuHrefs = aliasDashboardMenuHrefs(hrefs) ?? hrefs;
+    const aliasedMenuHrefs = aliasDashboardMenuHrefs(hrefs) ?? hrefs;
+    // AML kap. 2 A: varslingsansvarlig må alltid kunne nå innboksen, også når admin lagrer enkel meny.
+    const menuHrefs = aliasedMenuHrefs.includes("/dashboard/whistleblowing")
+      ? aliasedMenuHrefs
+      : [...aliasedMenuHrefs, "/dashboard/whistleblowing"];
     const [configs, tenantRecord] = await Promise.all([
       prisma.dashboardConfig.findMany({
         where: { tenantId },

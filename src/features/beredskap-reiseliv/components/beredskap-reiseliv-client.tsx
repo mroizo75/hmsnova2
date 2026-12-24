@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -258,6 +259,11 @@ export function BeredskapReiselivClient({ hendelser, evakueringsplaner, canEdit,
                           {h.guestName && <span><Users className="inline h-3 w-3 mr-1" />{h.guestName}</span>}
                           {h.location && <span><MapPin className="inline h-3 w-3 mr-1" />{h.location}</span>}
                         </p>
+                      )}
+                      {h.incidentId && (
+                        <Link href={`/dashboard/incidents/${h.incidentId}`} className="text-sm underline">
+                          Åpne avvik
+                        </Link>
                       )}
                       {canEdit && h.status !== "LUKKET" && (
                         <Button size="sm" variant="outline" onClick={() => closeHendelse(h.id)}>

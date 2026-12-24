@@ -43,6 +43,9 @@ export default async function IntelligencePage() {
         </div>
         <div className="flex gap-2">
           <QuarterlyReportButton />
+          <Link href="/admin/intelligence/playbooks">
+            <Button variant="outline">Spillbøker</Button>
+          </Link>
           <Link href="/admin/intelligence/api-keys">
             <Button variant="outline">
               <Key className="h-4 w-4 mr-2" />

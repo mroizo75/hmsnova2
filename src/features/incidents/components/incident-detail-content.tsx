@@ -245,8 +245,31 @@ export function IncidentDetailContent({
                 <Badge className="bg-violet-100 text-violet-800 border-violet-300">Ekstern</Badge>
               ) : incident.source === "CHECKLIST" ? (
                 <Badge className="bg-amber-100 text-amber-900 border-amber-300">Sjekkliste</Badge>
+              ) : incident.source === "RUH" ? (
+                <Badge className="bg-rose-100 text-rose-800 border-rose-300">RUH</Badge>
+              ) : incident.source === "SKJENKING" ? (
+                <Badge className="bg-purple-100 text-purple-800 border-purple-300">Skjenking</Badge>
+              ) : incident.source === "GJESTEHENDELSE" ? (
+                <Badge className="bg-sky-100 text-sky-800 border-sky-300">Gjestehendelse</Badge>
               ) : (
                 <Badge className="bg-slate-100 text-slate-700 border-slate-300">Intern</Badge>
+              )}
+              {incident.ruhReport?.id && (
+                <Link href={`/dashboard/ruh/${incident.ruhReport.id}`}>
+                  <Badge variant="outline">
+                    RUH {incident.ruhReport.ruhNummer ?? ""}
+                  </Badge>
+                </Link>
+              )}
+              {incident.skjenkeHendelse?.id && (
+                <Link href="/dashboard/skjenking">
+                  <Badge variant="outline">Skjenkekontroll</Badge>
+                </Link>
+              )}
+              {incident.gjesteHendelse?.id && (
+                <Link href="/dashboard/bcm">
+                  <Badge variant="outline">Gjestehendelse</Badge>
+                </Link>
               )}
             </div>
           </div>

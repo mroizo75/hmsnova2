@@ -14,11 +14,12 @@ export async function GET(
     const { path: pathArray } = await params;
     const fileKey = pathArray.join("/");
     const isPublicBlogImage = fileKey.startsWith("blog/images/");
+    const isLibraryFile = fileKey.startsWith("library/");
     const session = await getServerSession(authOptions);
     if (!session && !isPublicBlogImage) {
       return new NextResponse("Unauthorized", { status: 401 });
     }
-    if (!isPublicBlogImage) {
+    if (!isPublicBlogImage && !isLibraryFile) {
       const sessionTenantId = session?.user?.tenantId;
       const corporateGroupId = session?.user?.corporateGroupId;
 

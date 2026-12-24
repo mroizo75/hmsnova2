@@ -93,3 +93,38 @@ export function matchesIncidentCategory(
   const isRuh = RUH_INCIDENT_TYPES.has(incident.type);
   return filter === "ruh" ? isRuh : !isRuh;
 }
+
+export type IncidentOverviewCounts = {
+  total: number;
+  avvik: number;
+  ruh: number;
+  open: number;
+  investigating: number;
+  actionTaken: number;
+  closed: number;
+};
+
+/**
+ * Oversikt på avvikssiden.
+ * IK-HMS § 5 nr. 7 og ISO 9001 kap. 10.2: et avvik er ikke ferdig før det er lukket.
+ * Åpen, under behandling og tiltak iverksatt skal derfor telles hver for seg,
+ * slik at summen av statusene er lik totalt.
+ */
+export function summarizeIncidentOverview(
+  incidents: ReadonlyArray<{ type: string; status: string }>,
+  category?: IncidentCategoryFilter,
+): IncidentOverviewCounts {
+  const scoped = incidents.filter((incident) => matchesIncidentCategory(incident, category));
+  const countStatus = (status: string) =>
+    scoped.filter((incident) => incident.status === status).length;
+
+  return {
+    total: incidents.length,
+    avvik: incidents.filter((incident) => matchesIncidentCategory(incident, "avvik")).length,
+    ruh: incidents.filter((incident) => matchesIncidentCategory(incident, "ruh")).length,
+    open: countStatus("OPEN"),
+    investigating: countStatus("INVESTIGATING"),
+    actionTaken: countStatus("ACTION_TAKEN"),
+    closed: countStatus("CLOSED"),
+  };
+}

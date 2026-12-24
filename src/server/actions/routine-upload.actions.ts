@@ -1,10 +1,21 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { RoutineDocumentKind, RoutineStatus } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getStorage, generateFileKey } from "@/lib/storage";
 import { requirePermission, getAuthContext } from "@/lib/server-authorization";
-import { validateElectroUploadFile } from "@/lib/electro-upload";
+import { generateChangeNumber } from "@/lib/change-number";
+import {
+  emptyRoutineContent,
+  withRoutineAttachments,
+  withRoutineFigures,
+} from "@/lib/routine-content-model";
+import {
+  isRoutineImageMime,
+  routineMediaPublicUrl,
+  validateRoutineDocumentFile,
+} from "@/lib/routine-media-upload";
 
 function sanitizeTitle(raw: string | null | undefined): string {
   const t = (raw ?? "").trim();
@@ -24,6 +35,68 @@ function sanitizeOptionalText(raw: string | null | undefined, max: number): stri
     throw new Error(`Tekst er for lang (maks ${max} tegn)`);
   }
   return t;
+}
+
+async function createDigitalRoutineFromUpload(params: {
+  tenantId: string;
+  userId: string;
+  title: string;
+  description: string | null;
+  documentType: string;
+  file: File;
+}) {
+  const documentKind =
+    params.documentType === "INSTRUKS" ? RoutineDocumentKind.PROSEDYRE : RoutineDocumentKind.RUTINE;
+  const mime = params.file.type || "application/octet-stream";
+  const storage = getStorage();
+  const fileKey = generateFileKey(params.tenantId, "routines/uploads", params.file.name);
+  await storage.upload(fileKey, params.file);
+  const src = routineMediaPublicUrl(fileKey);
+
+  let content = emptyRoutineContent();
+  if (isRoutineImageMime(mime)) {
+    content = withRoutineFigures(content, [
+      {
+        src,
+        alt: params.title,
+        caption: params.description ?? "",
+      },
+    ]);
+  } else {
+    content = withRoutineAttachments(content, [
+      {
+        src,
+        name: params.file.name,
+        mime,
+      },
+    ]);
+  }
+
+  const routine = await prisma.routine.create({
+    data: {
+      tenantId: params.tenantId,
+      title: params.title,
+      description: params.description,
+      documentKind,
+      content,
+      status: RoutineStatus.DRAFT,
+      createdBy: params.userId,
+    },
+  });
+
+  const changeNumber = await generateChangeNumber(params.tenantId);
+  await prisma.routineVersion.create({
+    data: {
+      routineId: routine.id,
+      versionNumber: 1,
+      changeNumber,
+      changeSummary: "Rutine opprettet fra opplastet fil",
+      content,
+      changedById: params.userId,
+    },
+  });
+
+  return routine;
 }
 
 export async function listRoutineUploadedDocumentsForDashboard() {
@@ -80,7 +153,7 @@ export async function createRoutineUploadedDocument(formData: FormData) {
     if (!(file instanceof File)) {
       return { success: false as const, error: { code: "MISSING_FILE", message: "Velg en fil." } };
     }
-    const valErr = validateElectroUploadFile(file);
+    const valErr = validateRoutineDocumentFile(file);
     if (valErr) {
       return { success: false as const, error: valErr };
     }
@@ -89,37 +162,80 @@ export async function createRoutineUploadedDocument(formData: FormData) {
     const rawType = String(formData.get("documentType") ?? "RUTINE").trim();
     const documentType = rawType === "INSTRUKS" ? "INSTRUKS" : "RUTINE";
 
-    const last = await prisma.routineUploadedDocument.findFirst({
-      where: { tenantId: context.tenantId },
-      orderBy: { sortOrder: "desc" },
-      select: { sortOrder: true },
-    });
-    const sortOrder = (last?.sortOrder ?? 0) + 1;
-
-    const storage = getStorage();
-    const fileKey = generateFileKey(context.tenantId, "routines/uploads", file.name);
-    await storage.upload(fileKey, file);
-
-    await prisma.routineUploadedDocument.create({
-      data: {
-        tenantId: context.tenantId,
-        title,
-        description,
-        documentType,
-        fileKey,
-        mime: file.type || "application/octet-stream",
-        originalFileName: file.name,
-        sortOrder,
-        createdById: context.userId,
-      },
+    const routine = await createDigitalRoutineFromUpload({
+      tenantId: context.tenantId,
+      userId: context.userId,
+      title,
+      description,
+      documentType,
+      file,
     });
 
     revalidatePath("/dashboard/rutiner");
     revalidatePath("/ansatt/rutiner");
-    return { success: true as const };
+    return { success: true as const, data: { routineId: routine.id } };
   } catch (error: unknown) {
     const message = error instanceof Error ? error.message : "Kunne ikke lagre dokumentet";
     return { success: false as const, error: { code: "CREATE_FAILED", message } };
+  }
+}
+
+export async function convertRoutineUploadedDocument(id: string) {
+  try {
+    const context = await requirePermission("canCreateRoutines");
+    const row = await prisma.routineUploadedDocument.findFirst({
+      where: { id, tenantId: context.tenantId },
+    });
+    if (!row) {
+      return { success: false as const, error: { code: "NOT_FOUND", message: "Fant ikke dokumentet." } };
+    }
+
+    const documentKind =
+      row.documentType === "INSTRUKS" ? RoutineDocumentKind.PROSEDYRE : RoutineDocumentKind.RUTINE;
+    const src = routineMediaPublicUrl(row.fileKey);
+    let content = emptyRoutineContent();
+    if (isRoutineImageMime(row.mime)) {
+      content = withRoutineFigures(content, [
+        { src, alt: row.title, caption: row.description ?? "" },
+      ]);
+    } else {
+      content = withRoutineAttachments(content, [
+        { src, name: row.originalFileName, mime: row.mime },
+      ]);
+    }
+
+    const routine = await prisma.routine.create({
+      data: {
+        tenantId: context.tenantId,
+        title: row.title,
+        description: row.description,
+        documentKind,
+        content,
+        status: RoutineStatus.DRAFT,
+        createdBy: context.userId,
+      },
+    });
+
+    const changeNumber = await generateChangeNumber(context.tenantId);
+    await prisma.routineVersion.create({
+      data: {
+        routineId: routine.id,
+        versionNumber: 1,
+        changeNumber,
+        changeSummary: "Rutine opprettet fra tidligere opplastet dokument",
+        content,
+        changedById: context.userId,
+      },
+    });
+
+    await prisma.routineUploadedDocument.delete({ where: { id: row.id } });
+
+    revalidatePath("/dashboard/rutiner");
+    revalidatePath("/ansatt/rutiner");
+    return { success: true as const, data: { routineId: routine.id } };
+  } catch (error: unknown) {
+    const message = error instanceof Error ? error.message : "Kunne ikke gjøre om dokumentet";
+    return { success: false as const, error: { code: "CONVERT_FAILED", message } };
   }
 }
 
@@ -146,7 +262,7 @@ export async function deleteRoutineUploadedDocument(id: string) {
       const storage = getStorage();
       await storage.delete(row.fileKey);
     } catch {
-      // ignore
+      // Filen kan allerede være borte.
     }
     revalidatePath("/dashboard/rutiner");
     revalidatePath("/ansatt/rutiner");

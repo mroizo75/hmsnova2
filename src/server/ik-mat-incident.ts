@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/db";
 import { generateSequenceNumber } from "@/lib/sequence";
 import { IK_MAT_SOURCE } from "@/lib/ik-mat-avvik";
-import { notifyCreatedIncident } from "@/lib/incident-notification-routing.server";
+import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 
 export async function createIkMatDeviation(input: {
   tenantId: string;
@@ -27,6 +27,7 @@ export async function createIkMatDeviation(input: {
     occurredAt.getFullYear(),
   );
 
+  const departmentId = await resolveIncidentDepartmentId(input.tenantId, input.reportedBy, null);
   const incident = await prisma.incident.create({
     data: {
       tenantId: input.tenantId,
@@ -40,6 +41,7 @@ export async function createIkMatDeviation(input: {
       immediateAction: input.immediateAction ?? null,
       projectReference: IK_MAT_SOURCE,
       subcategoryKeys: JSON.stringify([input.subcategoryKey]),
+      departmentId,
       stage: "REPORTED",
     },
     select: { id: true, avviksnummer: true, title: true },

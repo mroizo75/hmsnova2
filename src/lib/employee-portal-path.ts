@@ -1,11 +1,16 @@
 import { parseExtraRoles } from "@/lib/extra-roles";
 
-/** Ansatt uten leder- eller verneombudsrolle bruker ansattportalen, ikke dashboard. */
+/** Ansatt uten leder-, verneombuds- eller varslingsansvarligrolle bruker ansattportalen. */
 export function employeeUsesPortalOnly(
   role: string | null | undefined,
   extraRoles: readonly string[],
 ): boolean {
-  return role === "ANSATT" && !extraRoles.includes("LEDER") && !extraRoles.includes("VERNEOMBUD");
+  return (
+    role === "ANSATT" &&
+    !extraRoles.includes("LEDER") &&
+    !extraRoles.includes("VERNEOMBUD") &&
+    !extraRoles.includes("VARSLINGSANSVARLIG")
+  );
 }
 
 export function pathForMember(

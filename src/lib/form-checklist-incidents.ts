@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/db";
-import { notifyCreatedIncident } from "@/lib/incident-notification-routing.server";
+import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
 import { generateSequenceNumber } from "@/lib/sequence";
 import type { FormDeviationReportItem } from "@/lib/form-deviation-answer";
 
@@ -19,6 +19,8 @@ export async function createIncidentsFromFormChecklist(input: {
   const year = new Date().getFullYear();
   let created = 0;
 
+  const departmentId = await resolveIncidentDepartmentId(input.tenantId, input.reporterId, null);
+
   for (const item of input.items) {
     const avviksnummer = await generateSequenceNumber(input.tenantId, "AVVIK", year);
     const reference = input.submissionNumber ? ` (${input.submissionNumber})` : "";
@@ -37,6 +39,7 @@ export async function createIncidentsFromFormChecklist(input: {
         occurredAt: new Date(),
         reportedBy: input.reporterId,
         projectId: input.projectId,
+        departmentId,
         source: "FORM",
         stage: "REPORTED",
       },

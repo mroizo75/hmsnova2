@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -9,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Plus, X } from "lucide-react";
 import { FormField } from "./form-builder";
+import { useToast } from "@/hooks/use-toast";
 
 interface PropertiesPanelProps {
   selectedField: FormField | null;
@@ -16,6 +18,9 @@ interface PropertiesPanelProps {
 }
 
 export function PropertiesPanel({ selectedField, onUpdateField }: PropertiesPanelProps) {
+  const [uploading, setUploading] = useState(false);
+  const { toast } = useToast();
+
   if (!selectedField) {
     return (
       <Card className="sticky top-6">
@@ -71,7 +76,7 @@ export function PropertiesPanel({ selectedField, onUpdateField }: PropertiesPane
         </div>
 
         {/* Placeholder */}
-        {!["CHECKBOX", "RADIO", "FILE", "SIGNATURE", "LIKERT_SCALE", "SECTION_HEADER", "PROJECT"].includes(selectedField.type) && (
+        {!["CHECKBOX", "RADIO", "FILE", "SIGNATURE", "LIKERT_SCALE", "SECTION_HEADER", "PROJECT", "IMAGE"].includes(selectedField.type) && (
           <div>
             <Label>Plassholder</Label>
             <Input
@@ -95,8 +100,63 @@ export function PropertiesPanel({ selectedField, onUpdateField }: PropertiesPane
           />
         </div>
 
+        <div>
+          <Label>Visningsbilde</Label>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Bildet vises når skjemaet fylles ut, slik at det er tydelig hva som skal gjøres.
+          </p>
+          {selectedField.illustrationUrl ? (
+            <img
+              src={selectedField.illustrationUrl}
+              alt={selectedField.label}
+              className="mt-2 w-full rounded-md border bg-white"
+            />
+          ) : null}
+          <Input
+            className="mt-2"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            disabled={uploading}
+            onChange={async (event) => {
+              const file = event.target.files?.[0];
+              if (!file) return;
+              setUploading(true);
+              try {
+                const body = new FormData();
+                body.set("file", file);
+                const response = await fetch("/api/forms/illustration", { method: "POST", body });
+                const data = (await response.json()) as { url?: string; error?: string };
+                if (!response.ok || !data.url) {
+                  throw new Error(data.error || "Kunne ikke laste opp bildet");
+                }
+                onUpdateField(selectedField.id, { illustrationUrl: data.url });
+              } catch (error: unknown) {
+                toast({
+                  variant: "destructive",
+                  title: "Kunne ikke laste opp bildet",
+                  description: error instanceof Error ? error.message : "Ukjent feil",
+                });
+              } finally {
+                setUploading(false);
+                event.target.value = "";
+              }
+            }}
+          />
+          {selectedField.illustrationUrl ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              className="mt-2 text-destructive"
+              onClick={() => onUpdateField(selectedField.id, { illustrationUrl: "" })}
+            >
+              Fjern bilde
+            </Button>
+          ) : null}
+        </div>
+
         {/* Required */}
-        {selectedField.type !== "SECTION_HEADER" && (
+        {selectedField.type !== "SECTION_HEADER" && selectedField.type !== "IMAGE" && (
           <div className="flex items-center space-x-2 pt-2">
             <Checkbox
               id="required"

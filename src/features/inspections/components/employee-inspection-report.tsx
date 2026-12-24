@@ -183,7 +183,7 @@ export function EmployeeInspectionReport({
               </CardHeader>
               <CardContent className="space-y-4">
                 {data.formTemplate.fields
-                  .filter((field) => field.fieldType !== "SECTION_HEADER")
+                  .filter((field) => field.fieldType !== "SECTION_HEADER" && field.fieldType !== "IMAGE")
                   .map((field) => {
                     const value = data.formSubmission?.fieldValues.find((item) => item.fieldId === field.id);
                     const fileKeys = parseFormFileKeys(value?.fileKey);

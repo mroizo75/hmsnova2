@@ -1,6 +1,18 @@
 import type { Prisma } from "@prisma/client";
 
-export const MEASURE_LIST_SOURCES = ["risk", "incident", "audit", "goal", "inspection", "meeting"] as const;
+export const MEASURE_LIST_SOURCES = [
+  "risk",
+  "incident",
+  "audit",
+  "goal",
+  "inspection",
+  "meeting",
+  "environment",
+  "fireDrill",
+  "moc",
+  "sja",
+  "review",
+] as const;
 
 export type MeasureListSource = (typeof MEASURE_LIST_SOURCES)[number];
 
@@ -25,5 +37,17 @@ export function measureListSourceWhere(source: string | undefined): Prisma.Measu
       return { inspectionFindings: { some: {} } };
     case "meeting":
       return { decisionMeasures: { some: {} } };
+    case "environment":
+      return { environmentalAspectId: { not: null } };
+    case "fireDrill":
+      return { fireDrillId: { not: null } };
+    case "moc":
+      return { mocId: { not: null } };
+    case "sja":
+      return { sjaId: { not: null } };
+    case "review":
+      return {
+        OR: [{ employeeReviewActionId: { not: null } }, { managementReviewId: { not: null } }],
+      };
   }
 }

@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth/next";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
+import { normalizeFormIllustrationUrl } from "@/lib/form-illustration";
 
 export async function GET(request: NextRequest) {
   try {
@@ -108,7 +109,8 @@ export async function POST(request: NextRequest) {
             label: field.label,
             placeholder: field.placeholder,
             helpText: field.helpText,
-            isRequired: field.isRequired,
+            illustrationUrl: normalizeFormIllustrationUrl(field.illustrationUrl),
+            isRequired: field.type === "IMAGE" || field.type === "SECTION_HEADER" ? false : field.isRequired,
             order: field.order,
             options: field.options ? JSON.stringify(field.options) : null,
           })),
@@ -180,6 +182,7 @@ export async function PUT(request: NextRequest) {
       label: string;
       placeholder?: string;
       helpText?: string;
+      illustrationUrl?: string;
       isRequired?: boolean;
       order?: number;
       options?: unknown;
@@ -246,7 +249,8 @@ export async function PUT(request: NextRequest) {
           label: field.label,
           placeholder: field.placeholder,
           helpText: field.helpText,
-          isRequired: !!field.isRequired,
+          illustrationUrl: normalizeFormIllustrationUrl(field.illustrationUrl),
+          isRequired: field.type === "IMAGE" || field.type === "SECTION_HEADER" ? false : !!field.isRequired,
           order: nextOrder,
           options: Array.isArray(field.options) ? JSON.stringify(field.options) : null,
         };
