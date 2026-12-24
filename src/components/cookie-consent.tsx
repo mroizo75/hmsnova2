@@ -239,8 +239,8 @@ export function CookieConsent() {
                   <div>
                     <h4 className="font-semibold">Analyse-cookies</h4>
                     <p className="text-sm text-muted-foreground mt-1">
-                      Hjelper oss å forstå hvordan du bruker nettstedet slik at vi kan forbedre det. 
-                      Vi bruker Google Analytics med IP-anonymisering.
+                      Hjelper oss å forstå hvordan du bruker nettstedet slik at vi kan forbedre det.
+                      Med samtykke lagres en førsteparts-ID slik at vi kan se kundereisen over flere dager.
                     </p>
                   </div>
                 </div>

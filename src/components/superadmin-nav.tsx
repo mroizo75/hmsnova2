@@ -31,6 +31,7 @@ import {
   Megaphone,
   Wrench,
   Heart,
+  LineChart,
 } from "lucide-react";
 import { Badge } from "./ui/badge";
 import { AdminOnlineBadge } from "@/components/admin-online-badge";
@@ -40,6 +41,7 @@ const allNavItems = [
   { href: "/admin", label: "Oversikt", icon: LayoutDashboard, supportAccess: true },
   { href: "/admin/support", label: "Support", icon: Headphones, supportAccess: true },
   { href: "/admin/registrations", label: "Nye registreringer", icon: UserPlus, supportAccess: true },
+  { href: "/admin/trafikk", label: "Trafikk og kilder", icon: LineChart, supportAccess: true },
   { href: "/admin/tenants", label: "Bedrifter", icon: Building2, supportAccess: true },
   { href: "/admin/hms-handbok", label: "HMS-håndbok", icon: BookOpen, supportAccess: true },
   { href: "/admin/bht", label: "BHT-kunder", icon: Stethoscope, supportAccess: true },

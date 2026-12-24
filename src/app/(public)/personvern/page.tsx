@@ -137,7 +137,8 @@ export default function PersonvernPage() {
                   <h4 className="font-semibold">Berettiget interesse (Art. 6.1.f)</h4>
                   <p className="text-sm text-muted-foreground">
                     Forbedre tjenesten, analysere bruksmønstre, forebygge svindel og misbruk, 
-                    gi kundesupport. Generere anonymisert bransjestatistikk og benchmarks 
+                    gi kundesupport. Måle hvilke kanaler og sider som gir nye bedriftskunder,
+                    uten å lagre IP-adresse. Generere anonymisert bransjestatistikk og benchmarks 
                     (HMS Nova Safety Intelligence) — se punkt 3b nedenfor.
                   </p>
                 </div>

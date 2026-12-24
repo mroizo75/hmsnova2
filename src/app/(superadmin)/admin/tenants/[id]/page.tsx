@@ -28,6 +28,7 @@ import { BreakGlassRequestCard } from "@/features/whistleblowing/components/brea
 import { HandbookServiceFillForm } from "@/features/admin/components/handbook-service-fill-form";
 import { AdminTenantUsersCard } from "@/features/admin/components/admin-tenant-users-card";
 import { AdminConsultantAccessCard } from "@/features/admin/components/admin-consultant-access-card";
+import { TenantAcquisitionCard } from "@/features/admin/components/tenant-acquisition-card";
 import { 
   ArrowLeft,
   Building2, 
@@ -187,6 +188,8 @@ async function TenantDetails({
               </CardContent>
             </Card>
           </div>
+
+          <TenantAcquisitionCard tenantId={tenant.id} />
 
           {/* Tenant Info - kun synlig for superadmin */}
           {isSuperAdmin && (

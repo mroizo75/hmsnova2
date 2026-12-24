@@ -11,6 +11,7 @@ import { getRegistrationDetails } from "@/server/actions/onboarding.actions";
 import { ActivateTenantForm } from "@/features/admin/components/activate-tenant-form";
 import { RejectRegistrationForm } from "@/features/admin/components/reject-registration-form";
 import { ResendWelcomeEmailForm } from "@/features/admin/components/resend-welcome-email-form";
+import { TenantAcquisitionCard } from "@/features/admin/components/tenant-acquisition-card";
 import { 
   ArrowLeft,
   Building2, 
@@ -190,6 +191,8 @@ async function RegistrationDetails({ id }: { id: string }) {
               </div>
             </CardContent>
           </Card>
+
+          <TenantAcquisitionCard tenantId={registration.id} />
 
           {/* Subscription info */}
           {registration.subscription && (

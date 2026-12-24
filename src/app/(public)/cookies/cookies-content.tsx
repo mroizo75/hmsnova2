@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Cookie, Shield, BarChart, Target, Settings } from "lucide-react";
 
 export function CookiesContent() {
-  const lastUpdated = "2. november 2024";
+  const lastUpdated = "24. desember 2026";
 
   return (
     <div className="bg-gradient-to-b from-background to-muted/20">
@@ -165,12 +165,21 @@ export function CookiesContent() {
                     </div>
                   </div>
                   
-                  <div>
+                  <div className="border-b pb-2">
                     <p className="font-semibold">_gat (Google Analytics)</p>
                     <div className="grid grid-cols-2 gap-2 mt-1 text-xs text-muted-foreground">
                       <div><strong>Formål:</strong> Analyse</div>
                       <div><strong>Varighet:</strong> 1 minutt</div>
                       <div className="col-span-2"><strong>Beskrivelse:</strong> Brukes til å redusere antall forespørsler</div>
+                    </div>
+                  </div>
+
+                  <div>
+                    <p className="font-semibold">hms_vid</p>
+                    <div className="grid grid-cols-2 gap-2 mt-1 text-xs text-muted-foreground">
+                      <div><strong>Formål:</strong> Førsteparts kundereise</div>
+                      <div><strong>Varighet:</strong> 90 dager</div>
+                      <div className="col-span-2"><strong>Beskrivelse:</strong> Kobler besøk til senere registrering når du har godtatt analyse. IP lagres ikke.</div>
                     </div>
                   </div>
                 </div>

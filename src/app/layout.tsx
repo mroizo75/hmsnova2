@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import type { Metadata, Viewport } from "next";
 import { getServerSession } from "next-auth";
 import { getLocale, getMessages } from "next-intl/server";
@@ -6,6 +7,7 @@ import { Providers } from "./providers";
 import { CookieConsent } from "@/components/cookie-consent";
 import { ChatGptAdsPixel } from "@/components/chatgpt-ads-pixel";
 import { AITracker } from "@/components/ai-tracker";
+import { AcquisitionTracker } from "@/components/acquisition-tracker";
 import { Toaster } from "sonner";
 import {
   SITE_CONFIG,
@@ -83,6 +85,9 @@ export default async function RootLayout({
         <Providers locale={locale} messages={messages} session={session} nowISO={nowISO}>
           <ChatGptAdsPixel />
           <AITracker />
+          <Suspense fallback={null}>
+            <AcquisitionTracker />
+          </Suspense>
           {children}
           <Toaster position="top-center" richColors />
         </Providers>

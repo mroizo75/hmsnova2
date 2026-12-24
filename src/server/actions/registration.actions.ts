@@ -3,6 +3,7 @@
 import { z } from "zod";
 import { checkServerActionRateLimit } from "@/lib/server-action-rate-limit";
 import { cookies, headers } from "next/headers";
+import { recordTenantAcquisition } from "@/lib/acquisition/convert";
 import { sendOpenAiRegistrationCompleted } from "@/lib/openai-ads";
 import { prisma } from "@/lib/db";
 import { Resend } from "resend";
@@ -345,6 +346,22 @@ export async function submitRegistrationRequest(formData: FormData) {
     });
 
     const { tenant, isExistingUser, userId } = result;
+
+    try {
+      const cookieStore = await cookies();
+      await recordTenantAcquisition({
+        tenantId: tenant.id,
+        registrationSource: validated.registrationSource || "registrer-bedrift",
+        registrationPath: "/registrer-bedrift",
+        headers: requestHeaders,
+        cookieHeader: cookieStore
+          .getAll()
+          .map((cookie) => `${cookie.name}=${cookie.value}`)
+          .join("; "),
+      });
+    } catch {
+      // Kildesporing skal ikke stoppe registreringen.
+    }
 
     if (consultant) {
       await createPendingConsultantAccessRequest({

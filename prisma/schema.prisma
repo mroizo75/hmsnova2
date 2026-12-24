@@ -556,6 +556,8 @@ model Tenant {
   boardingTemplates                   BoardingTemplate[]
   boardings                           Boarding[]
   contractAcceptances                 ContractAcceptance[]
+  acquisition                         TenantAcquisition?
+  acquisitionVisitor                  AcquisitionVisitor?
   competenceProfiles                  CompetenceProfile[]
   competenceStatements                CompetenceStatement[]
   competenceRatings                   EmployeeCompetenceRating[]
@@ -9148,4 +9150,125 @@ model MocAffectedUser {
 
   @@unique([mocId, userId])
   @@index([userId])
+}
+
+// ============================================
+// Førsteparts anskaffelse og kundereise
+// GDPR art. 6.1.f — berettiget interesse for å vite hvor kunder kommer fra.
+// IP lagres ikke. Fingeravtrykk er daglig hash. Besøksdata slettes etter 90/180 dager.
+// ============================================
+
+model AcquisitionVisitor {
+  id             String    @id @default(cuid())
+  cookieId       String?   @unique
+  fingerprint    String
+  firstSeenAt    DateTime  @default(now())
+  lastSeenAt     DateTime
+  landingPath    String    @db.VarChar(500)
+  landingQuery   String?   @db.Text
+  referrerUrl    String?   @db.Text
+  referrerHost   String?   @db.VarChar(255)
+  channel        String    @db.VarChar(64)
+  source         String    @db.VarChar(128)
+  medium         String?   @db.VarChar(128)
+  campaign       String?   @db.VarChar(191)
+  term           String?   @db.VarChar(191)
+  content        String?   @db.VarChar(191)
+  gclid          String?   @db.VarChar(191)
+  fbclid         String?   @db.VarChar(191)
+  msclkid        String?   @db.VarChar(191)
+  device         String    @db.VarChar(32)
+  country        String?   @db.VarChar(8)
+  pageViewCount  Int       @default(0)
+  convertedAt    DateTime?
+  tenantId       String?   @unique
+  tenant         Tenant?   @relation(fields: [tenantId], references: [id], onDelete: SetNull)
+  sessions       AcquisitionSession[]
+  pageViews      AcquisitionPageView[]
+
+  @@index([fingerprint])
+  @@index([firstSeenAt])
+  @@index([lastSeenAt])
+  @@index([channel])
+  @@index([convertedAt])
+}
+
+model AcquisitionSession {
+  id            String   @id @default(cuid())
+  visitorId     String
+  visitor       AcquisitionVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  startedAt     DateTime @default(now())
+  lastSeenAt    DateTime
+  landingPath   String   @db.VarChar(500)
+  referrerHost  String?  @db.VarChar(255)
+  channel       String   @db.VarChar(64)
+  source        String   @db.VarChar(128)
+  medium        String?  @db.VarChar(128)
+  campaign      String?  @db.VarChar(191)
+  device        String   @db.VarChar(32)
+  pageViewCount Int      @default(0)
+  pageViews     AcquisitionPageView[]
+
+  @@index([visitorId])
+  @@index([startedAt])
+  @@index([channel])
+}
+
+model AcquisitionPageView {
+  id        String   @id @default(cuid())
+  visitorId String
+  sessionId String
+  visitor   AcquisitionVisitor @relation(fields: [visitorId], references: [id], onDelete: Cascade)
+  session   AcquisitionSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  path      String   @db.VarChar(500)
+  query     String?  @db.Text
+  title     String?  @db.VarChar(255)
+  viewedAt  DateTime @default(now())
+
+  @@index([viewedAt])
+  @@index([path])
+  @@index([visitorId])
+  @@index([sessionId])
+}
+
+model TenantAcquisition {
+  id                  String   @id @default(cuid())
+  tenantId            String   @unique
+  tenant              Tenant   @relation(fields: [tenantId], references: [id], onDelete: Cascade)
+  visitorId           String?
+  firstTouchChannel   String   @db.VarChar(64)
+  firstTouchSource    String   @db.VarChar(128)
+  firstTouchMedium    String?  @db.VarChar(128)
+  firstTouchCampaign  String?  @db.VarChar(191)
+  firstTouchTerm      String?  @db.VarChar(191)
+  firstTouchLanding   String?  @db.VarChar(500)
+  firstTouchReferrer  String?  @db.Text
+  lastTouchChannel    String   @db.VarChar(64)
+  lastTouchSource     String   @db.VarChar(128)
+  lastTouchMedium     String?  @db.VarChar(128)
+  lastTouchCampaign   String?  @db.VarChar(191)
+  lastTouchLanding    String?  @db.VarChar(500)
+  lastTouchReferrer   String?  @db.Text
+  registrationPath    String?  @db.VarChar(500)
+  registrationSource  String?  @db.VarChar(64)
+  device              String?  @db.VarChar(32)
+  country             String?  @db.VarChar(8)
+  pageViewsBefore     Int      @default(0)
+  sessionsBefore      Int      @default(0)
+  firstSeenAt         DateTime?
+  convertedAt         DateTime @default(now())
+  attributionQuality  String   @db.VarChar(32)
+
+  @@index([convertedAt])
+  @@index([firstTouchChannel])
+  @@index([lastTouchChannel])
+}
+
+model SearchConsoleCache {
+  id        String   @id @default(cuid())
+  cacheKey  String   @unique @db.VarChar(191)
+  payload   Json
+  fetchedAt DateTime @default(now())
+
+  @@index([fetchedAt])
 }
