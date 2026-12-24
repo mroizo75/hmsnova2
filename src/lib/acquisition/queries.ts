@@ -81,6 +81,12 @@ export type AcquisitionDashboard = {
     devices: NamedCount[];
     countries: NamedCount[];
     funnel: Array<{ key: string; label: string; count: number }>;
+    campaigns: Array<{
+      campaign: string;
+      source: string;
+      visitors: number;
+      customers: number;
+    }>;
   };
   customers: CustomerAcquisitionRow[];
   unknownCustomers: number;
@@ -88,6 +94,39 @@ export type AcquisitionDashboard = {
 
 function delta(value: number, previous: number): MetricDelta {
   return { value, previous, change: percentChange(value, previous) };
+}
+
+function mergeCampaignRows(
+  visitors: Array<{ campaign: string | null; source: string; _count: { _all: number } }>,
+  customers: Array<{ firstTouchCampaign: string | null; firstTouchSource: string; _count: { _all: number } }>,
+) {
+  const rows = new Map<string, { campaign: string; source: string; visitors: number; customers: number }>();
+
+  for (const row of visitors) {
+    if (!row.campaign) continue;
+    const key = `${row.campaign}|${row.source}`;
+    rows.set(key, {
+      campaign: row.campaign,
+      source: row.source,
+      visitors: row._count._all,
+      customers: 0,
+    });
+  }
+
+  for (const row of customers) {
+    if (!row.firstTouchCampaign) continue;
+    const key = `${row.firstTouchCampaign}|${row.firstTouchSource}`;
+    const existing = rows.get(key) ?? {
+      campaign: row.firstTouchCampaign,
+      source: row.firstTouchSource,
+      visitors: 0,
+      customers: 0,
+    };
+    existing.customers = row._count._all;
+    rows.set(key, existing);
+  }
+
+  return [...rows.values()].sort((a, b) => b.customers - a.customers || b.visitors - a.visitors);
 }
 
 function mapSearchRows(rows: SearchConsoleRow[]): SearchTableRow[] {
@@ -138,6 +177,8 @@ export async function getAcquisitionDashboard(range: DateRange): Promise<Acquisi
     gscPages,
     gscCountries,
     gscDevices,
+    campaignVisitors,
+    campaignCustomers,
   ] = await Promise.all([
     prisma.acquisitionPageView.findMany({
       where: { viewedAt: { gte: range.start, lte: range.end } },
@@ -239,6 +280,22 @@ export async function getAcquisitionDashboard(range: DateRange): Promise<Acquisi
       endDate: range.endIso,
       dimensions: ["device"],
       rowLimit: 10,
+    }),
+    prisma.acquisitionVisitor.groupBy({
+      by: ["campaign", "source"],
+      where: {
+        firstSeenAt: { gte: range.start, lte: range.end },
+        campaign: { not: null },
+      },
+      _count: { _all: true },
+    }),
+    prisma.tenantAcquisition.groupBy({
+      by: ["firstTouchCampaign", "firstTouchSource"],
+      where: {
+        convertedAt: { gte: range.start, lte: range.end },
+        firstTouchCampaign: { not: null },
+      },
+      _count: { _all: true },
     }),
   ]);
 
@@ -366,6 +423,7 @@ export async function getAcquisitionDashboard(range: DateRange): Promise<Acquisi
         { key: "register", label: "Åpnet registrering", count: current.registrationStarts },
         { key: "converted", label: "Registrerte kunder", count: convertingVisitors },
       ],
+      campaigns: mergeCampaignRows(campaignVisitors, campaignCustomers),
     },
     customers: customers.map((row) => ({
       tenantId: row.tenant.id,

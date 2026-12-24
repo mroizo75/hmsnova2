@@ -200,12 +200,17 @@ export function classifyAttribution(input: AttributionInput): AttributionSnapsho
     };
   }
 
-  if (utmMedium && ["email", "newsletter", "e-post"].includes(utmMedium.toLowerCase())) {
+  const emailMedium = utmMedium?.toLowerCase() ?? "";
+  const emailSource = utmSource?.toLowerCase() ?? "";
+  if (
+    ["email", "newsletter", "e-post", "nyhetsbrev"].includes(emailMedium) ||
+    ["email", "newsletter", "e-post", "nyhetsbrev"].includes(emailSource)
+  ) {
     return {
       ...base,
       channel: "email",
       source: utmSource || "email",
-      medium: utmMedium,
+      medium: utmMedium || "email",
     };
   }
 

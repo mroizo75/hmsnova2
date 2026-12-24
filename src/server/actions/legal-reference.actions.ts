@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { reindexSingleSource } from "@/lib/ai-knowledge-base";
+import { tenantIsAffected } from "@/lib/law-change-match";
 
 /** Reindekserer AI-kunnskapsbasen for én lovreferanse i bakgrunnen - skal aldri feile selve admin-handlingen. */
 function reindexLegalReferenceInBackground(id: string): void {
@@ -25,9 +26,7 @@ export async function getLegalReferencesForIndustry(industry: string | null) {
   const applicable = all.filter((ref) => {
     const industries = ref.industries as string[];
     if (!industries || industries.length === 0) return false;
-    if (industries.includes("all")) return true;
-    if (!industry) return false;
-    return industries.includes(industry.toLowerCase());
+    return tenantIsAffected(industry, industries);
   });
 
   return applicable;

@@ -1,13 +1,12 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { Role } from "@prisma/client";
 import { prisma } from "@/lib/db";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { scanLawChanges } from "@/server/jobs/law-change-monitor";
-import { tenantIsAffected } from "@/lib/law-change-match";
-import { notifyUsersByRoles } from "@/server/actions/notification.actions";
+import { presentLawChangeTitle, tenantIsAffected } from "@/lib/law-change-match";
+import { applyPublishedLawChange } from "@/server/law-change-apply";
 
 async function requireSuperAdmin() {
   const session = await getServerSession(authOptions);
@@ -39,9 +38,23 @@ export async function listLawChangesAdmin() {
       }),
       prisma.lawChange.count({ where: { status: "DETECTED" } }),
     ]);
+
+    const presented = await Promise.all(
+      changes.map(async (change) => {
+        const title = presentLawChangeTitle(change.title);
+        if (change.status === "DETECTED" && title !== change.title) {
+          await prisma.lawChange.update({
+            where: { id: change.id },
+            data: { title },
+          });
+        }
+        return { ...change, title };
+      }),
+    );
+
     return {
       success: true as const,
-      data: JSON.parse(JSON.stringify({ changes, lastScan, detectedCount })),
+      data: JSON.parse(JSON.stringify({ changes: presented, lastScan, detectedCount })),
     };
   } catch (error) {
     return {
@@ -104,39 +117,43 @@ export async function publishLawChange(input: {
       return { success: false as const, error: "Endringen er allerede publisert" };
     }
 
-    const tenants = await prisma.tenant.findMany({
-      where: { status: { in: ["ACTIVE", "TRIAL"] } },
-      select: { id: true, industry: true },
+    const title = presentLawChangeTitle(change.title);
+
+    const applied = await applyPublishedLawChange({
+      changeId: change.id,
+      title,
+      sourceUrl: change.sourceUrl,
+      summary,
+      affectedIndustries: industries,
+      matchedKeywords: change.matchedKeywords,
+      legalReferenceIds: change.legalReferenceIds,
+      requirementIds: change.requirementIds,
+      actorUserId: admin.id,
     });
-
-    const affected = tenants.filter((tenant) =>
-      tenantIsAffected(tenant.industry, industries)
-    );
-
-    for (const tenant of affected) {
-      await notifyUsersByRoles(tenant.id, [Role.ADMIN, Role.HMS, Role.HMS_KOORDINATOR], {
-        type: "LAW_CHANGE_ALERT",
-        title: "Regelverksendring som kan gjelde dere",
-        message: `${change.title}. ${summary}`,
-        link: "/dashboard/juridisk-register",
-      });
-    }
 
     await prisma.lawChange.update({
       where: { id: input.id },
       data: {
         status: "PUBLISHED",
+        title,
         customerSummary: summary,
         affectedIndustries: industries,
         notifiedAt: new Date(),
         notifiedById: admin.id,
-        notifiedTenantCount: affected.length,
+        notifiedTenantCount: applied.notified,
       },
     });
 
     revalidatePath("/admin/lovendringer");
+    revalidatePath("/admin/legal-references");
     revalidatePath("/dashboard/juridisk-register");
-    return { success: true as const, notified: affected.length };
+    revalidatePath("/dashboard/rutiner");
+    revalidatePath("/ansatt/rutiner");
+    return {
+      success: true as const,
+      notified: applied.notified,
+      routinesFlagged: applied.routinesFlagged,
+    };
   } catch (error) {
     return {
       success: false as const,

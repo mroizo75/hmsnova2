@@ -8,6 +8,7 @@ import {
   getRegulatoryRoutineSuggestions,
 } from "@/server/actions/regulatory.actions";
 import { getPublishedLawChangesForIndustry } from "@/server/actions/law-change.actions";
+import { presentLawChangeTitle } from "@/lib/law-change-match";
 
 export async function fetchJuridiskRegisterData() {
   const user = await getCurrentUser();
@@ -36,7 +37,7 @@ export async function fetchJuridiskRegisterData() {
     routineSuggestions,
     lawChanges: lawChanges.map((change) => ({
       id: change.id,
-      title: change.title,
+      title: presentLawChangeTitle(change.title),
       sourceUrl: change.sourceUrl,
       customerSummary: change.customerSummary,
       notifiedAt: change.notifiedAt?.toISOString() ?? null,

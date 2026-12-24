@@ -5,6 +5,7 @@ import { db } from "@/lib/db";
 import { render } from "@react-email/render";
 import { sendEmail } from "@/lib/email";
 import BlogNewsletterEmail from "@/lib/email-templates/blog-newsletter";
+import { newsletterCampaignName } from "@/lib/acquisition/email-links";
 
 /**
  * POST /api/admin/newsletter/send
@@ -78,6 +79,7 @@ export async function POST(req: NextRequest) {
     let failCount = 0;
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://hmsnova.no";
+    const campaign = newsletterCampaignName();
 
     for (const subscriber of subscribers) {
       try {
@@ -94,6 +96,7 @@ export async function POST(req: NextRequest) {
               publishedAt: post.publishedAt?.toISOString() || "",
             })),
             unsubscribeUrl,
+            campaign,
           })
         );
 

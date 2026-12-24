@@ -30,6 +30,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AcquisitionRangeForm } from "@/features/admin/components/acquisition-range-form";
 import { SearchConsoleChart, SiteTrafficChart } from "@/features/admin/components/acquisition-charts";
+import { CampaignLinkBuilder } from "@/features/admin/components/campaign-link-builder";
 
 export const dynamic = "force-dynamic";
 
@@ -118,7 +119,7 @@ export default async function AcquisitionPage({
   const query = params.q?.trim().toLowerCase() ?? "";
   const customers = query
     ? data.customers.filter((row) =>
-        [row.name, row.orgNumber, row.firstTouchSource, row.firstTouchLanding, channelLabel(row.firstTouchChannel)]
+        [row.name, row.orgNumber, row.firstTouchSource, row.firstTouchLanding, row.campaign, channelLabel(row.firstTouchChannel)]
           .filter(Boolean)
           .some((value) => String(value).toLowerCase().includes(query)),
       )
@@ -146,6 +147,8 @@ export default async function AcquisitionPage({
       <Suspense>
         <AcquisitionRangeForm preset={range.preset} from={range.startIso} to={range.endIso} />
       </Suspense>
+
+      <CampaignLinkBuilder />
 
       {data.searchConsole.error && (
         <Card className="border-amber-300 bg-amber-50">
@@ -266,6 +269,7 @@ export default async function AcquisitionPage({
           <TabsTrigger value="sok">Søkeord</TabsTrigger>
           <TabsTrigger value="sider">Sider</TabsTrigger>
           <TabsTrigger value="kanaler">Kanaler</TabsTrigger>
+          <TabsTrigger value="kampanjer">Kampanjer</TabsTrigger>
           <TabsTrigger value="muligheter">Muligheter</TabsTrigger>
         </TabsList>
 
@@ -300,6 +304,7 @@ export default async function AcquisitionPage({
                     <TableHead>Bedrift</TableHead>
                     <TableHead>Første kanal</TableHead>
                     <TableHead>Landingsside</TableHead>
+                    <TableHead>Kampanje</TableHead>
                     <TableHead>Siste kanal</TableHead>
                     <TableHead className="text-right">Sider</TableHead>
                     <TableHead>Dato</TableHead>
@@ -308,7 +313,7 @@ export default async function AcquisitionPage({
                 <TableBody>
                   {customers.length === 0 ? (
                     <TableRow>
-                      <TableCell colSpan={6} className="text-muted-foreground">
+                      <TableCell colSpan={7} className="text-muted-foreground">
                         Ingen sporede kunder i perioden
                       </TableCell>
                     </TableRow>
@@ -326,6 +331,7 @@ export default async function AcquisitionPage({
                           <p className="text-xs text-muted-foreground">{row.firstTouchSource}</p>
                         </TableCell>
                         <TableCell className="max-w-[220px] truncate">{row.firstTouchLanding || "—"}</TableCell>
+                        <TableCell>{row.campaign || "—"}</TableCell>
                         <TableCell>{channelLabel(row.lastTouchChannel)}</TableCell>
                         <TableCell className="text-right">{row.pageViewsBefore}</TableCell>
                         <TableCell>{row.convertedAt.toLocaleDateString("nb-NO")}</TableCell>
@@ -466,6 +472,47 @@ export default async function AcquisitionPage({
                       <TableCell className="text-right">{formatNumber(row.clicks)} klikk</TableCell>
                     </TableRow>
                   ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="kampanjer">
+          <Card>
+            <CardHeader>
+              <CardTitle>E-postkampanjer</CardTitle>
+              <CardDescription>
+                Nyhetsbrev og manuelle utsendinger skilles på kampanjenavn og avsender, for eksempel kai-arne.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Kampanje</TableHead>
+                    <TableHead>Avsender</TableHead>
+                    <TableHead className="text-right">Besøkende</TableHead>
+                    <TableHead className="text-right">Kunder</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {data.site.campaigns.length === 0 ? (
+                    <TableRow>
+                      <TableCell colSpan={4} className="text-muted-foreground">
+                        Ingen kampanjer med sporingslenke i perioden
+                      </TableCell>
+                    </TableRow>
+                  ) : (
+                    data.site.campaigns.map((row) => (
+                      <TableRow key={`${row.campaign}-${row.source}`}>
+                        <TableCell className="font-medium">{row.campaign}</TableCell>
+                        <TableCell>{row.source}</TableCell>
+                        <TableCell className="text-right">{row.visitors}</TableCell>
+                        <TableCell className="text-right">{row.customers}</TableCell>
+                      </TableRow>
+                    ))
+                  )}
                 </TableBody>
               </Table>
             </CardContent>

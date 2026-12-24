@@ -12,6 +12,8 @@ import {
   Text,
 } from "@react-email/components";
 
+import { withEmailCampaignParams } from "@/lib/acquisition/email-links";
+
 interface BlogNewsletterEmailProps {
   recipientName?: string;
   posts: Array<{
@@ -22,12 +24,14 @@ interface BlogNewsletterEmailProps {
     publishedAt: string;
   }>;
   unsubscribeUrl: string;
+  campaign: string;
 }
 
 export const BlogNewsletterEmail = ({
   recipientName = "der",
   posts,
   unsubscribeUrl,
+  campaign,
 }: BlogNewsletterEmailProps) => {
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || "https://hmsnova.no";
 
@@ -77,7 +81,7 @@ export const BlogNewsletterEmail = ({
                 <Text style={postExcerpt}>{post.excerpt}</Text>
                 
                 <Button
-                  href={`${baseUrl}/blogg/${post.slug}`}
+                  href={withEmailCampaignParams(`${baseUrl}/blogg/${post.slug}`, campaign, post.slug)}
                   style={button}
                 >
                   Les hele artikkelen →
@@ -93,7 +97,7 @@ export const BlogNewsletterEmail = ({
                 300 kr/mnd eks. mva, ubegrenset antall brukere.
               </Text>
               <Button
-                href={`${baseUrl}/registrer-bedrift`}
+                href={withEmailCampaignParams(`${baseUrl}/registrer-bedrift`, campaign, "registrer-bedrift")}
                 style={primaryButton}
               >
                 Registrer bedrift

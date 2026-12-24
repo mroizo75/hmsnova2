@@ -141,20 +141,48 @@ export async function scanLawChanges(options?: { notifyStaff?: boolean }) {
       if (!match) continue;
       matched += 1;
 
-      const existing = await prisma.lawChange.findUnique({
+      const normalizedExternalId = match.announcement.externalId.replace(/\/$/, "");
+      const existingRows = await prisma.lawChange.findMany({
         where: {
-          source_externalId: {
-            source: match.announcement.source,
-            externalId: match.announcement.externalId,
-          },
+          source: match.announcement.source,
+          OR: [
+            { externalId: normalizedExternalId },
+            { externalId: `${normalizedExternalId}/` },
+          ],
         },
+        orderBy: { createdAt: "asc" },
       });
-      if (existing) continue;
+      const existing =
+        existingRows.find((row) => row.status !== "DETECTED") ?? existingRows[0] ?? null;
+      if (existing) {
+        const duplicateIds = existingRows
+          .filter((row) => row.id !== existing.id && row.status === "DETECTED")
+          .map((row) => row.id);
+        if (duplicateIds.length > 0) {
+          await prisma.lawChange.deleteMany({ where: { id: { in: duplicateIds } } });
+        }
+        if (existing.status === "DETECTED") {
+          await prisma.lawChange.update({
+            where: { id: existing.id },
+            data: {
+              externalId: normalizedExternalId,
+              title: match.announcement.title,
+              summary: match.announcement.summary ?? existing.summary,
+              sourceUrl: match.announcement.sourceUrl.replace(/\/$/, ""),
+              matchedKeywords: match.matchedKeywords,
+              affectedIndustries: match.affectedIndustries,
+              legalReferenceIds: match.legalReferenceIds,
+              requirementIds: match.requirementIds,
+            },
+          });
+        }
+        continue;
+      }
 
       await prisma.lawChange.create({
         data: {
           source: match.announcement.source,
-          externalId: match.announcement.externalId,
+          externalId: match.announcement.externalId.replace(/\/$/, ""),
           title: match.announcement.title,
           summary: match.announcement.summary ?? null,
           sourceUrl: match.announcement.sourceUrl,
@@ -219,7 +247,7 @@ async function notifyStaffToReviewAndPublish(created: number) {
     html: `
       <p>Mandagsskanningen av Norsk Lovtidend og Arbeidstilsynet er ferdig.</p>
       <p><strong>${created}</strong> nye treff denne uken. <strong>${pending.length}</strong> venter på vurdering.</p>
-      <p>Oppdater teksten i juridisk register ved behov, og varsle berørte bedrifter.</p>
+      <p>Publiser treffene for å oppdatere juridisk register, merke berørte rutiner for revisjon med historikk, og varsle bedriftene.</p>
       <ul>${items}</ul>
       <p><a href="${APP_URL}/admin/lovendringer">Åpne lovendringer</a></p>
     `,

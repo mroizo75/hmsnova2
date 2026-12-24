@@ -136,9 +136,53 @@ export function JuridiskRegisterClient({
 
   const canManage = ["ADMIN", "HMS", "HMS_KOORDINATOR", "LEDER"].includes(userRole);
 
+  const lawChangeNotices = lawChanges.length > 0 ? (
+    <Card className="border-amber-200 bg-amber-50/40">
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          <AlertTriangle className="h-4 w-4 text-amber-700" />
+          Nye regelverksendringer
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        <p className="text-sm text-muted-foreground">
+          Internkontrollforskriften § 5 krever at dere har oversikt over gjeldende krav og informerer ansatte om endringer.
+          Berørte rutiner er merket for revisjon.
+        </p>
+        {lawChanges.map((change) => (
+          <div key={change.id} className="rounded-md border bg-background p-3 space-y-1">
+            <p className="text-sm font-medium">{change.title}</p>
+            {change.customerSummary && (
+              <p className="text-sm text-muted-foreground">{change.customerSummary}</p>
+            )}
+            <div className="flex items-center gap-3 text-xs text-muted-foreground">
+              {change.notifiedAt && (
+                <span>
+                  Varslet {new Date(change.notifiedAt).toLocaleDateString("nb-NO")}
+                </span>
+              )}
+              <a
+                href={change.sourceUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-primary"
+              >
+                Les kilden <ExternalLink className="h-3 w-3" />
+              </a>
+              <Link href="/dashboard/rutiner" className="text-primary">
+                Se rutiner til revisjon
+              </Link>
+            </div>
+          </div>
+        ))}
+      </CardContent>
+    </Card>
+  ) : null;
+
   if (showWizard || !regulatoryStatus.hasProfile) {
     return (
       <div className="space-y-4">
+        {lawChangeNotices}
         <Card className="border-blue-200 bg-blue-50/50">
           <CardContent className="flex items-start gap-3 py-4">
             <Shield className="mt-0.5 h-5 w-5 text-blue-600 shrink-0" />
@@ -278,44 +322,7 @@ export function JuridiskRegisterClient({
         <RegulatoryRoutinesCta suggestions={routineSuggestions} />
       )}
 
-      {lawChanges.length > 0 && (
-        <Card className="border-amber-200 bg-amber-50/40">
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-amber-700" />
-              Nye regelverksendringer
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-3">
-            <p className="text-sm text-muted-foreground">
-              Internkontrollforskriften § 5 krever at dere har oversikt over gjeldende krav og informerer ansatte om endringer.
-            </p>
-            {lawChanges.map((change) => (
-              <div key={change.id} className="rounded-md border bg-background p-3 space-y-1">
-                <p className="text-sm font-medium">{change.title}</p>
-                {change.customerSummary && (
-                  <p className="text-sm text-muted-foreground">{change.customerSummary}</p>
-                )}
-                <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                  {change.notifiedAt && (
-                    <span>
-                      Varslet {new Date(change.notifiedAt).toLocaleDateString("nb-NO")}
-                    </span>
-                  )}
-                  <a
-                    href={change.sourceUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-primary"
-                  >
-                    Les kilden <ExternalLink className="h-3 w-3" />
-                  </a>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      )}
+      {lawChangeNotices}
 
       {/* Tabs */}
       <Tabs defaultValue="auto">

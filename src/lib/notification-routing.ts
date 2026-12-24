@@ -35,6 +35,7 @@ const notificationTypePreferenceMap: Partial<Record<NotificationType, Notificati
   DOCUMENT_EXPIRED: "notifyDocuments",
   DOCUMENT_APPROVED: "notifyDocuments",
   ROUTINE_ASSIGNED: "notifyDocuments",
+  ROUTINE_CHANGED: "notifyDocuments",
   ROUTINE_REVIEW_DUE: "notifyDocuments",
   TRAINING_DUE: "notifyTraining",
   TRAINING_EXPIRED: "notifyTraining",

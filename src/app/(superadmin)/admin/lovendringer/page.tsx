@@ -119,8 +119,8 @@ export default function AdminLawChangesPage() {
     });
     if (result.success) {
       toast({
-        title: "Varsel sendt",
-        description: `${result.notified} bedrifter er varslet.`,
+        title: "Oppdatert og varslet",
+        description: `${result.notified} bedrifter er varslet. ${result.routinesFlagged ?? 0} rutiner er merket for revisjon og har fått historikk.`,
       });
       await load();
     } else {
@@ -148,9 +148,8 @@ export default function AdminLawChangesPage() {
         <div>
           <h1 className="text-3xl font-bold">Lov- og forskriftsendringer</h1>
           <p className="text-muted-foreground mt-1 max-w-2xl">
-            Skannes automatisk hver mandag. Oppdater teksten i{" "}
-            <a href="/admin/legal-references" className="underline">juridisk register</a>
-            {" "}ved behov, og varsle berørte bedrifter.
+            Skannes automatisk hver mandag. Når du publiserer, oppdateres juridisk register,
+            berørte rutiner merkes for revisjon med historikk, og bedriftene varsles.
           </p>
         </div>
         <Button onClick={handleScan} disabled={scanning}>
@@ -272,7 +271,7 @@ export default function AdminLawChangesPage() {
                                 onClick={() => handlePublish(change)}
                                 disabled={publishingId === change.id}
                               >
-                                {publishingId === change.id ? "Varsler..." : "Oppdater og varsle"}
+                                {publishingId === change.id ? "Oppdaterer..." : "Oppdater og varsle"}
                               </Button>
                               <Button
                                 size="sm"
