@@ -14,6 +14,7 @@ import {
 import {
   attachCustomerToConsultantFirm,
   detachCustomerFromConsultantFirm,
+  ensureLinkedConsultantCustomerAccess,
   grantConsultantAccessForGroup,
   grantConsultantTenantAccess,
   userIsApprovedConsultant,
@@ -78,6 +79,13 @@ export async function listConsultantFirmsForStaff() {
   if (!actor) return [];
 
   const firms = await listConsultantFirms();
+  for (const firm of firms) {
+    if (!firm.approved) continue;
+    await ensureLinkedConsultantCustomerAccess({
+      groupId: firm.id,
+      grantedByUserId: actor.id,
+    });
+  }
   const consultantIds = firms.flatMap((firm) => firm.consultantIds);
   const customerIds = firms.flatMap((firm) => firm.customers.map((customer) => customer.id));
 

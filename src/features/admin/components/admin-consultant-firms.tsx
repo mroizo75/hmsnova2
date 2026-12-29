@@ -49,6 +49,13 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [tenantId, setTenantId] = useState("");
+  const [tenantSearch, setTenantSearch] = useState("");
+  const normalizedSearch = tenantSearch.trim().toLowerCase();
+  const filteredTenants = firm.attachableTenants.filter((tenant) => {
+    if (!normalizedSearch) return true;
+    const haystack = `${tenant.name} ${tenant.orgNumber ?? ""}`.toLowerCase();
+    return haystack.includes(normalizedSearch);
+  });
 
   const addColleague = () => {
     startTransition(async () => {
@@ -89,6 +96,7 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
       }
       toast({ title: "Bedriften er knyttet til konsulentfirmaet" });
       setTenantId("");
+      setTenantSearch("");
       router.refresh();
     });
   };
@@ -149,25 +157,43 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
           </ul>
         )}
         {firm.approved ? (
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-            <select
-              className="min-w-0 flex-1 rounded-md border bg-white px-3 py-2 text-sm"
-              value={tenantId}
-              onChange={(event) => setTenantId(event.target.value)}
+          <div className="mt-3 space-y-2">
+            <Label htmlFor={`consultant-tenant-search-${firm.id}`}>Søk etter bedrift</Label>
+            <Input
+              id={`consultant-tenant-search-${firm.id}`}
+              placeholder="Søk etter bedrift eller org.nr"
+              value={tenantSearch}
+              onChange={(event) => {
+                setTenantSearch(event.target.value);
+                setTenantId("");
+              }}
               disabled={pending || firm.attachableTenants.length === 0}
-            >
-              <option value="">
-                {firm.attachableTenants.length === 0
-                  ? "Ingen ledige bedrifter"
-                  : "Velg bedrift som skal knyttes til"}
-              </option>
-              {firm.attachableTenants.map((tenant) => (
-                <option key={tenant.id} value={tenant.id}>
-                  {tenant.name}
-                  {tenant.orgNumber ? ` · ${tenant.orgNumber}` : ""}
-                </option>
-              ))}
-            </select>
+            />
+            {firm.attachableTenants.length === 0 ? (
+              <p className="text-sm text-gray-500">Ingen ledige bedrifter.</p>
+            ) : filteredTenants.length === 0 ? (
+              <p className="text-sm text-gray-500">Ingen bedrifter matcher søket.</p>
+            ) : (
+              <div className="max-h-48 overflow-y-auto rounded-md border divide-y">
+                {filteredTenants.map((tenant) => (
+                  <button
+                    key={tenant.id}
+                    type="button"
+                    onClick={() => {
+                      setTenantId(tenant.id);
+                      setTenantSearch(tenant.name);
+                    }}
+                    className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${
+                      tenantId === tenant.id ? "bg-gray-50 font-medium" : ""
+                    }`}
+                    disabled={pending}
+                  >
+                    {tenant.name}
+                    {tenant.orgNumber ? ` · ${tenant.orgNumber}` : ""}
+                  </button>
+                ))}
+              </div>
+            )}
             <Button type="button" onClick={attachCustomer} disabled={pending || !tenantId}>
               Knytt til firmaet
             </Button>

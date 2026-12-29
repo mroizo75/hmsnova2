@@ -358,17 +358,30 @@ export async function createPendingConsultantAccessRequest(input: {
 export async function findConsultantHomeTenantId(groupId: string): Promise<string | null> {
   const group = await prisma.corporateGroup.findUnique({
     where: { id: groupId },
-    select: { orgNumber: true },
+    select: { name: true, orgNumber: true },
   });
+  if (!group) return null;
+
   const links = await prisma.corporateGroupTenant.findMany({
     where: { groupId, status: "ACTIVE" },
     orderBy: { joinedAt: "asc" },
     select: {
       tenantId: true,
-      tenant: { select: { slug: true, orgNumber: true } },
+      tenant: { select: { slug: true, orgNumber: true, name: true } },
     },
   });
-  if (links.length === 0) return null;
+
+  if (group.orgNumber) {
+    const orgHome = links.find((link) => link.tenant.orgNumber === group.orgNumber);
+    if (orgHome) return orgHome.tenantId;
+  }
+
+  const slugHome = links.find((link) => link.tenant.slug.startsWith("konsulent-"));
+  if (slugHome) return slugHome.tenantId;
+
+  const groupName = group.name.trim().toLowerCase();
+  const nameHome = links.find((link) => link.tenant.name.trim().toLowerCase() === groupName);
+  if (nameHome) return nameHome.tenantId;
 
   const memberIds = (
     await prisma.corporateGroupUser.findMany({
@@ -376,42 +389,69 @@ export async function findConsultantHomeTenantId(groupId: string): Promise<strin
       select: { userId: true },
     })
   ).map((row) => row.userId);
+  if (memberIds.length === 0) return null;
 
-  if (memberIds.length > 0) {
-    const homeMembership = await prisma.userTenant.findFirst({
-      where: {
-        userId: { in: memberIds },
-        tenantId: { in: links.map((link) => link.tenantId) },
-        isExternalConsultant: false,
+  const unlinkedHome = await prisma.userTenant.findFirst({
+    where: {
+      userId: { in: memberIds },
+      isExternalConsultant: false,
+      tenant: {
+        ...(group.orgNumber
+          ? { OR: [{ orgNumber: group.orgNumber }, { slug: { startsWith: "konsulent-" } }] }
+          : { slug: { startsWith: "konsulent-" } }),
       },
-      select: { tenantId: true },
-    });
-    if (homeMembership) return homeMembership.tenantId;
+    },
+    select: { tenantId: true },
+  });
+  return unlinkedHome?.tenantId ?? null;
+}
 
-    const unlinkedHome = await prisma.userTenant.findFirst({
+export async function ensureLinkedConsultantCustomerAccess(input: {
+  groupId: string;
+  grantedByUserId: string;
+}): Promise<void> {
+  const group = await prisma.corporateGroup.findFirst({
+    where: { id: input.groupId, kind: "CONSULTANT", consultantApproved: true },
+    select: { id: true },
+  });
+  if (!group) return;
+
+  const homeTenantId = await findConsultantHomeTenantId(group.id);
+  const links = await prisma.corporateGroupTenant.findMany({
+    where: {
+      groupId: group.id,
+      status: "ACTIVE",
+      ...(homeTenantId ? { tenantId: { not: homeTenantId } } : {}),
+    },
+    select: { tenantId: true },
+  });
+  if (links.length === 0) return;
+
+  const consultantIds = (
+    await prisma.corporateGroupUser.findMany({
+      where: { groupId: group.id, role: { in: ["GROUP_ADMIN", "GROUP_HMS"] } },
+      select: { userId: true },
+    })
+  ).map((row) => row.userId);
+  if (consultantIds.length === 0) return;
+
+  for (const link of links) {
+    const accessCount = await prisma.userTenant.count({
       where: {
-        userId: { in: memberIds },
-        isExternalConsultant: false,
-        tenant: {
-          ...(group?.orgNumber
-            ? { OR: [{ orgNumber: group.orgNumber }, { slug: { startsWith: "konsulent-" } }] }
-            : { slug: { startsWith: "konsulent-" } }),
-        },
+        tenantId: link.tenantId,
+        userId: { in: consultantIds },
+        isExternalConsultant: true,
       },
-      select: { tenantId: true },
     });
-    if (unlinkedHome) return unlinkedHome.tenantId;
+    if (accessCount > 0) continue;
+
+    await grantConsultantAccessForGroup({
+      tenantId: link.tenantId,
+      groupId: group.id,
+      grantedByUserId: input.grantedByUserId,
+      source: "SUPERADMIN",
+    });
   }
-
-  const slugHome = links.find((link) => link.tenant.slug.startsWith("konsulent-"));
-  if (slugHome) return slugHome.tenantId;
-
-  if (group?.orgNumber) {
-    const orgHome = links.find((link) => link.tenant.orgNumber === group.orgNumber);
-    if (orgHome) return orgHome.tenantId;
-  }
-
-  return null;
 }
 
 async function consultantAccessWasRevoked(userId: string, tenantId: string): Promise<boolean> {

@@ -12,6 +12,7 @@ import { AdminGroupManager } from "./admin-group-manager";
 import { DeleteGroupButton } from "./delete-group-button";
 import { ExcelImportTenants } from "@/app/(corporate)/konsern/components/excel-import-tenants";
 import { ConsultantSettingsForm } from "./consultant-settings-form";
+import { findConsultantHomeTenantId } from "@/lib/consultant-tenant-access";
 
 export default async function AdminCorporateGroupDetailPage({
   params,
@@ -29,6 +30,12 @@ export default async function AdminCorporateGroupDetailPage({
   if (!group) {
     notFound();
   }
+
+  const homeTenantId =
+    group.kind === "CONSULTANT" ? await findConsultantHomeTenantId(group.id) : null;
+  const visibleTenants = homeTenantId
+    ? group.tenants.filter((link) => link.tenantId !== homeTenantId)
+    : group.tenants;
 
   return (
     <div className="space-y-6">
@@ -59,7 +66,7 @@ export default async function AdminCorporateGroupDetailPage({
           <DeleteGroupButton
             groupId={group.id}
             groupName={group.name}
-            companyCount={group.tenants.filter((link) => link.status !== "REMOVED").length}
+            companyCount={visibleTenants.filter((link) => link.status !== "REMOVED").length}
           />
         </div>
       </div>
@@ -70,7 +77,7 @@ export default async function AdminCorporateGroupDetailPage({
             <Building2 className="h-5 w-5 text-blue-600" />
             <div>
               <p className="text-xs text-gray-500">Bedrifter</p>
-              <p className="text-xl font-bold">{group.tenants.length}</p>
+              <p className="text-xl font-bold">{visibleTenants.length}</p>
             </div>
           </CardContent>
         </Card>
@@ -120,7 +127,7 @@ export default async function AdminCorporateGroupDetailPage({
           role: gu.role,
           user: { id: gu.user.id, name: gu.user.name, email: gu.user.email },
         }))}
-        tenants={group.tenants.map((gt) => ({
+        tenants={visibleTenants.map((gt) => ({
           id: gt.id,
           tenantId: gt.tenantId,
           status: gt.status,

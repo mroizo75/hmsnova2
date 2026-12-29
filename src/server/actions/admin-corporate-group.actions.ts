@@ -364,7 +364,26 @@ export async function adminCreateTenantForGroup(groupId: string, data: {
 }
 
 export async function adminAddTenantToGroup(groupId: string, tenantId: string) {
-  await requireSuperAdmin();
+  const actor = await requireSuperAdmin();
+
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: groupId },
+    select: { kind: true },
+  });
+  if (group?.kind === "CONSULTANT") {
+    const { attachCustomerToConsultantFirm } = await import("@/lib/consultant-tenant-access");
+    const attached = await attachCustomerToConsultantFirm({
+      groupId,
+      tenantId,
+      grantedByUserId: actor.id,
+    });
+    if (attached.success === false) {
+      throw new Error(attached.error);
+    }
+    revalidatePath("/admin/konsern");
+    revalidatePath("/admin/konsulenter");
+    return;
+  }
 
   const existing = await prisma.corporateGroupTenant.findUnique({
     where: { groupId_tenantId: { groupId, tenantId } },
