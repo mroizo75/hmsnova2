@@ -1,7 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -19,7 +18,7 @@ import {
 } from "@/components/ui/select";
 import { CheckCircle2, ArrowLeft, Building2, Mail, Phone, User, MapPin } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { getConsultantInvitePreview, submitRegistrationRequest } from "@/server/actions/registration.actions";
+import { submitRegistrationRequest } from "@/server/actions/registration.actions";
 import { AGRICULTURE_FARM_TYPES, SUPPORTED_INDUSTRIES } from "@/lib/industry-packages";
 import { AiAddonChoice } from "@/features/registration/components/ai-addon-choice";
 import { ContractAcceptanceFields } from "@/features/registration/components/contract-acceptance-fields";
@@ -34,30 +33,8 @@ export default function RegistrerBedriftPage() {
   const [acceptedAngrerrett, setAcceptedAngrerrett] = useState(false);
   const [acceptedBinding, setAcceptedBinding] = useState(false);
   const [wantsAi, setWantsAi] = useState(false);
-  const consultantCode = useSearchParams().get("konsulent")?.trim() ?? "";
-  const [consultantName, setConsultantName] = useState<string | null>(null);
-  const [inviteInvalid, setInviteInvalid] = useState(false);
-
-  useEffect(() => {
-    if (!consultantCode) return;
-    let active = true;
-    getConsultantInvitePreview(consultantCode).then((preview) => {
-      if (!active) return;
-      if (preview) setConsultantName(preview.name);
-      else setInviteInvalid(true);
-    });
-    return () => {
-      active = false;
-    };
-  }, [consultantCode]);
-
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-
-    if (consultantCode && (inviteInvalid || !consultantName)) {
-      setError("Invitasjonslenken er ikke gyldig. Be konsulenten sende en ny lenke.");
-      return;
-    }
 
     if (!acceptedAngrerrett || !acceptedTerms || !acceptedBinding) {
       setError("Du må lese og bekrefte angrerett, abonnementsavtale og 12 måneders binding.");
@@ -71,8 +48,7 @@ export default function RegistrerBedriftPage() {
     formData.set("acceptedTerms", "true");
     formData.set("acceptedAngrerrett", "true");
     formData.set("acceptedBinding", "true");
-    formData.set("registrationSource", consultantCode ? "konsulent-invitasjon" : "registrer-bedrift");
-    if (consultantCode) formData.set("consultantInvite", consultantCode);
+    formData.set("registrationSource", "registrer-bedrift");
 
     try {
       const result = await submitRegistrationRequest(formData);
@@ -104,15 +80,8 @@ export default function RegistrerBedriftPage() {
             </Badge>
             <h1 className="text-4xl font-bold mb-4">Registrer bedrift</h1>
             <p className="text-lg text-muted-foreground">
-              {consultantName
-                ? `Du er invitert av ${consultantName}. Når du godtar avtalen, opprettes bedriften i HMS Nova og knyttes til konsulenten.`
-                : "Fyll ut skjemaet under, så setter vi opp en bransjetilpasset HMS-startpakke. For landbruk får du ferdige forslag for gårdsdrift fra første dag."}
+              Fyll ut skjemaet under, så setter vi opp en bransjetilpasset HMS-startpakke. For landbruk får du ferdige forslag for gårdsdrift fra første dag.
             </p>
-            {inviteInvalid ? (
-              <p className="mt-3 text-sm text-destructive">
-                Invitasjonslenken er ikke gyldig. Be konsulenten sende en ny lenke.
-              </p>
-            ) : null}
           </div>
 
           {/* Form */}

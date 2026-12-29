@@ -23,15 +23,29 @@ const ACTION_LABELS: Record<string, string> = {
   SJA_CREATED: "SJA opprettet",
   SJA_UPDATED: "SJA oppdatert",
   SJA_APPROVED: "SJA godkjent",
+  SJA_CORRECTED: "SJA rettet",
+  SJA_DELETED: "SJA slettet",
+  SJA_COMPLETED: "SJA fullført",
+  SJA_ACKNOWLEDGED: "Deltaker godkjente SJA-en",
+  SJA_EXTERNAL_SIGNED: "Ekstern deltaker signerte",
   SJA_HAZARD_ADDED: "Fare lagt til",
   SJA_HAZARD_UPDATED: "Fare oppdatert",
 };
 
-function formatMetadata(metadata: Record<string, any>): string {
+export function getResourceHistoryActionLabel(action: string): string {
+  return ACTION_LABELS[action] ?? action.replace(/_/g, " ").toLowerCase().replace(/^\w/, (letter) => letter.toUpperCase());
+}
+
+export function formatResourceHistoryMetadata(metadata: Record<string, unknown>): string {
   const parts: string[] = [];
-  if (metadata.title) parts.push(metadata.title);
-  if (metadata.status) parts.push(`Status: ${metadata.status}`);
-  if (metadata.changeSummary) parts.push(metadata.changeSummary);
+  if (typeof metadata.title === "string" && metadata.title) parts.push(metadata.title);
+  if (typeof metadata.participantName === "string" && metadata.participantName) {
+    parts.push(metadata.participantName);
+  }
+  if (typeof metadata.status === "string" && metadata.status) parts.push(`Status: ${metadata.status}`);
+  if (typeof metadata.changeSummary === "string" && metadata.changeSummary) {
+    parts.push(metadata.changeSummary);
+  }
   return parts.join(" · ") || "";
 }
 
@@ -67,11 +81,11 @@ export function ResourceHistory({ entries }: { entries: HistoryEntry[] }) {
               <Clock className="h-3.5 w-3.5 mt-0.5 shrink-0 text-muted-foreground" />
               <div className="min-w-0">
                 <p className="text-sm font-medium">
-                  {ACTION_LABELS[entry.action] ?? entry.action}
+                  {getResourceHistoryActionLabel(entry.action)}
                 </p>
-                {entry.metadata && Object.keys(entry.metadata).length > 0 && (
+                {entry.metadata && formatResourceHistoryMetadata(entry.metadata) && (
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    {formatMetadata(entry.metadata)}
+                    {formatResourceHistoryMetadata(entry.metadata)}
                   </p>
                 )}
                 <p className="text-xs text-muted-foreground">

@@ -16,6 +16,7 @@ import {
   getGroupIncidentStats,
 } from "@/server/actions/corporate-group-stats.actions";
 import { requireCorporateGroupContext } from "@/lib/corporate-group-context";
+import { prisma } from "@/lib/db";
 import { ScoreRing } from "../components/score-ring";
 
 function scoreBadge(score: number) {
@@ -25,12 +26,17 @@ function scoreBadge(score: number) {
 }
 
 export default async function CorporateGroupTenantsPage() {
-  const [, tenants, scores, incidentStats] = await Promise.all([
+  const [context, tenants, scores, incidentStats] = await Promise.all([
     requireCorporateGroupContext(),
     listGroupTenants(),
     getGroupComplianceScores(),
     getGroupIncidentStats(),
   ]);
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: context.groupId },
+    select: { kind: true },
+  });
+  const isConsultantFirm = group?.kind === "CONSULTANT";
 
   const scoreMap = new Map(scores.map((s) => [s.tenantId, s]));
   const incidentMap = new Map(
@@ -54,7 +60,9 @@ export default async function CorporateGroupTenantsPage() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-gray-900">Bedrifter i konsernet</h1>
+        <h1 className="text-2xl font-bold text-gray-900">
+          {isConsultantFirm ? "Kundebedrifter" : "Bedrifter i konsernet"}
+        </h1>
         <p className="mt-1 text-sm text-gray-500">
           {tenants.length} bedrift{tenants.length !== 1 ? "er" : ""} · {totalEmployees} ansatte · {totalIncidents} hendelser siste 12 mnd
         </p>

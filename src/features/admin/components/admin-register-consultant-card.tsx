@@ -46,10 +46,11 @@ export function AdminRegisterConsultantCard() {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Registrer HMS-konsulent</CardTitle>
+        <CardTitle>Registrer nytt konsulentfirma</CardTitle>
         <CardDescription>
-          Opprett konsulenten og konsulentfirmaet. Deretter kan kunden eller HMS Nova gi
-          HMS-tilgang til konkrete bedrifter. Konsulenten blir ikke administrator hos kunden.
+          Opprett første konsulent og firmaet. Flere konsulenter i samme firma legges til
+          under firmaet nedenfor. Deretter knytter du kundebedriftene firmaet skal ha tilgang til.
+          Konsulenten blir ikke administrator hos kunden.
         </CardDescription>
       </CardHeader>
       <CardContent className="grid gap-3 sm:grid-cols-2">

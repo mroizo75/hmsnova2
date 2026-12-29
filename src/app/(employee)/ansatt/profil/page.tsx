@@ -13,6 +13,7 @@ import { HrProfileForm } from "@/features/personnel/components/hr-profile-form";
 import { fetchPersonnelFolder } from "@/server/queries/personnel.queries";
 import { EmployeeHrWorkspaceNav } from "@/features/hr/components/employee-hr-workspace-nav";
 import { EmployeeSickLeaveOverview } from "@/features/absence/components/employee-sick-leave-overview";
+import { SjaPendingApprovals } from "@/features/sja/components/sja-pending-approvals";
 
 const EXPOSURE_TYPE_KEYS: Record<string, string> = {
   INHALATION: "exposure.types.INHALATION",
@@ -80,6 +81,7 @@ export default async function AnsattProfil() {
   return (
     <div className="space-y-6">
       <EmployeeHrWorkspaceNav />
+      <SjaPendingApprovals detailHrefBase="/ansatt/sja" />
       <EmployeeSickLeaveOverview />
       <div>
         <h1 className="text-2xl font-bold mb-2 flex items-center gap-2">

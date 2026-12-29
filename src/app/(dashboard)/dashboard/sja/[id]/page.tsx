@@ -7,6 +7,7 @@ import Link from "next/link";
 import { getResourceHistory } from "@/server/actions/activity-history.actions";
 import { fetchSjaDetail } from "@/server/queries/sja.queries";
 import { SjaDetailContent } from "@/features/sja/components/sja-detail-content";
+import { SjaSignaturePanel } from "@/components/sja/sja-signature-panel";
 
 export default async function SjaDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -63,6 +64,18 @@ export default async function SjaDetailPage({ params }: { params: Promise<{ id: 
           </div>
         </div>
       </div>
+
+      {session.user.id ? (
+        <SjaSignaturePanel
+          analysisId={analysis.id}
+          contentVersion={analysis.contentVersion}
+          submittedAt={analysis.submittedAt}
+          createdById={analysis.createdById}
+          currentUserId={session.user.id}
+          canSubmit={Boolean(analysis.canApproveSja)}
+          participants={analysis.participantRecords}
+        />
+      ) : null}
 
       <SjaDetailContent initialData={analysis} history={history} />
     </div>

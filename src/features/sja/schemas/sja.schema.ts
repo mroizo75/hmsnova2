@@ -23,6 +23,7 @@ export const sjaParticipantSchema = z.object({
   name: z.string().min(1, "Navn på deltaker er påkrevd"),
   isExternal: z.boolean().default(false),
   competenceConfirmed: z.boolean().default(false),
+  signatureData: z.string().max(400_000).nullish(),
 });
 
 const fseChecklistSchema = z.record(z.string(), z.boolean()).default({});
@@ -44,6 +45,7 @@ export const createSjaSchema = z.object({
   plannedDate: z.date(),
   responsibleName: z.string().min(1, "Ansvarlig er påkrevd"),
   participants: z.string().min(1, "Deltakere er påkrevd – alle involverte må registreres"),
+  draftId: z.string().cuid().nullish(),
   additionalConditions: z.string().nullish(),
   weatherConditions: z.string().nullish(),
   templateId: z.string().nullish(),
@@ -58,7 +60,7 @@ export const createSjaSchema = z.object({
   fseChecklist: fseChecklistSchema,
   requiresSecondPerson: z.boolean().default(false),
   secondPersonException: z.string().nullish(),
-  participantRecords: z.array(sjaParticipantSchema).default([]),
+  participantRecords: z.array(sjaParticipantSchema).min(1, "Alle som deltar i arbeidet må registreres"),
   aiGenerated: z.boolean().default(false),
   aiVerification: aiVerificationSchema.optional(),
   hazards: z.array(sjaHazardSchema).min(1, "Minst én fare må identifiseres"),
@@ -83,11 +85,11 @@ export const createSjaSchema = z.object({
     }
   }
 
-  if (data.electricalWorkType !== "NOT_APPLICABLE" && data.participantRecords.length === 0) {
+  if (data.participantRecords.length === 0) {
     ctx.addIssue({
       code: "custom",
       path: ["participantRecords"],
-      message: "Elektroarbeid krever at deltakerne velges for kompetansekontroll",
+      message: "Alle som deltar i arbeidet må registreres",
     });
   }
   if (data.electricalWorkType !== "NOT_APPLICABLE") {

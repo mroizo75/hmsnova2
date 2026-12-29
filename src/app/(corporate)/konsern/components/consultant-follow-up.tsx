@@ -1,20 +1,22 @@
 import Link from "next/link";
 import { formatCommissionKr } from "@/lib/consultant-commission";
-import { consultantInviteUrl } from "@/lib/consultant-invite";
 import { settlementForGroup } from "@/server/consultant-settlement";
-import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 import { getEcoSummaries } from "@/server/eco-lighthouse-data";
+import { findConsultantHomeTenantId } from "@/lib/consultant-tenant-access";
 import { prisma } from "@/lib/db";
-import { ConsultantInviteLink } from "./consultant-invite-link";
 
 export async function ConsultantFollowUp({ groupId }: { groupId: string }) {
+  const homeTenantId = await findConsultantHomeTenantId(groupId);
   const links = await prisma.corporateGroupTenant.findMany({
-    where: { groupId, status: "ACTIVE" },
+    where: {
+      groupId,
+      status: "ACTIVE",
+      ...(homeTenantId ? { tenantId: { not: homeTenantId } } : {}),
+    },
     select: { tenant: { select: { id: true, name: true } } },
     orderBy: { tenant: { name: "asc" } },
   });
   const tenantIds = links.map((link) => link.tenant.id);
-  const inviteCode = await ensureConsultantInviteCode(groupId);
   const [summaries, settlement] = await Promise.all([
     getEcoSummaries(tenantIds),
     settlementForGroup(groupId),
@@ -36,7 +38,6 @@ export async function ConsultantFollowUp({ groupId }: { groupId: string }) {
 
   return (
     <div className="space-y-4">
-      {inviteCode ? <ConsultantInviteLink url={consultantInviteUrl(inviteCode)} /> : null}
       {settlement ? (
         <div className="rounded-lg border bg-white p-4">
           <p className="text-sm text-gray-500">Provisjon denne måneden</p>
@@ -66,7 +67,7 @@ export async function ConsultantFollowUp({ groupId }: { groupId: string }) {
           <tbody>
             {rows.length === 0 ? (
               <tr>
-                <td className="px-4 py-6 text-gray-500" colSpan={5}>Ingen bedrifter er koblet til ennå.</td>
+                <td className="px-4 py-6 text-gray-500" colSpan={5}>Ingen kundebedrifter er knyttet til ennå. HMS Nova knytter bedriftene dere skal ha tilgang til.</td>
               </tr>
             ) : rows.map((row) => (
               <tr key={row.id} className="border-t">

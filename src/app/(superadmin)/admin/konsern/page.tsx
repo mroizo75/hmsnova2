@@ -25,15 +25,18 @@ export default async function AdminCorporateGroupsPage({
   const currentPage = Math.max(1, parseInt(params.page || "1", 10));
   const searchTerm = params.search?.trim() || "";
 
-  const where = searchTerm
-    ? {
-        OR: [
-          { name: { contains: searchTerm, mode: "insensitive" as const } },
-          { orgNumber: { contains: searchTerm, mode: "insensitive" as const } },
-          { contactEmail: { contains: searchTerm, mode: "insensitive" as const } },
-        ],
-      }
-    : {};
+  const where = {
+    kind: "STANDARD" as const,
+    ...(searchTerm
+      ? {
+          OR: [
+            { name: { contains: searchTerm } },
+            { orgNumber: { contains: searchTerm } },
+            { contactEmail: { contains: searchTerm } },
+          ],
+        }
+      : {}),
+  };
 
   const [totalItems, groups, unlinkedTenants] = await Promise.all([
     prisma.corporateGroup.count({ where }),
@@ -64,7 +67,7 @@ export default async function AdminCorporateGroupsPage({
         <div>
           <h1 className="text-2xl font-bold">Konsern-administrasjon</h1>
           <p className="mt-1 text-sm text-gray-500">
-            Opprett og administrer konsern/kjeder
+            Opprett og administrer konsern og kjeder. Konsulentfirma ligger under Konsulenter.
           </p>
         </div>
         <Link href="/admin/konsern/ny">

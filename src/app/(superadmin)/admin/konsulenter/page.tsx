@@ -2,8 +2,9 @@ import Link from "next/link";
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { formatCommissionKr } from "@/lib/consultant-commission";
+import { AdminConsultantFirms } from "@/features/admin/components/admin-consultant-firms";
 import { AdminRegisterConsultantCard } from "@/features/admin/components/admin-register-consultant-card";
-import { listRegisteredConsultantsForStaff } from "@/server/actions/consultant-access.actions";
+import { listConsultantFirmsForStaff } from "@/server/actions/consultant-access.actions";
 import { listConsultantSettlements } from "@/server/consultant-settlement";
 
 export default async function AdminConsultantsPage() {
@@ -12,9 +13,9 @@ export default async function AdminConsultantsPage() {
     return <div className="p-8">Ingen tilgang</div>;
   }
 
-  const [rows, consultants] = await Promise.all([
+  const [rows, firms] = await Promise.all([
     listConsultantSettlements(),
-    listRegisteredConsultantsForStaff(),
+    listConsultantFirmsForStaff(),
   ]);
   const totalOre = rows.reduce((sum, row) => sum + row.totalOre, 0);
   const now = new Date();
@@ -39,32 +40,16 @@ export default async function AdminConsultantsPage() {
       <div>
         <h1 className="text-2xl font-bold">Konsulenter</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Registrer HMS-konsulenter her. Kunden gir deretter tilgang til sin bedrift, eller du legger
-          konsulenten inn på en konkret bedrift.
+          Konsulentfirma holdes adskilt fra konsern. Registrer firmaet her, legg til flere
+          konsulenter i samme firma, og knytt kundebedriftene de skal ha tilgang til.
         </p>
       </div>
 
       <AdminRegisterConsultantCard />
 
-      <div className="rounded-lg border bg-white p-4">
-        <h2 className="font-semibold">Registrerte konsulenter</h2>
-        {consultants.length === 0 ? (
-          <p className="mt-2 text-sm text-gray-500">Ingen konsulenter er registrert ennå.</p>
-        ) : (
-          <ul className="mt-3 space-y-2 text-sm">
-            {consultants.map((consultant) => (
-              <li key={`${consultant.groupId}-${consultant.userId}`} className="flex flex-wrap justify-between gap-2">
-                <span>
-                  {consultant.name || consultant.email} · {consultant.email}
-                </span>
-                <span className="text-gray-500">
-                  {consultant.groupName}
-                  {consultant.approved ? "" : " · ikke godkjent"}
-                </span>
-              </li>
-            ))}
-          </ul>
-        )}
+      <div className="space-y-3">
+        <h2 className="font-semibold">Konsulentfirma</h2>
+        <AdminConsultantFirms firms={firms} />
       </div>
 
       <div>
@@ -104,7 +89,7 @@ export default async function AdminConsultantsPage() {
               </summary>
               <div className="border-t px-4 py-3">
                 <Link href={`/admin/konsern/${row.groupId}`} className="text-sm underline">
-                  Endre sats
+                  Endre sats for konsulentfirmaet
                 </Link>
                 {row.lines.length === 0 ? (
                   <p className="mt-2 text-sm text-gray-500">Ingen tellende bedrifter.</p>

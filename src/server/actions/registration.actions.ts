@@ -28,11 +28,7 @@ import { isMocDefaultIndustry } from "@/lib/moc-industry";
 import { provisionIndustryPackage } from "@/server/actions/industry-provision.actions";
 import { ensureTenantHandbook } from "@/server/actions/hms-handbok.actions";
 import { canHaveMultipleTenantsForRegistration } from "@/lib/consultant-registration-guard";
-import {
-  createPendingConsultantAccessRequest,
-  emailBelongsToConsultantGroup,
-} from "@/lib/consultant-tenant-access";
-import { findConsultantInvite } from "@/server/consultant-invite";
+import { emailBelongsToConsultantGroup } from "@/lib/consultant-tenant-access";
 import { brregClient } from "@/lib/brreg";
 import { getSubIndustryFromNace } from "@/lib/nace-mapping";
 import { AI_ADDON_BILLING_EMAIL, AI_ADDON_NET_MONTHLY_NOK } from "@/lib/ai-addon";
@@ -102,12 +98,6 @@ function calculateEmployeeCount(range: string): number {
   }
 }
 
-export async function getConsultantInvitePreview(code: string) {
-  const group = await findConsultantInvite(code);
-  if (!group) return null;
-  return { name: group.name };
-}
-
 export async function submitRegistrationRequest(formData: FormData) {
   try {
     const rateLimitAllowed = await checkServerActionRateLimit({
@@ -143,14 +133,6 @@ export async function submitRegistrationRequest(formData: FormData) {
       registrationSource: (formData.get("registrationSource") as string) || "registrer-bedrift",
     };
     const wantsAi = formData.get("aiAddon") === "true";
-    const consultantCode = ((formData.get("consultantInvite") as string) || "").trim();
-    const consultant = consultantCode ? await findConsultantInvite(consultantCode) : null;
-    if (consultantCode && !consultant) {
-      return {
-        success: false,
-        error: "Invitasjonslenken er ikke gyldig. Be konsulenten sende en ny lenke.",
-      };
-    }
 
     const validated = registrationSchema.parse(data);
     const normalizedIndustry = normalizeIndustryValue(validated.industry);
@@ -161,8 +143,7 @@ export async function submitRegistrationRequest(formData: FormData) {
     const aiNote = wantsAi
       ? `AI-assistent slått på ved registrering (+${AI_ADDON_NET_MONTHLY_NOK} kr/mnd eks. mva).`
       : "";
-    const consultantNote = consultant ? `Invitert av konsulent: ${consultant.name}` : "";
-    const mergedNotes = [validated.notes || "", farmTypeNote || "", aiNote, consultantNote]
+    const mergedNotes = [validated.notes || "", farmTypeNote || "", aiNote]
       .filter((part) => part.trim().length > 0)
       .join("\n");
 
@@ -209,7 +190,7 @@ export async function submitRegistrationRequest(formData: FormData) {
 
     const normalizedEmail = validated.contactEmail.toLowerCase().trim();
 
-    if (consultant && (await emailBelongsToConsultantGroup(normalizedEmail))) {
+    if (await emailBelongsToConsultantGroup(normalizedEmail)) {
       return {
         success: false,
         error: "Bruk kundens e-postadresse. Konsulenten skal ikke være administrator for kundens bedrift.",
@@ -309,12 +290,6 @@ export async function submitRegistrationRequest(formData: FormData) {
         },
       });
 
-      if (consultant) {
-        await tx.corporateGroupTenant.create({
-          data: { groupId: consultant.id, tenantId: tenant.id, status: "ACTIVE" },
-        });
-      }
-
       const existingUser = await tx.user.findUnique({
         where: { email: normalizedEmail },
       });
@@ -361,13 +336,6 @@ export async function submitRegistrationRequest(formData: FormData) {
       });
     } catch {
       // Kildesporing skal ikke stoppe registreringen.
-    }
-
-    if (consultant) {
-      await createPendingConsultantAccessRequest({
-        tenantId: tenant.id,
-        groupId: consultant.id,
-      });
     }
 
     // NACE-kode fra Brreg (best-effort)

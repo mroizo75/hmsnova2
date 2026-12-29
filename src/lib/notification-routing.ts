@@ -69,6 +69,7 @@ const immediateEmailTypes = new Set<NotificationType>([
   "LAW_CHANGE_ALERT",
   "ROUTINE_CHANGED",
   "SJA_SUBMITTED",
+  "SJA_SIGNATURE_REQUESTED",
   "HANDBOOK_APPROVAL_REQUESTED",
   "HANDBOOK_NEW_VERSION",
 ]);

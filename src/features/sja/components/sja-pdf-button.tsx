@@ -53,6 +53,9 @@ interface SjaPdfButtonProps {
       name: string;
       isExternal?: boolean;
       competenceStatus?: string;
+      acknowledgedAt?: string | Date | null;
+      signedAt?: string | Date | null;
+      signatureData?: string | null;
     }>;
   };
 }
@@ -220,10 +223,17 @@ export function SjaPdfButton({ analysis }: SjaPdfButtonProps) {
             p.name,
             p.isExternal ? "Ekstern" : "Intern",
             p.competenceStatus ?? "-",
+            p.isExternal
+              ? p.signedAt
+                ? `Signert ${new Date(p.signedAt).toLocaleString("nb-NO")}`
+                : "Ikke signert"
+              : p.acknowledgedAt
+                ? `Godkjent ${new Date(p.acknowledgedAt).toLocaleString("nb-NO")}`
+                : "Ikke godkjent",
           ]);
           autoTable(doc, {
             startY: y,
-            head: [["Navn", "Type", "Kompetanse"]],
+            head: [["Navn", "Type", "Kompetanse", "Godkjenning"]],
             body: partRows,
             theme: "grid",
             styles: { fontSize: 8, cellPadding: 2 },
@@ -231,6 +241,23 @@ export function SjaPdfButton({ analysis }: SjaPdfButtonProps) {
             margin: { left: margin, right: margin },
           });
           y = (doc as any).lastAutoTable.finalY + 4;
+          for (const participant of analysis.participantRecords) {
+            if (!participant.signatureData) continue;
+            if (y > 250) {
+              doc.addPage();
+              y = 20;
+            }
+            doc.setFontSize(8);
+            doc.setTextColor(80);
+            doc.text(`Signatur: ${participant.name}`, margin, y);
+            y += 3;
+            try {
+              doc.addImage(participant.signatureData, "PNG", margin, y, 50, 18);
+              y += 22;
+            } catch {
+              y += 4;
+            }
+          }
         }
       }
 

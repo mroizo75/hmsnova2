@@ -2,9 +2,12 @@ import { randomBytes } from "crypto";
 
 import bcrypt from "bcryptjs";
 
+import {
+  findConsultantHomeTenantId,
+  syncConsultantFirmCustomerAccess,
+} from "@/lib/consultant-tenant-access";
 import { prisma } from "@/lib/db";
 import { listCustomerTenantLocks } from "@/lib/tenant-membership";
-import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 
 export type RegisterConsultantResult =
   | { success: true; userId: string; groupId: string; createdUser: boolean }
@@ -50,12 +53,48 @@ async function ensureConsultantShellTenant(input: {
   orgNumber?: string | null;
   email: string;
 }): Promise<string> {
-  const existing = await prisma.corporateGroupTenant.findFirst({
-    where: { groupId: input.groupId, status: "ACTIVE" },
-    select: { tenantId: true },
-    orderBy: { joinedAt: "asc" },
-  });
-  if (existing) return existing.tenantId;
+  const existingHome = await findConsultantHomeTenantId(input.groupId);
+  if (existingHome) {
+    await prisma.corporateGroupTenant.upsert({
+      where: {
+        groupId_tenantId: { groupId: input.groupId, tenantId: existingHome },
+      },
+      update: { status: "ACTIVE" },
+      create: {
+        groupId: input.groupId,
+        tenantId: existingHome,
+        status: "ACTIVE",
+      },
+    });
+    return existingHome;
+  }
+
+  if (input.orgNumber) {
+    const matchingTenant = await prisma.tenant.findFirst({
+      where: { orgNumber: input.orgNumber },
+      select: { id: true },
+    });
+    if (matchingTenant) {
+      const customerAccess = await prisma.userTenant.findFirst({
+        where: { tenantId: matchingTenant.id, isExternalConsultant: true },
+        select: { id: true },
+      });
+      if (!customerAccess) {
+        await prisma.corporateGroupTenant.upsert({
+          where: {
+            groupId_tenantId: { groupId: input.groupId, tenantId: matchingTenant.id },
+          },
+          update: { status: "ACTIVE" },
+          create: {
+            groupId: input.groupId,
+            tenantId: matchingTenant.id,
+            status: "ACTIVE",
+          },
+        });
+        return matchingTenant.id;
+      }
+    }
+  }
 
   const tenant = await prisma.tenant.create({
     data: {
@@ -105,13 +144,30 @@ export async function registerConsultant(input: {
     return { success: false, error: "Ugyldig e-postadresse." };
   }
 
-  const existingGroup = await prisma.corporateGroup.findFirst({
-    where: {
-      kind: "CONSULTANT",
-      OR: [{ name: companyName }, ...(orgNumber ? [{ orgNumber }] : [])],
-    },
-    select: { id: true, name: true },
+  const groupByOrg = orgNumber
+    ? await prisma.corporateGroup.findFirst({
+        where: { kind: "CONSULTANT", orgNumber },
+        select: { id: true, name: true, consultantApproved: true },
+      })
+    : null;
+  const groupByName = await prisma.corporateGroup.findFirst({
+    where: { kind: "CONSULTANT", name: companyName },
+    select: { id: true, name: true, consultantApproved: true },
   });
+  if (groupByOrg && groupByName && groupByOrg.id !== groupByName.id) {
+    return {
+      success: false,
+      error: "Org.nr og firmanavn peker på to ulike konsulentfirma.",
+    };
+  }
+
+  const existingGroup = groupByOrg ?? groupByName;
+  if (existingGroup && !existingGroup.consultantApproved) {
+    return {
+      success: false,
+      error: "Konsulentfirmaet er ikke godkjent. Godkjenn firmaet før flere konsulenter legges til.",
+    };
+  }
 
   const group =
     existingGroup ??
@@ -126,15 +182,6 @@ export async function registerConsultant(input: {
       },
       select: { id: true, name: true },
     }));
-
-  if (existingGroup) {
-    await prisma.corporateGroup.update({
-      where: { id: existingGroup.id },
-      data: { kind: "CONSULTANT", consultantApproved: true },
-    });
-  }
-
-  await ensureConsultantInviteCode(group.id);
 
   let user = await prisma.user.findUnique({
     where: { email },
@@ -215,6 +262,8 @@ export async function registerConsultant(input: {
     });
   }
 
+  await syncConsultantFirmCustomerAccess(user.id);
+
   try {
     const { sendUserInvitationEmail } = await import("@/lib/email-service");
     await sendUserInvitationEmail({
@@ -242,4 +291,56 @@ export async function listRegisteredConsultants() {
     },
     orderBy: [{ group: { name: "asc" } }, { user: { name: "asc" } }],
   });
+}
+
+export async function listConsultantFirms() {
+  const groups = await prisma.corporateGroup.findMany({
+    where: { kind: "CONSULTANT" },
+    select: {
+      id: true,
+      name: true,
+      orgNumber: true,
+      consultantApproved: true,
+      users: {
+        select: {
+          role: true,
+          user: { select: { id: true, name: true, email: true } },
+        },
+        orderBy: { user: { name: "asc" } },
+      },
+      tenants: {
+        where: { status: "ACTIVE" },
+        orderBy: { joinedAt: "asc" },
+        select: {
+          tenantId: true,
+          tenant: { select: { id: true, name: true } },
+        },
+      },
+    },
+    orderBy: { name: "asc" },
+  });
+
+  const firms = [];
+  for (const group of groups) {
+    const homeTenantId = await findConsultantHomeTenantId(group.id);
+    const consultantIds = group.users.map((row) => row.user.id);
+    firms.push({
+      id: group.id,
+      name: group.name,
+      orgNumber: group.orgNumber,
+      approved: group.consultantApproved,
+      consultants: group.users.map((row) => ({
+        userId: row.user.id,
+        name: row.user.name,
+        email: row.user.email,
+        role: row.role,
+      })),
+      homeTenantId,
+      customers: group.tenants
+        .filter((link) => link.tenantId !== homeTenantId)
+        .map((link) => ({ id: link.tenant.id, name: link.tenant.name })),
+      consultantIds,
+    });
+  }
+  return firms;
 }

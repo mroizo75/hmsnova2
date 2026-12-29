@@ -14,7 +14,6 @@ const prisma = new PrismaClient();
 
 const PASSWORD = "Demo2026!";
 const GROUP_SLUG = "gronn-kurs";
-const INVITE_CODE = "gronn-kurs";
 
 const shell = {
   slug: "gronn-kurs-as",
@@ -109,7 +108,6 @@ async function main() {
       kind: "CONSULTANT",
       commissionOrePerTenantMonth: 10_000,
       consultantApproved: true,
-      inviteCode: INVITE_CODE,
     },
     create: {
       name: "Grønn Kurs AS",
@@ -120,7 +118,6 @@ async function main() {
       kind: "CONSULTANT",
       commissionOrePerTenantMonth: 10_000,
       consultantApproved: true,
-      inviteCode: INVITE_CODE,
     },
   });
 
@@ -269,7 +266,6 @@ async function main() {
   console.log("\nDemoen er klar.");
   console.log("Passord for alle: Demo2026!");
   console.log("Konsulent (åpne Konsern i menyen): konsulent@gronnkurs.no");
-  console.log("Invitasjonslenke: /registrer-bedrift?konsulent=gronn-kurs");
   console.log("Nesten klar kunde: leder@fjordkontoret.no");
   console.log("På vei, mangler årsdata: leder@kystbygg.no");
   console.log("Henger etter: leder@havnarenhold.no");

@@ -139,7 +139,6 @@ export function classifyAttribution(input: AttributionInput): AttributionSnapsho
   const utmCampaign = clip(params.get("utm_campaign"), 191);
   const utmTerm = clip(params.get("utm_term"), 191);
   const utmContent = clip(params.get("utm_content"), 191);
-  const consultant = clip(params.get("konsulent"), 64);
   const currentHost = (input.host ?? "").toLowerCase();
 
   const base = {
@@ -154,10 +153,6 @@ export function classifyAttribution(input: AttributionInput): AttributionSnapsho
     landingPath,
     landingQuery,
   };
-
-  if (consultant) {
-    return { ...base, channel: "consultant", source: "konsulent", medium: "invite" };
-  }
 
   if (gclid || (utmSource === "google" && utmMedium && PAID_MEDIUMS.has(utmMedium.toLowerCase()))) {
     return {

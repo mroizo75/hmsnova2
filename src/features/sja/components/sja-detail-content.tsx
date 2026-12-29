@@ -1,6 +1,7 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useEffect } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -33,6 +34,7 @@ import { fetchSjaDetail } from "@/server/queries/sja.queries";
 import { MocRelatedCard } from "@/features/moc/components/moc-related-card";
 import { SjaPdfButton } from "@/features/sja/components/sja-pdf-button";
 import { canCorrectSubmittedSja } from "@/features/sja/lib/sja-submission";
+import { isSjaParticipantSigned } from "@/features/sja/lib/sja-signatures";
 import { Button } from "@/components/ui/button";
 
 type SjaDetailData = NonNullable<Awaited<ReturnType<typeof fetchSjaDetail>>>;
@@ -43,11 +45,16 @@ interface SjaDetailContentProps {
 }
 
 export function SjaDetailContent({ initialData, history }: SjaDetailContentProps) {
+  const queryClient = useQueryClient();
   const { data: analysis } = useQuery({
     queryKey: ["sja", initialData.id],
     queryFn: () => fetchSjaDetail(initialData.id),
     initialData,
   });
+
+  useEffect(() => {
+    queryClient.setQueryData(["sja", initialData.id], initialData);
+  }, [initialData, queryClient]);
 
   if (!analysis) return null;
 
@@ -391,14 +398,13 @@ export function SjaDetailContent({ initialData, history }: SjaDetailContentProps
                       <p className="font-medium">{participant.name}</p>
                       <p className="text-xs text-muted-foreground">
                         Kompetanse: {participant.competenceStatus}
-                        {participant.isExternal
-                          ? " · Ekstern deltaker, manuelt kontrollert"
-                          : participant.acknowledgedAt &&
-                        participant.acknowledgedVersion &&
-                        new Date(participant.acknowledgedVersion).getTime() ===
-                          new Date(analysis.contentVersion).getTime()
-                          ? ` · Bekreftet ${formatDate(participant.acknowledgedAt)}`
-                          : " · Ikke bekreftet"}
+                        {isSjaParticipantSigned(participant, analysis.contentVersion)
+                          ? participant.isExternal
+                            ? ` · Signert ${formatDate(participant.signedAt)}`
+                            : ` · Godkjent ${formatDate(participant.acknowledgedAt)}`
+                          : participant.isExternal
+                            ? " · Ekstern deltaker, venter på signatur"
+                            : " · Venter på godkjenning i profil"}
                       </p>
                     </div>
                   ))}

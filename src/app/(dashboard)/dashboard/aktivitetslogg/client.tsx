@@ -57,7 +57,12 @@ const ACTION_LABELS: Record<string, string> = {
   RISK_DELETED: "Risikovurdering slettet",
   SJA_CREATED: "SJA opprettet",
   SJA_UPDATED: "SJA oppdatert",
+  SJA_APPROVED: "SJA godkjent",
+  SJA_CORRECTED: "SJA rettet",
+  SJA_DELETED: "SJA slettet",
   SJA_COMPLETED: "SJA fullført",
+  SJA_ACKNOWLEDGED: "Deltaker godkjente SJA-en",
+  SJA_EXTERNAL_SIGNED: "Ekstern deltaker signerte",
   INSPECTION_CREATED: "Vernerunde opprettet",
   INSPECTION_COMPLETED: "Vernerunde fullført",
   TRAINING_CREATED: "Opplæring opprettet",
@@ -83,10 +88,12 @@ function parseDetails(metadata: string | null): string {
     const parsed = JSON.parse(metadata);
     if (typeof parsed === "object" && parsed !== null) {
       const entries = Object.entries(parsed)
-        .filter(([, v]) => v !== null && v !== undefined && v !== "")
+        .filter(([k, v]) => k !== "version" && v !== null && v !== undefined && v !== "")
         .slice(0, 3);
       if (entries.length === 0) return "–";
-      return entries.map(([k, v]) => `${k}: ${v}`).join(", ");
+      return entries
+        .map(([k, v]) => (k === "participantName" || k === "title" ? String(v) : `${k}: ${v}`))
+        .join(", ");
     }
     return String(parsed);
   } catch {

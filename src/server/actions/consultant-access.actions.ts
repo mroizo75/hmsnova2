@@ -6,8 +6,14 @@ import { z } from "zod";
 
 import { authOptions } from "@/lib/auth";
 import { isConsultantDashboardRole } from "@/lib/consultant-access-policy";
-import { listRegisteredConsultants, registerConsultant } from "@/lib/consultant-onboarding";
 import {
+  listConsultantFirms,
+  listRegisteredConsultants,
+  registerConsultant,
+} from "@/lib/consultant-onboarding";
+import {
+  attachCustomerToConsultantFirm,
+  detachCustomerFromConsultantFirm,
   grantConsultantAccessForGroup,
   grantConsultantTenantAccess,
   userIsApprovedConsultant,
@@ -26,6 +32,17 @@ const registerConsultantSchema = z.object({
   email: z.string().email("Ugyldig e-postadresse"),
   companyName: z.string().min(1, "Konsulentfirma er påkrevd"),
   orgNumber: z.string().optional(),
+});
+
+const addConsultantToFirmSchema = z.object({
+  groupId: z.string().min(1),
+  name: z.string().min(1, "Navn er påkrevd"),
+  email: z.string().email("Ugyldig e-postadresse"),
+});
+
+const attachCustomerSchema = z.object({
+  groupId: z.string().min(1),
+  tenantId: z.string().min(1),
 });
 
 async function requireSuperAdminActor() {
@@ -54,6 +71,159 @@ export async function listRegisteredConsultantsForStaff() {
     approved: row.group.consultantApproved,
     groupRole: row.role,
   }));
+}
+
+export async function listConsultantFirmsForStaff() {
+  const actor = await requireSuperAdminActor();
+  if (!actor) return [];
+
+  const firms = await listConsultantFirms();
+  const consultantIds = firms.flatMap((firm) => firm.consultantIds);
+  const customerIds = firms.flatMap((firm) => firm.customers.map((customer) => customer.id));
+
+  const accessRows =
+    consultantIds.length === 0 || customerIds.length === 0
+      ? []
+      : await prisma.userTenant.findMany({
+          where: {
+            userId: { in: consultantIds },
+            tenantId: { in: customerIds },
+            isExternalConsultant: true,
+          },
+          select: { userId: true, tenantId: true },
+        });
+
+  const accessByUser = new Map<string, Set<string>>();
+  for (const row of accessRows) {
+    const current = accessByUser.get(row.userId) ?? new Set<string>();
+    current.add(row.tenantId);
+    accessByUser.set(row.userId, current);
+  }
+
+  const homeTenantIds = firms
+    .map((firm) => firm.homeTenantId)
+    .filter((tenantId): tenantId is string => Boolean(tenantId));
+  const excludedTenantIds = [...new Set([...homeTenantIds, ...customerIds])];
+  const attachableTenants = await prisma.tenant.findMany({
+    where: {
+      status: { in: ["ACTIVE", "TRIAL"] },
+      ...(excludedTenantIds.length > 0 ? { id: { notIn: excludedTenantIds } } : {}),
+    },
+    select: { id: true, name: true, orgNumber: true },
+    orderBy: { name: "asc" },
+  });
+
+  return firms.map((firm) => ({
+    id: firm.id,
+    name: firm.name,
+    orgNumber: firm.orgNumber,
+    approved: firm.approved,
+    customers: firm.customers,
+    attachableTenants,
+    consultants: firm.consultants.map((consultant) => ({
+      ...consultant,
+      customerNames: firm.customers
+        .filter((customer) => accessByUser.get(consultant.userId)?.has(customer.id))
+        .map((customer) => customer.name),
+    })),
+  }));
+}
+
+export async function attachCustomerToConsultantFirmAsStaff(input: {
+  groupId: string;
+  tenantId: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const actor = await requireSuperAdminActor();
+    if (!actor) {
+      return { success: false, error: "Ingen tilgang" };
+    }
+
+    const data = attachCustomerSchema.parse(input);
+    const attached = await attachCustomerToConsultantFirm({
+      groupId: data.groupId,
+      tenantId: data.tenantId,
+      grantedByUserId: actor.id,
+    });
+    if (!attached.success) return attached;
+
+    revalidatePath("/admin/konsulenter");
+    revalidatePath(`/admin/tenants/${data.tenantId}`);
+    return { success: true };
+  } catch (error: unknown) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues.map((issue) => issue.message).join(". ") };
+    }
+    return { success: false, error: "Kunne ikke knytte bedriften til konsulentfirmaet" };
+  }
+}
+
+export async function detachCustomerFromConsultantFirmAsStaff(input: {
+  groupId: string;
+  tenantId: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const actor = await requireSuperAdminActor();
+    if (!actor) {
+      return { success: false, error: "Ingen tilgang" };
+    }
+
+    const data = attachCustomerSchema.parse(input);
+    const detached = await detachCustomerFromConsultantFirm({
+      groupId: data.groupId,
+      tenantId: data.tenantId,
+      revokedByUserId: actor.id,
+    });
+    if (!detached.success) return detached;
+
+    revalidatePath("/admin/konsulenter");
+    revalidatePath(`/admin/tenants/${data.tenantId}`);
+    return { success: true };
+  } catch (error: unknown) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues.map((issue) => issue.message).join(". ") };
+    }
+    return { success: false, error: "Kunne ikke fjerne bedriften fra konsulentfirmaet" };
+  }
+}
+
+export async function addConsultantToFirmAsStaff(input: {
+  groupId: string;
+  name: string;
+  email: string;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const actor = await requireSuperAdminActor();
+    if (!actor) {
+      return { success: false, error: "Ingen tilgang" };
+    }
+
+    const data = addConsultantToFirmSchema.parse(input);
+    const group = await prisma.corporateGroup.findFirst({
+      where: { id: data.groupId, kind: "CONSULTANT" },
+      select: { name: true, orgNumber: true },
+    });
+    if (!group) {
+      return { success: false, error: "Fant ikke konsulentfirmaet." };
+    }
+
+    const result = await registerConsultant({
+      name: data.name,
+      email: data.email,
+      companyName: group.name,
+      orgNumber: group.orgNumber,
+    });
+    if (!result.success) return result;
+
+    revalidatePath("/admin/konsulenter");
+    revalidatePath("/admin/konsern");
+    return { success: true };
+  } catch (error: unknown) {
+    if (error instanceof z.ZodError) {
+      return { success: false, error: error.issues.map((issue) => issue.message).join(". ") };
+    }
+    return { success: false, error: "Kunne ikke legge til konsulenten i firmaet" };
+  }
 }
 
 export async function registerConsultantAsStaff(input: {

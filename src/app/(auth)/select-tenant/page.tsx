@@ -5,7 +5,10 @@ import { prisma } from "@/lib/db";
 import { TenantSelector } from "@/components/auth/tenant-selector";
 import { ConsultantTotpGate } from "@/components/auth/consultant-totp-gate";
 import { consultantRequiresTotp } from "@/lib/consultant-access-policy";
-import { userIsApprovedConsultant } from "@/lib/consultant-tenant-access";
+import {
+  syncConsultantFirmCustomerAccess,
+  userIsApprovedConsultant,
+} from "@/lib/consultant-tenant-access";
 
 export default async function SelectTenantPage() {
   const session = await getServerSession(authOptions);
@@ -14,8 +17,19 @@ export default async function SelectTenantPage() {
     redirect("/login");
   }
 
-  const user = await prisma.user.findUnique({
+  const account = await prisma.user.findUnique({
     where: { email: session.user.email },
+    select: { id: true },
+  });
+
+  if (!account) {
+    redirect("/login");
+  }
+
+  await syncConsultantFirmCustomerAccess(account.id);
+
+  const user = await prisma.user.findUnique({
+    where: { id: account.id },
     include: {
       tenants: {
         include: {

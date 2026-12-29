@@ -204,6 +204,103 @@ export async function revokeConsultantTenantAccess(input: {
   return { success: true, userId: input.consultantUserId };
 }
 
+export type ConsultantFirmLinkResult =
+  | { success: true }
+  | { success: false; error: string };
+
+export async function attachCustomerToConsultantFirm(input: {
+  groupId: string;
+  tenantId: string;
+  grantedByUserId: string;
+}): Promise<ConsultantFirmLinkResult> {
+  const group = await prisma.corporateGroup.findFirst({
+    where: { id: input.groupId, kind: "CONSULTANT", consultantApproved: true },
+    select: { id: true },
+  });
+  if (!group) {
+    return { success: false, error: "Fant ikke et godkjent konsulentfirma." };
+  }
+
+  const homeTenantId = await findConsultantHomeTenantId(group.id);
+  if (homeTenantId === input.tenantId) {
+    return { success: false, error: "Konsulentfirmaets egen bedrift kan ikke knyttes som kunde." };
+  }
+
+  const tenant = await prisma.tenant.findUnique({
+    where: { id: input.tenantId },
+    select: { id: true, status: true },
+  });
+  if (!tenant || (tenant.status !== "ACTIVE" && tenant.status !== "TRIAL")) {
+    return { success: false, error: "Bedriften er ikke aktiv." };
+  }
+
+  const otherConsultantLink = await prisma.corporateGroupTenant.findFirst({
+    where: {
+      tenantId: input.tenantId,
+      status: "ACTIVE",
+      groupId: { not: group.id },
+      group: { kind: "CONSULTANT" },
+    },
+    select: { id: true },
+  });
+  if (otherConsultantLink) {
+    return { success: false, error: "Bedriften er allerede knyttet til et annet konsulentfirma." };
+  }
+
+  await prisma.corporateGroupTenant.upsert({
+    where: { groupId_tenantId: { groupId: group.id, tenantId: input.tenantId } },
+    update: { status: "ACTIVE", joinedAt: new Date() },
+    create: { groupId: group.id, tenantId: input.tenantId, status: "ACTIVE" },
+  });
+
+  const granted = await grantConsultantAccessForGroup({
+    tenantId: input.tenantId,
+    groupId: group.id,
+    grantedByUserId: input.grantedByUserId,
+    source: "SUPERADMIN",
+  });
+  if (!granted.success) {
+    await prisma.corporateGroupTenant.updateMany({
+      where: { groupId: group.id, tenantId: input.tenantId },
+      data: { status: "REMOVED" },
+    });
+    return granted;
+  }
+
+  return { success: true };
+}
+
+export async function detachCustomerFromConsultantFirm(input: {
+  groupId: string;
+  tenantId: string;
+  revokedByUserId: string;
+}): Promise<ConsultantFirmLinkResult> {
+  const group = await prisma.corporateGroup.findFirst({
+    where: { id: input.groupId, kind: "CONSULTANT" },
+    select: { id: true },
+  });
+  if (!group) {
+    return { success: false, error: "Fant ikke konsulentfirmaet." };
+  }
+
+  const homeTenantId = await findConsultantHomeTenantId(group.id);
+  if (homeTenantId === input.tenantId) {
+    return { success: false, error: "Konsulentfirmaets egen bedrift kan ikke fjernes her." };
+  }
+
+  await prisma.corporateGroupTenant.updateMany({
+    where: { groupId: group.id, tenantId: input.tenantId },
+    data: { status: "REMOVED" },
+  });
+  await revokeConsultantAccessForGroupTenant({
+    groupId: group.id,
+    tenantId: input.tenantId,
+    revokedByUserId: input.revokedByUserId,
+  });
+
+  return { success: true };
+}
+
 export async function revokeConsultantAccessForGroupTenant(input: {
   groupId: string;
   tenantId: string;
@@ -256,6 +353,269 @@ export async function createPendingConsultantAccessRequest(input: {
       status: "PENDING",
     },
   });
+}
+
+export async function findConsultantHomeTenantId(groupId: string): Promise<string | null> {
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: groupId },
+    select: { orgNumber: true },
+  });
+  const links = await prisma.corporateGroupTenant.findMany({
+    where: { groupId, status: "ACTIVE" },
+    orderBy: { joinedAt: "asc" },
+    select: {
+      tenantId: true,
+      tenant: { select: { slug: true, orgNumber: true } },
+    },
+  });
+  if (links.length === 0) return null;
+
+  const memberIds = (
+    await prisma.corporateGroupUser.findMany({
+      where: { groupId },
+      select: { userId: true },
+    })
+  ).map((row) => row.userId);
+
+  if (memberIds.length > 0) {
+    const homeMembership = await prisma.userTenant.findFirst({
+      where: {
+        userId: { in: memberIds },
+        tenantId: { in: links.map((link) => link.tenantId) },
+        isExternalConsultant: false,
+      },
+      select: { tenantId: true },
+    });
+    if (homeMembership) return homeMembership.tenantId;
+
+    const unlinkedHome = await prisma.userTenant.findFirst({
+      where: {
+        userId: { in: memberIds },
+        isExternalConsultant: false,
+        tenant: {
+          ...(group?.orgNumber
+            ? { OR: [{ orgNumber: group.orgNumber }, { slug: { startsWith: "konsulent-" } }] }
+            : { slug: { startsWith: "konsulent-" } }),
+        },
+      },
+      select: { tenantId: true },
+    });
+    if (unlinkedHome) return unlinkedHome.tenantId;
+  }
+
+  const slugHome = links.find((link) => link.tenant.slug.startsWith("konsulent-"));
+  if (slugHome) return slugHome.tenantId;
+
+  if (group?.orgNumber) {
+    const orgHome = links.find((link) => link.tenant.orgNumber === group.orgNumber);
+    if (orgHome) return orgHome.tenantId;
+  }
+
+  return null;
+}
+
+async function consultantAccessWasRevoked(userId: string, tenantId: string): Promise<boolean> {
+  const [revoked, granted] = await Promise.all([
+    prisma.auditLog.findFirst({
+      where: {
+        tenantId,
+        action: "CONSULTANT_ACCESS_REVOKED",
+        resource: `User:${userId}`,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
+    prisma.auditLog.findFirst({
+      where: {
+        tenantId,
+        action: "CONSULTANT_ACCESS_GRANTED",
+        resource: `User:${userId}`,
+      },
+      orderBy: { createdAt: "desc" },
+      select: { createdAt: true },
+    }),
+  ]);
+
+  if (!revoked) return false;
+  if (!granted) return true;
+  return revoked.createdAt > granted.createdAt;
+}
+
+async function resolveConsultantGrantActor(input: {
+  consultantUserId: string;
+  colleagueGrantedByUserId: string | null;
+}): Promise<string | null> {
+  if (
+    input.colleagueGrantedByUserId &&
+    input.colleagueGrantedByUserId !== input.consultantUserId
+  ) {
+    return input.colleagueGrantedByUserId;
+  }
+
+  const superadmin = await prisma.user.findFirst({
+    where: { isSuperAdmin: true, id: { not: input.consultantUserId } },
+    select: { id: true },
+  });
+  return superadmin?.id ?? null;
+}
+
+async function ensureConsultantHomeMembership(userId: string, groupId: string): Promise<void> {
+  const homeTenantId = await findConsultantHomeTenantId(groupId);
+  if (!homeTenantId) return;
+
+  const existing = await prisma.userTenant.findUnique({
+    where: { userId_tenantId: { userId, tenantId: homeTenantId } },
+    select: { id: true },
+  });
+  if (existing) return;
+
+  await prisma.userTenant.create({
+    data: {
+      userId,
+      tenantId: homeTenantId,
+      role: "ADMIN",
+    },
+  });
+}
+
+export async function syncConsultantFirmCustomerAccess(userId: string): Promise<void> {
+  const membership = await findApprovedConsultantMembership(userId);
+  if (!membership) return;
+
+  await ensureConsultantHomeMembership(userId, membership.groupId);
+
+  if (membership.role !== "GROUP_ADMIN" && membership.role !== "GROUP_HMS") {
+    return;
+  }
+
+  const homeTenantId = await findConsultantHomeTenantId(membership.groupId);
+  const firmTenantIds = (
+    await prisma.corporateGroupTenant.findMany({
+      where: {
+        groupId: membership.groupId,
+        status: "ACTIVE",
+        ...(homeTenantId ? { tenantId: { not: homeTenantId } } : {}),
+      },
+      select: { tenantId: true },
+    })
+  ).map((row) => row.tenantId);
+  if (firmTenantIds.length === 0) return;
+
+  const colleagues = await prisma.corporateGroupUser.findMany({
+    where: {
+      groupId: membership.groupId,
+      userId: { not: userId },
+      role: { in: ["GROUP_ADMIN", "GROUP_HMS"] },
+    },
+    select: { userId: true },
+  });
+  const colleagueIds = colleagues.map((row) => row.userId);
+  if (colleagueIds.length === 0) return;
+
+  const colleagueAccess = await prisma.userTenant.findMany({
+    where: {
+      userId: { in: colleagueIds },
+      isExternalConsultant: true,
+      tenantId: { in: firmTenantIds },
+    },
+    select: {
+      tenantId: true,
+      role: true,
+      consultantAccessGrantedByUserId: true,
+      consultantAccessSource: true,
+    },
+  });
+
+  const accessByTenant = new Map<
+    string,
+    {
+      role: string;
+      grantedByUserId: string | null;
+      source: ConsultantAccessSource | null;
+    }
+  >();
+  for (const row of colleagueAccess) {
+    if (accessByTenant.has(row.tenantId)) continue;
+    accessByTenant.set(row.tenantId, {
+      role: isConsultantDashboardRole(row.role) ? row.role : "HMS",
+      grantedByUserId: row.consultantAccessGrantedByUserId,
+      source: row.consultantAccessSource,
+    });
+  }
+
+  for (const [tenantId, access] of accessByTenant) {
+    const existing = await prisma.userTenant.findUnique({
+      where: { userId_tenantId: { userId, tenantId } },
+      select: { isExternalConsultant: true },
+    });
+    if (existing?.isExternalConsultant) continue;
+    if (await consultantAccessWasRevoked(userId, tenantId)) continue;
+
+    const grantedByUserId = await resolveConsultantGrantActor({
+      consultantUserId: userId,
+      colleagueGrantedByUserId: access.grantedByUserId,
+    });
+    if (!grantedByUserId) continue;
+
+    await grantConsultantTenantAccess({
+      tenantId,
+      consultantUserId: userId,
+      role: access.role,
+      grantedByUserId,
+      source: access.source ?? "SUPERADMIN",
+      notifyCustomerAdmins: false,
+    });
+  }
+}
+
+export async function revokeConsultantFirmAccess(input: {
+  userId: string;
+  groupId: string;
+  revokedByUserId: string;
+}): Promise<void> {
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: input.groupId },
+    select: { kind: true },
+  });
+  if (group?.kind !== "CONSULTANT") return;
+
+  const links = await prisma.corporateGroupTenant.findMany({
+    where: { groupId: input.groupId },
+    select: { tenantId: true },
+  });
+  const tenantIds = links.map((row) => row.tenantId);
+  if (tenantIds.length === 0) return;
+
+  const memberships = await prisma.userTenant.findMany({
+    where: {
+      userId: input.userId,
+      tenantId: { in: tenantIds },
+    },
+    select: { tenantId: true, isExternalConsultant: true },
+  });
+
+  const homeTenantId = await findConsultantHomeTenantId(input.groupId);
+
+  for (const membership of memberships) {
+    if (membership.isExternalConsultant) {
+      await revokeConsultantTenantAccess({
+        tenantId: membership.tenantId,
+        consultantUserId: input.userId,
+        revokedByUserId: input.revokedByUserId,
+      });
+      continue;
+    }
+
+    if (membership.tenantId === homeTenantId) {
+      await prisma.userTenant.deleteMany({
+        where: { userId: input.userId, tenantId: membership.tenantId },
+      });
+      await prisma.user.updateMany({
+        where: { id: input.userId, lastTenantId: membership.tenantId },
+        data: { lastTenantId: null, consultantTenantSelectedAt: null },
+      });
+    }
+  }
 }
 
 export async function grantConsultantAccessForGroup(input: {

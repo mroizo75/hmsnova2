@@ -58,6 +58,7 @@ import {
 } from "@/features/sja/lib/sja-risk-source";
 import { useTenantNavContext } from "@/hooks/use-tenant-nav-context";
 import { SjaSaveAsTemplateButton } from "@/components/sja/sja-save-as-template-button";
+import { SignaturePad } from "@/components/shared/signature-pad";
 
 interface HazardRow {
   activity: string;
@@ -235,8 +236,12 @@ export function SjaForm({
     initialData?.electricalWorkType ?? "NOT_APPLICABLE",
   );
   const [selectedParticipantIds, setSelectedParticipantIds] = useState<string[]>([currentUserId]);
-  const [externalParticipants, setExternalParticipants] = useState("");
+  const [externalParticipants, setExternalParticipants] = useState<
+    Array<{ name: string; signatureData: string }>
+  >([]);
+  const [externalNameInput, setExternalNameInput] = useState("");
   const [externalCompetenceConfirmed, setExternalCompetenceConfirmed] = useState(false);
+  const [signingExternalName, setSigningExternalName] = useState<string | null>(null);
   const [fseChecklist, setFseChecklist] = useState<FseChecklist>({});
   const [sourceRiskAssessmentId, setSourceRiskAssessmentId] = useState<string | null>(null);
   const [selectedSourceRiskIds, setSelectedSourceRiskIds] = useState<string[]>([]);
@@ -538,11 +543,15 @@ export function SjaForm({
     const selectedEmployees = employees.filter((employee) =>
       selectedParticipantIds.includes(employee.id),
     );
-    const externalNames = parseExternalParticipantNames(externalParticipants);
-    const participants =
-      electricalWorkType === "NOT_APPLICABLE"
-        ? (formData.get("participants") as string)?.trim()
-        : [...selectedEmployees.map((employee) => employee.name), ...externalNames].join(", ");
+    const pendingExternalName = externalNameInput.trim();
+    const externalNames = [
+      ...externalParticipants.map((participant) => participant.name),
+      ...(pendingExternalName ? parseExternalParticipantNames(pendingExternalName) : []),
+    ];
+    const participants = [
+      ...selectedEmployees.map((employee) => employee.name),
+      ...externalNames,
+    ].join(", ");
 
     if (!participants) {
       toast({
@@ -605,22 +614,36 @@ export function SjaForm({
         Boolean(initialData?.requiresSecondPerson) ||
         requiresSecondPersonByFse(electricalWorkType),
       secondPersonException: formText(formData, "secondPersonException"),
-      participantRecords:
-        electricalWorkType === "NOT_APPLICABLE"
-          ? []
-          : [
-              ...selectedEmployees.map((employee) => ({
-                userId: employee.id,
-                name: employee.name,
-                isExternal: false,
-                competenceConfirmed: false,
-              })),
-              ...externalNames.map((name) => ({
+      draftId: draftId || undefined,
+      participantRecords: [
+        ...selectedEmployees.map((employee) => ({
+          userId: employee.id,
+          name: employee.name,
+          isExternal: false,
+          competenceConfirmed: false,
+        })),
+        ...externalParticipants.map((participant) => ({
+          name: participant.name,
+          isExternal: true,
+          competenceConfirmed: externalCompetenceConfirmed,
+          signatureData: participant.signatureData || undefined,
+        })),
+        ...(pendingExternalName
+          ? parseExternalParticipantNames(pendingExternalName)
+              .filter(
+                (name) =>
+                  !externalParticipants.some(
+                    (participant) =>
+                      participant.name.toLocaleLowerCase("nb-NO") === name.toLocaleLowerCase("nb-NO"),
+                  ),
+              )
+              .map((name) => ({
                 name,
                 isExternal: true,
                 competenceConfirmed: externalCompetenceConfirmed,
-              })),
-            ],
+              }))
+          : []),
+      ],
       aiGenerated: aiDraftUsed,
       aiVerification: aiDraftUsed ? aiVerification : undefined,
       hazards: validHazards.map((h, i) => ({
@@ -644,6 +667,10 @@ export function SjaForm({
         return;
       }
 
+      if (result.data?.id) {
+        setDraftId(result.data.id);
+      }
+
       if (imageFiles.length > 0 && result.data?.id) {
         const uploadData = new FormData();
         uploadData.append("tenantId", tenantId);
@@ -656,6 +683,22 @@ export function SjaForm({
           method: "POST",
           body: uploadData,
         });
+      }
+
+      if (result.pendingSignatures && result.data?.id) {
+        toast({
+          title: "SJA venter på godkjenning",
+          description:
+            result.error ||
+            "Interne deltakere må godkjenne i profilen, og eksterne må signere i skjemaet før innsending.",
+        });
+        setIsSubmitting(false);
+        router.push(
+          successRedirectPath.startsWith("/dashboard")
+            ? `/dashboard/sja/${result.data.id}`
+            : `/ansatt/sja/${result.data.id}`,
+        );
+        return;
       }
 
       toast({
@@ -692,17 +735,19 @@ export function SjaForm({
       const titleEl = document.getElementById("title") as HTMLInputElement | null;
       const workLocationEl = document.getElementById("workLocation") as HTMLInputElement | null;
       const plannedDateEl = document.getElementById("plannedDate") as HTMLInputElement | null;
-      const participantsEl = document.getElementById("participants") as HTMLTextAreaElement | null;
       const descriptionEl = document.getElementById("description") as HTMLTextAreaElement | null;
       const additionalEl = document.getElementById("additionalConditions") as HTMLTextAreaElement | null;
       const weatherEl = document.getElementById("weatherConditions") as HTMLInputElement | null;
       const selectedEmployeeNames = employees
         .filter((employee) => selectedParticipantIds.includes(employee.id))
         .map((employee) => employee.name);
-      const draftParticipants =
-        electricalWorkType === "NOT_APPLICABLE"
-          ? participantsEl?.value || ""
-          : [...selectedEmployeeNames, externalParticipants].filter(Boolean).join(", ");
+      const draftExternalNames = [
+        ...externalParticipants.map((participant) => participant.name),
+        ...parseExternalParticipantNames(externalNameInput),
+      ];
+      const draftParticipants = [...selectedEmployeeNames, ...draftExternalNames]
+        .filter(Boolean)
+        .join(", ");
 
       const payload = {
         id: draftId || undefined,
@@ -735,6 +780,22 @@ export function SjaForm({
           requiresSecondPersonByFse(electricalWorkType),
         secondPersonException:
           (document.getElementById("secondPersonException") as HTMLTextAreaElement | null)?.value || "",
+        participantRecords: [
+          ...employees
+            .filter((employee) => selectedParticipantIds.includes(employee.id))
+            .map((employee) => ({
+              userId: employee.id,
+              name: employee.name,
+              isExternal: false,
+              competenceConfirmed: false,
+            })),
+          ...externalParticipants.map((participant) => ({
+            name: participant.name,
+            isExternal: true,
+            competenceConfirmed: externalCompetenceConfirmed,
+            signatureData: participant.signatureData || undefined,
+          })),
+        ],
         hazards: hazards.map((h, i) => ({
           ...h,
           sortOrder: i,
@@ -1203,85 +1264,150 @@ export function SjaForm({
           {t("sections.participants")}
         </h3>
 
-        {electricalWorkType === "NOT_APPLICABLE" ? (
-          <div className="space-y-2">
-            <Label htmlFor="participants" className="text-base">
-              {t("fields.participants.label")} *
-            </Label>
-            <VoiceTextarea
-              id="participants"
-              name="participants"
-              placeholder={t("fields.participants.placeholder")}
-              defaultValue={initialData?.participants}
-              rows={3}
-              required
-              className="text-base resize-none"
-            />
-            <p className="text-xs text-muted-foreground">{t("fields.participants.help")}</p>
-          </div>
-        ) : (
-          <div className="space-y-4">
-            <div className="grid gap-3 sm:grid-cols-2">
-              {employees.map((employee) => {
-                const requiredKeys = Array.from(
-                  new Set([
-                    ...getRequiredCourseKeys(electricalWorkType),
-                    ...(initialData?.requiredCourseKeys ?? []),
-                  ]),
-                );
-                const missingKeys = requiredKeys.filter(
-                  (key) => !employee.validCourseKeys.includes(key),
-                );
-                const hasCompetenceGap =
-                  missingKeys.length > 0 ||
-                  employee.expiredCourseKeys.some((key) => requiredKeys.includes(key));
-                return (
-                  <label
-                    key={employee.id}
-                    className="flex items-start gap-3 rounded-lg border bg-card p-3"
-                  >
-                    <Checkbox
-                      checked={selectedParticipantIds.includes(employee.id)}
-                      onCheckedChange={(checked) =>
-                        setSelectedParticipantIds((current) =>
-                          checked === true
-                            ? Array.from(new Set([...current, employee.id]))
-                            : current.filter((id) => id !== employee.id),
-                        )
-                      }
-                    />
-                    <span className="min-w-0">
-                      <span className="block text-sm font-medium">{employee.name}</span>
+        <p className="text-sm text-muted-foreground">
+          Legg til alle som er med på SJA-en. Interne deltakere godkjenner i HMS Nova-profilen.
+          Eksterne deltakere signerer her før SJA-en kan sendes inn.
+        </p>
+        <div className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            {employees.map((employee) => {
+              const requiredKeys = Array.from(
+                new Set([
+                  ...getRequiredCourseKeys(electricalWorkType),
+                  ...(initialData?.requiredCourseKeys ?? []),
+                ]),
+              );
+              const missingKeys = requiredKeys.filter(
+                (key) => !employee.validCourseKeys.includes(key),
+              );
+              const hasCompetenceGap =
+                electricalWorkType !== "NOT_APPLICABLE" &&
+                (missingKeys.length > 0 ||
+                  employee.expiredCourseKeys.some((key) => requiredKeys.includes(key)));
+              return (
+                <label
+                  key={employee.id}
+                  className="flex items-start gap-3 rounded-lg border bg-card p-3"
+                >
+                  <Checkbox
+                    checked={selectedParticipantIds.includes(employee.id)}
+                    onCheckedChange={(checked) =>
+                      setSelectedParticipantIds((current) =>
+                        checked === true
+                          ? Array.from(new Set([...current, employee.id]))
+                          : current.filter((id) => id !== employee.id),
+                      )
+                    }
+                  />
+                  <span className="min-w-0">
+                    <span className="block text-sm font-medium">{employee.name}</span>
+                    {electricalWorkType !== "NOT_APPLICABLE" ? (
                       <span className={hasCompetenceGap ? "text-xs text-destructive" : "text-xs text-green-700"}>
                         {hasCompetenceGap ? "Mangler gyldig obligatorisk opplæring" : "Kompetanse kontrollert"}
                       </span>
-                    </span>
-                  </label>
-                );
-              })}
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="externalParticipants">Eksterne deltakere</Label>
-              <Input
-                id="externalParticipants"
-                value={externalParticipants}
-                onChange={(event) => setExternalParticipants(event.target.value)}
-                placeholder="Navn, separert med komma"
-              />
-              {externalParticipants.trim() && (
-                <label className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
-                  <Checkbox
-                    checked={externalCompetenceConfirmed}
-                    onCheckedChange={(checked) => setExternalCompetenceConfirmed(checked === true)}
-                  />
-                  <span className="text-sm">
-                    Jeg bekrefter at ekstern deltakers FSE- og førstehjelpskompetanse er kontrollert.
+                    ) : (
+                      <span className="text-xs text-muted-foreground">Godkjenner i profilen sin</span>
+                    )}
                   </span>
                 </label>
-              )}
-            </div>
+              );
+            })}
           </div>
-        )}
+          <div className="space-y-2">
+            <Label htmlFor="externalParticipants">Eksterne deltakere</Label>
+            <div className="flex gap-2">
+              <Input
+                id="externalParticipants"
+                value={externalNameInput}
+                onChange={(event) => setExternalNameInput(event.target.value)}
+                placeholder="Navn på ekstern deltaker"
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  const names = parseExternalParticipantNames(externalNameInput);
+                  if (names.length === 0) return;
+                  setExternalParticipants((current) => {
+                    const existing = new Set(
+                      current.map((participant) => participant.name.toLocaleLowerCase("nb-NO")),
+                    );
+                    return [
+                      ...current,
+                      ...names
+                        .filter((name) => !existing.has(name.toLocaleLowerCase("nb-NO")))
+                        .map((name) => ({ name, signatureData: "" })),
+                    ];
+                  });
+                  setExternalNameInput("");
+                }}
+              >
+                Legg til
+              </Button>
+            </div>
+            {externalParticipants.length > 0 && electricalWorkType !== "NOT_APPLICABLE" && (
+              <label className="flex items-center gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                <Checkbox
+                  checked={externalCompetenceConfirmed}
+                  onCheckedChange={(checked) => setExternalCompetenceConfirmed(checked === true)}
+                />
+                <span className="text-sm">
+                  Jeg bekrefter at ekstern deltakers FSE- og førstehjelpskompetanse er kontrollert.
+                </span>
+              </label>
+            )}
+            {externalParticipants.map((participant) => (
+              <div key={participant.name} className="space-y-3 rounded-lg border p-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div>
+                    <p className="font-medium">{participant.name}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {participant.signatureData ? "Signert" : "Må signere før innsending"}
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() =>
+                      setExternalParticipants((current) =>
+                        current.filter((item) => item.name !== participant.name),
+                      )
+                    }
+                  >
+                    Fjern
+                  </Button>
+                </div>
+                {participant.signatureData ? (
+                  <img
+                    src={participant.signatureData}
+                    alt={`Signatur ${participant.name}`}
+                    className="max-h-20 rounded border bg-white"
+                  />
+                ) : signingExternalName === participant.name ? (
+                  <SignaturePad
+                    onSave={(signatureData) => {
+                      setExternalParticipants((current) =>
+                        current.map((item) =>
+                          item.name === participant.name ? { ...item, signatureData } : item,
+                        ),
+                      );
+                      setSigningExternalName(null);
+                    }}
+                  />
+                ) : (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setSigningExternalName(participant.name)}
+                  >
+                    Signer for {participant.name}
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
       </div>
 
       {/* === SEKSJON 3: Spesielle forhold === */}
@@ -1661,8 +1787,7 @@ export function SjaForm({
             ))}
             {(initialData?.requiresSecondPerson ||
               requiresSecondPersonByFse(electricalWorkType)) &&
-              selectedParticipantIds.length +
-                parseExternalParticipantNames(externalParticipants).length <
+              selectedParticipantIds.length + externalParticipants.length <
                 2 && (
                 <div className="space-y-2 pt-2">
                   <Label htmlFor="secondPersonException">
@@ -1693,6 +1818,7 @@ export function SjaForm({
           </p>
           <ul className="list-disc list-inside text-sm text-green-800 space-y-1 ml-2">
             <li>{t("confirm.points.p1")}</li>
+            <li>Interne deltakere har godkjent i profilen, og eksterne har signert i skjemaet</li>
             <li>{t("confirm.points.p2")}</li>
             <li>{t("confirm.points.p3")}</li>
             <li>{t("confirm.points.p4")}</li>

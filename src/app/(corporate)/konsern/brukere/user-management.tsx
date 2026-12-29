@@ -47,6 +47,7 @@ interface GroupUser {
 
 interface KonsernUserManagementProps {
   initialUsers: GroupUser[];
+  isConsultantFirm?: boolean;
 }
 
 const roleConfig = {
@@ -57,7 +58,10 @@ const roleConfig = {
 
 type RoleKey = keyof typeof roleConfig;
 
-export function KonsernUserManagement({ initialUsers }: KonsernUserManagementProps) {
+export function KonsernUserManagement({
+  initialUsers,
+  isConsultantFirm = false,
+}: KonsernUserManagementProps) {
   const router = useRouter();
   const { toast } = useToast();
 
@@ -95,7 +99,7 @@ export function KonsernUserManagement({ initialUsers }: KonsernUserManagementPro
   }
 
   function handleRemove(userId: string, userName: string) {
-    if (!confirm(`Fjerne ${userName} fra konsernet?`)) return;
+    if (!confirm(isConsultantFirm ? `Fjerne ${userName} fra konsulentfirmaet?` : `Fjerne ${userName} fra konsernet?`)) return;
     startInviting(async () => {
       try {
         await removeGroupUser(userId);
@@ -113,19 +117,37 @@ export function KonsernUserManagement({ initialUsers }: KonsernUserManagementPro
         <div className="flex gap-3">
           <Info className="mt-0.5 h-5 w-5 shrink-0 text-blue-600" />
           <div className="space-y-2 text-sm text-blue-900">
-            <p className="font-semibold">Slik fungerer konsern-tilgang</p>
+            <p className="font-semibold">
+              {isConsultantFirm ? "Slik fungerer tilgang i konsulentfirmaet" : "Slik fungerer konsern-tilgang"}
+            </p>
             <ul className="list-disc space-y-1 pl-4 text-blue-800">
-              <li>
-                Alle som legges til her får tilgang til konsernoversikten og kan se bedriftene i konsernet.
-              </li>
-              <li>
-                Brukere som bare skal inn i én bedrift, skal inviteres i bedriftens eget HMS-system.
-                De kommer da bare dit — ikke hit.
-              </li>
-              <li>
-                Fra HMS-systemet er det kun Administrator og HMS-ansvarlig som kan åpne konsernet.
-                Andre roller ser kun bedriftens HMS-system.
-              </li>
+              {isConsultantFirm ? (
+                <>
+                  <li>
+                    Konsulenter som legges til her får samme kundebedrifter som firmaet allerede har tilgang til.
+                  </li>
+                  <li>
+                    Ved innlogging velger konsulenten hvilken kundebedrift hen skal inn på.
+                  </li>
+                  <li>
+                    Vanlige konsernbrukere styres ikke herfra. Dette gjelder bare konsulentfirmaet.
+                  </li>
+                </>
+              ) : (
+                <>
+                  <li>
+                    Alle som legges til her får tilgang til konsernoversikten og kan se bedriftene i konsernet.
+                  </li>
+                  <li>
+                    Brukere som bare skal inn i én bedrift, skal inviteres i bedriftens eget HMS-system.
+                    De kommer da bare dit — ikke hit.
+                  </li>
+                  <li>
+                    Fra HMS-systemet er det kun Administrator og HMS-ansvarlig som kan åpne konsernet.
+                    Andre roller ser kun bedriftens HMS-system.
+                  </li>
+                </>
+              )}
             </ul>
           </div>
         </div>
@@ -180,8 +202,9 @@ export function KonsernUserManagement({ initialUsers }: KonsernUserManagementPro
             </Button>
           </div>
           <p className="mt-3 text-xs text-gray-500">
-            Personen får konsern-tilgang med valgt rolle. Hvis kontoen ikke finnes, opprettes den automatisk.
-            Skal personen bare inn i én bedrift, inviteres hen i HMS-systemet der.
+            {isConsultantFirm
+              ? "Personen blir konsulent i firmaet og får de kundebedriftene firmaet allerede har tilgang til. Hvis kontoen ikke finnes, opprettes den automatisk."
+              : "Personen får konsern-tilgang med valgt rolle. Hvis kontoen ikke finnes, opprettes den automatisk. Skal personen bare inn i én bedrift, inviteres hen i HMS-systemet der."}
           </p>
         </CardContent>
       </Card>
@@ -243,7 +266,7 @@ export function KonsernUserManagement({ initialUsers }: KonsernUserManagementPro
                             onClick={() => handleRemove(user.userId, user.name)}
                           >
                             <Trash2 className="mr-2 h-3.5 w-3.5" />
-                            Fjern fra konsern
+                            {isConsultantFirm ? "Fjern fra firmaet" : "Fjern fra konsern"}
                           </DropdownMenuItem>
                         </DropdownMenuContent>
                       </DropdownMenu>

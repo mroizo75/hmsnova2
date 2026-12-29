@@ -250,6 +250,15 @@ export async function addGroupUser(userId: string, role: CorporateGroupRole) {
     },
   });
 
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: context.groupId },
+    select: { kind: true },
+  });
+  if (group?.kind === "CONSULTANT") {
+    const { syncConsultantFirmCustomerAccess } = await import("@/lib/consultant-tenant-access");
+    await syncConsultantFirmCustomerAccess(userId);
+  }
+
   await logGroupAction(context.groupId, context.userId, "ADD_USER", "user", userId, { role });
   revalidatePath("/konsern");
 }
@@ -268,6 +277,15 @@ export async function updateGroupUserRole(userId: string, role: CorporateGroupRo
     data: { role },
   });
 
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: context.groupId },
+    select: { kind: true },
+  });
+  if (group?.kind === "CONSULTANT") {
+    const { syncConsultantFirmCustomerAccess } = await import("@/lib/consultant-tenant-access");
+    await syncConsultantFirmCustomerAccess(userId);
+  }
+
   await logGroupAction(context.groupId, context.userId, "UPDATE_USER_ROLE", "user", userId, { role });
   revalidatePath("/konsern");
 }
@@ -285,6 +303,13 @@ export async function removeGroupUser(userId: string) {
     },
   });
 
+  const { revokeConsultantFirmAccess } = await import("@/lib/consultant-tenant-access");
+  await revokeConsultantFirmAccess({
+    userId,
+    groupId: context.groupId,
+    revokedByUserId: context.userId,
+  });
+
   await logGroupAction(context.groupId, context.userId, "REMOVE_USER", "user", userId);
   revalidatePath("/konsern");
 }
@@ -292,6 +317,54 @@ export async function removeGroupUser(userId: string) {
 export async function inviteGroupUserByEmail(email: string, role: CorporateGroupRole) {
   const context = await requireGroupPermission("canManageUsers");
   const normalizedEmail = email.trim().toLowerCase();
+
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: context.groupId },
+    select: { kind: true, name: true, orgNumber: true },
+  });
+  if (group?.kind === "CONSULTANT") {
+    const existingConsultant = await prisma.user.findUnique({
+      where: { email: normalizedEmail },
+      select: { id: true },
+    });
+    if (existingConsultant) {
+      const alreadyMember = await prisma.corporateGroupUser.findUnique({
+        where: {
+          groupId_userId: { groupId: context.groupId, userId: existingConsultant.id },
+        },
+      });
+      if (alreadyMember) {
+        throw new Error("Konsulenten er allerede med i firmaet");
+      }
+    }
+
+    const { registerConsultant } = await import("@/lib/consultant-onboarding");
+    const result = await registerConsultant({
+      name: normalizedEmail.split("@")[0],
+      email: normalizedEmail,
+      companyName: group.name,
+      orgNumber: group.orgNumber,
+    });
+    if (result.success === false) {
+      throw new Error(result.error);
+    }
+    await prisma.corporateGroupUser.update({
+      where: { groupId_userId: { groupId: context.groupId, userId: result.userId } },
+      data: { role },
+    });
+    const { syncConsultantFirmCustomerAccess } = await import("@/lib/consultant-tenant-access");
+    await syncConsultantFirmCustomerAccess(result.userId);
+    revalidatePath("/konsern/brukere");
+    const invited = await prisma.user.findUnique({
+      where: { id: result.userId },
+      select: { name: true, email: true },
+    });
+    return {
+      success: true,
+      userName: invited?.name ?? normalizedEmail,
+      userEmail: invited?.email ?? normalizedEmail,
+    };
+  }
 
   let user = await prisma.user.findUnique({ where: { email: normalizedEmail } });
 

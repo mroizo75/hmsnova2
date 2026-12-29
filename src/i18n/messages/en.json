@@ -2707,7 +2707,7 @@
       "participants": {
         "label": "All participants in the work",
         "placeholder": "Write names of all participants, one per line. Everyone participating in the work MUST be registered.",
-        "help": "All participants confirm that they have reviewed the SJA and understood hazards and measures"
+        "help": "Select internal participants and add external ones. Internal participants approve in their profile, and external participants sign in the form before submission."
       },
       "additionalConditions": {
         "title": "Consider this:",

@@ -2707,7 +2707,7 @@
       "participants": {
         "label": "Alle som deltar i arbeidet",
         "placeholder": "Skriv navn på alle deltakere, én per linje. Alle som deltar i arbeidet SKAL registreres.",
-        "help": "Alle deltakere bekrefter at de har gjennomgått SJA-en og forstått farene og tiltakene"
+        "help": "Velg interne deltakere og legg til eksterne. Interne godkjenner i profilen, eksterne signerer i skjemaet før innsending."
       },
       "additionalConditions": {
         "title": "Tenk gjennom:",

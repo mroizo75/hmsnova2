@@ -12,7 +12,7 @@ import {
   createSjaTemplateSchema,
   updateSjaTemplateSchema,
 } from "@/features/sja/schemas/sja.schema";
-import { Prisma, RoutineStatus, SjaStatus, SjaConclusion } from "@prisma/client";
+import { Prisma, RoutineStatus, SjaStatus, SjaConclusion, SjaParticipantCompetenceStatus } from "@prisma/client";
 import { AuditLog } from "@/lib/audit-log";
 import { triggerRealtimeEvent } from "@/lib/pusher-server";
 import {
@@ -21,9 +21,24 @@ import {
 } from "@/features/sja/lib/sja-fse";
 import { createSjaRiskSnapshot } from "@/features/sja/lib/sja-risk-source";
 import { canCorrectSubmittedSja, submittedSjaState } from "@/features/sja/lib/sja-submission";
+import {
+  allSjaParticipantsSigned,
+  formatSjaParticipantNames,
+  isPngSignatureDataUrl,
+  unsignedSjaParticipantsMessage,
+} from "@/features/sja/lib/sja-signatures";
 import { createNotification } from "@/server/actions/notification.actions";
 import { roleMatchFilter } from "@/lib/extra-roles";
 import { getNotifyRolesForModule, parseModuleVisibilityConfig } from "@/lib/module-visibility";
+import { ZodError } from "zod";
+
+function formatActionError(error: unknown, fallback: string): string {
+  if (error instanceof ZodError) {
+    return error.issues.map((issue) => issue.message).join(". ");
+  }
+  if (error instanceof Error) return error.message;
+  return fallback;
+}
 
 async function getSessionContext() {
   const context = await getRequiredTenantContext();
@@ -127,10 +142,11 @@ async function buildParticipantRecords(
   tenantId: string,
   electricalWorkType: Parameters<typeof getRequiredCourseKeys>[0],
   participantRecords: Array<{
-    userId?: string;
+    userId?: string | null;
     name: string;
     isExternal: boolean;
     competenceConfirmed: boolean;
+    signatureData?: string | null;
   }>,
   templateCourseKeys: string[],
 ) {
@@ -162,6 +178,10 @@ async function buildParticipantRecords(
       if (requiredCourseKeys.length > 0 && !participant.competenceConfirmed) {
         throw new Error(`Kompetansen til ekstern deltaker ${participant.name} må bekreftes`);
       }
+      const signatureData =
+        participant.signatureData && isPngSignatureDataUrl(participant.signatureData)
+          ? participant.signatureData
+          : null;
       return {
         userId: null,
         name: participant.name,
@@ -169,6 +189,7 @@ async function buildParticipantRecords(
         competenceStatus:
           requiredCourseKeys.length > 0 ? "MANUALLY_CONFIRMED" as const : "NOT_REQUIRED" as const,
         competenceSnapshot: JSON.stringify({ requiredCourseKeys, manuallyConfirmed: true }),
+        signatureData,
       };
     }
 
@@ -197,8 +218,139 @@ async function buildParticipantRecords(
       isExternal: false,
       competenceStatus: evaluation.status,
       competenceSnapshot: JSON.stringify({ requiredCourseKeys, ...evaluation }),
+      signatureData: null as string | null,
     };
   });
+}
+
+async function resetSjaSignatures(analysisId: string) {
+  await prisma.sjaParticipant.updateMany({
+    where: { sjaAnalysisId: analysisId },
+    data: {
+      acknowledgedAt: null,
+      acknowledgedVersion: null,
+      signatureData: null,
+      signedAt: null,
+    },
+  });
+}
+
+async function notifySjaSignatureRequests(input: {
+  tenantId: string;
+  actorId: string;
+  analysisId: string;
+  title: string;
+  sjaNummer: string | null;
+  participantUserIds: string[];
+}) {
+  const recipients = input.participantUserIds.filter((userId) => userId !== input.actorId);
+  if (recipients.length === 0) return;
+  const label = input.sjaNummer ? `${input.sjaNummer} ${input.title}` : input.title;
+  await Promise.all(
+    recipients.map((userId) =>
+      createNotification({
+        tenantId: input.tenantId,
+        userId,
+        type: "SJA_SIGNATURE_REQUESTED",
+        title: "SJA venter på din godkjenning",
+        message: `${label} må godkjennes i profilen din før den kan sendes inn.`,
+        link: `/ansatt/profil`,
+      }),
+    ),
+  );
+}
+
+async function syncSjaParticipants(input: {
+  analysisId: string;
+  contentVersion: Date;
+  creatorId: string;
+  records: Array<{
+    userId: string | null;
+    name: string;
+    isExternal: boolean;
+    competenceStatus: SjaParticipantCompetenceStatus;
+    competenceSnapshot: string;
+    signatureData: string | null;
+  }>;
+}) {
+  const existing = await prisma.sjaParticipant.findMany({
+    where: { sjaAnalysisId: input.analysisId },
+  });
+  const now = new Date();
+  const keepIds = new Set<string>();
+
+  for (const record of input.records) {
+    const match = existing.find((participant) =>
+      record.isExternal
+        ? participant.isExternal &&
+          participant.name.trim().toLocaleLowerCase("nb-NO") ===
+            record.name.trim().toLocaleLowerCase("nb-NO")
+        : participant.userId === record.userId,
+    );
+    const creatorAck = !record.isExternal && record.userId === input.creatorId;
+    const preservedInternalAck =
+      match &&
+      !record.isExternal &&
+      match.acknowledgedAt &&
+      match.acknowledgedVersion?.getTime() === input.contentVersion.getTime();
+    const incomingExternalSignature = record.isExternal ? record.signatureData : null;
+    const preservedExternalSignature =
+      match &&
+      record.isExternal &&
+      match.signatureData &&
+      match.signedAt &&
+      match.acknowledgedVersion?.getTime() === input.contentVersion.getTime()
+        ? match.signatureData
+        : null;
+    const signatureData = incomingExternalSignature || preservedExternalSignature;
+    const signedAt = signatureData ? match?.signedAt ?? now : null;
+    const acknowledgedAt = record.isExternal
+      ? signedAt
+      : creatorAck || preservedInternalAck
+        ? match?.acknowledgedAt ?? now
+        : null;
+    const acknowledgedVersion = acknowledgedAt ? input.contentVersion : null;
+
+    if (match) {
+      keepIds.add(match.id);
+      await prisma.sjaParticipant.update({
+        where: { id: match.id },
+        data: {
+          userId: record.userId,
+          name: record.name,
+          isExternal: record.isExternal,
+          competenceStatus: record.competenceStatus,
+          competenceSnapshot: record.competenceSnapshot,
+          signatureData,
+          signedAt,
+          acknowledgedAt,
+          acknowledgedVersion,
+        },
+      });
+      continue;
+    }
+
+    const created = await prisma.sjaParticipant.create({
+      data: {
+        sjaAnalysisId: input.analysisId,
+        userId: record.userId,
+        name: record.name,
+        isExternal: record.isExternal,
+        competenceStatus: record.competenceStatus,
+        competenceSnapshot: record.competenceSnapshot,
+        signatureData,
+        signedAt,
+        acknowledgedAt,
+        acknowledgedVersion,
+      },
+    });
+    keepIds.add(created.id);
+  }
+
+  const removeIds = existing.filter((participant) => !keepIds.has(participant.id)).map((participant) => participant.id);
+  if (removeIds.length > 0) {
+    await prisma.sjaParticipant.deleteMany({ where: { id: { in: removeIds } } });
+  }
 }
 
 export async function getSjaAnalyses(_tenantId: string) {
@@ -214,7 +366,14 @@ export async function getSjaAnalyses(_tenantId: string) {
     }
 
     const { tenantId, userId } = auth;
-    const ownerFilter = canReadAll ? {} : { createdById: userId };
+    const ownerFilter = canReadAll
+      ? {}
+      : {
+          OR: [
+            { createdById: userId },
+            { participantRecords: { some: { userId } } },
+          ],
+        };
 
     const analyses = await prisma.sjaAnalysis.findMany({
       where: { tenantId, ...ownerFilter },
@@ -243,7 +402,14 @@ export async function getSjaAnalysis(id: string) {
     }
 
     const { tenantId, userId } = auth;
-    const ownerFilter = canReadAll ? {} : { createdById: userId };
+    const ownerFilter = canReadAll
+      ? {}
+      : {
+          OR: [
+            { createdById: userId },
+            { participantRecords: { some: { userId } } },
+          ],
+        };
 
     const analysis = await prisma.sjaAnalysis.findFirst({
       where: { id, tenantId, ...ownerFilter },
@@ -412,69 +578,195 @@ export async function createSjaAnalysis(input: any) {
       select: { sjaApprovalRequired: true, moduleVisibilityConfig: true },
     });
     const approvalRequired = tenantSettings?.sjaApprovalRequired ?? false;
-    const submitted = submittedSjaState(approvalRequired);
+    const participantNames = formatSjaParticipantNames(participantRecords);
+    const hazardCreate = validated.hazards.map((h, i) => ({
+      sortOrder: i,
+      activity: h.activity,
+      hazard: h.hazard,
+      consequence: h.consequence ?? null,
+      probability: h.probability,
+      severity: h.severity,
+      riskLevel: h.probability * h.severity,
+      measures: h.measures,
+      responsibleName: h.responsibleName ?? null,
+      linkedRiskId: h.linkedRiskId ?? null,
+      riskSnapshot: h.linkedRiskId
+        ? riskSnapshots.get(h.linkedRiskId) ?? Prisma.JsonNull
+        : Prisma.JsonNull,
+    }));
 
-    const sjaNummer = await generateSequenceNumber(
-      validated.tenantId,
-      "SJA",
-      new Date(validated.plannedDate).getFullYear()
-    );
+    const existingDraft = validated.draftId
+      ? await prisma.sjaAnalysis.findFirst({
+          where: { id: validated.draftId, tenantId, status: SjaStatus.DRAFT, submittedAt: null },
+          include: {
+            hazards: { orderBy: { sortOrder: "asc" } },
+            participantRecords: true,
+          },
+        })
+      : null;
+    if (validated.draftId && !existingDraft) {
+      return { success: false, error: "SJA-utkast ikke funnet" };
+    }
+    if (
+      existingDraft &&
+      existingDraft.createdById !== user.id &&
+      !auth.permissions.canApproveSja
+    ) {
+      return { success: false, error: "Du kan bare oppdatere egne SJA-utkast" };
+    }
 
-    const analysis = await prisma.sjaAnalysis.create({
-      data: {
-        tenantId: validated.tenantId,
-        sjaNummer,
-        title: validated.title,
-        description: validated.description ?? null,
-        workLocation: validated.workLocation,
-        plannedDate: validated.plannedDate,
-        responsibleName: validated.responsibleName,
-        participants: validated.participants,
-        additionalConditions: storedAdditionalConditions ?? null,
-        weatherConditions: validated.weatherConditions ?? null,
-        createdById: user.id,
-        createdByName: user.name || user.email,
-        templateId: validated.templateId ?? null,
-        templateName: validated.templateName ?? null,
-        templateSnapshot: sourceTemplate ? JSON.stringify(sourceTemplate) : null,
-        sourceRiskAssessmentId: validated.sourceRiskAssessmentId ?? null,
-        electricalWorkType: validated.electricalWorkType,
-        workMethod: validated.workMethod ?? null,
-        requiredEquipment: validated.requiredEquipment ?? null,
-        requiredPpe: validated.requiredPpe ?? null,
-        personnelRequirements: validated.personnelRequirements ?? null,
-        safetyConditions: validated.safetyConditions ?? null,
-        fseChecklist: JSON.stringify(validated.fseChecklist),
-        requiresSecondPerson: validated.requiresSecondPerson,
-        secondPersonException: validated.secondPersonException ?? null,
-        projectId: validated.projectId ?? null,
-        assignmentId: validated.assignmentId ?? null,
-        submittedAt: new Date(),
-        signedByNames: validated.participants,
-        status: submitted.status,
-        conclusion: submitted.conclusion,
-        hazards: {
-          create: validated.hazards.map((h, i) => ({
-            sortOrder: i,
-            activity: h.activity,
-            hazard: h.hazard,
-            consequence: h.consequence ?? null,
-            probability: h.probability,
-            severity: h.severity,
-            riskLevel: h.probability * h.severity,
-            measures: h.measures,
-            responsibleName: h.responsibleName ?? null,
-            linkedRiskId: h.linkedRiskId ?? null,
-            riskSnapshot: h.linkedRiskId
-              ? riskSnapshots.get(h.linkedRiskId) ?? Prisma.JsonNull
-              : Prisma.JsonNull,
-          })),
-        },
-        participantRecords: {
-          create: participantRecords,
-        },
-      },
-      include: { hazards: true, participantRecords: true },
+    const contentChanged = existingDraft
+      ? existingDraft.title !== validated.title ||
+        (existingDraft.description ?? null) !== (validated.description ?? null) ||
+        existingDraft.workLocation !== validated.workLocation ||
+        existingDraft.plannedDate.getTime() !== new Date(validated.plannedDate).getTime() ||
+        (existingDraft.additionalConditions ?? null) !== (storedAdditionalConditions ?? null) ||
+        (existingDraft.weatherConditions ?? null) !== (validated.weatherConditions ?? null) ||
+        existingDraft.hazards.length !== validated.hazards.length ||
+        existingDraft.hazards.some((hazard, index) => {
+          const next = validated.hazards[index];
+          return (
+            !next ||
+            hazard.activity !== next.activity ||
+            hazard.hazard !== next.hazard ||
+            hazard.measures !== next.measures
+          );
+        }) ||
+        formatSjaParticipantNames(existingDraft.participantRecords) !== participantNames
+      : true;
+    const contentVersion = existingDraft && !contentChanged
+      ? existingDraft.contentVersion
+      : new Date();
+
+    const analysis = existingDraft
+      ? await prisma.sjaAnalysis.update({
+          where: { id: existingDraft.id, tenantId },
+          data: {
+            title: validated.title,
+            description: validated.description ?? null,
+            workLocation: validated.workLocation,
+            plannedDate: validated.plannedDate,
+            responsibleName: validated.responsibleName,
+            participants: participantNames,
+            additionalConditions: storedAdditionalConditions ?? null,
+            weatherConditions: validated.weatherConditions ?? null,
+            templateId: validated.templateId ?? existingDraft.templateId,
+            templateName: validated.templateName ?? existingDraft.templateName,
+            sourceRiskAssessmentId: validated.sourceRiskAssessmentId ?? null,
+            electricalWorkType: validated.electricalWorkType,
+            workMethod: validated.workMethod ?? null,
+            requiredEquipment: validated.requiredEquipment ?? null,
+            requiredPpe: validated.requiredPpe ?? null,
+            personnelRequirements: validated.personnelRequirements ?? null,
+            safetyConditions: validated.safetyConditions ?? null,
+            fseChecklist: JSON.stringify(validated.fseChecklist),
+            requiresSecondPerson: validated.requiresSecondPerson,
+            secondPersonException: validated.secondPersonException ?? null,
+            projectId: validated.projectId ?? null,
+            assignmentId: validated.assignmentId ?? existingDraft.assignmentId,
+            contentVersion,
+          },
+        })
+      : await prisma.sjaAnalysis.create({
+          data: {
+            tenantId: validated.tenantId,
+            sjaNummer: await generateSequenceNumber(
+              validated.tenantId,
+              "SJA",
+              new Date(validated.plannedDate).getFullYear(),
+            ),
+            title: validated.title,
+            description: validated.description ?? null,
+            workLocation: validated.workLocation,
+            plannedDate: validated.plannedDate,
+            responsibleName: validated.responsibleName,
+            participants: participantNames,
+            additionalConditions: storedAdditionalConditions ?? null,
+            weatherConditions: validated.weatherConditions ?? null,
+            createdById: user.id,
+            createdByName: user.name || user.email,
+            templateId: validated.templateId ?? null,
+            templateName: validated.templateName ?? null,
+            templateSnapshot: sourceTemplate ? JSON.stringify(sourceTemplate) : null,
+            sourceRiskAssessmentId: validated.sourceRiskAssessmentId ?? null,
+            electricalWorkType: validated.electricalWorkType,
+            workMethod: validated.workMethod ?? null,
+            requiredEquipment: validated.requiredEquipment ?? null,
+            requiredPpe: validated.requiredPpe ?? null,
+            personnelRequirements: validated.personnelRequirements ?? null,
+            safetyConditions: validated.safetyConditions ?? null,
+            fseChecklist: JSON.stringify(validated.fseChecklist),
+            requiresSecondPerson: validated.requiresSecondPerson,
+            secondPersonException: validated.secondPersonException ?? null,
+            projectId: validated.projectId ?? null,
+            assignmentId: validated.assignmentId ?? null,
+            status: SjaStatus.DRAFT,
+            conclusion: SjaConclusion.NOT_DECIDED,
+            contentVersion,
+          },
+        });
+
+    if (existingDraft) {
+      await prisma.sjaHazard.deleteMany({ where: { sjaAnalysisId: analysis.id } });
+    }
+    await prisma.sjaHazard.createMany({
+      data: hazardCreate.map((hazard) => ({ ...hazard, sjaAnalysisId: analysis.id })),
+    });
+
+    await syncSjaParticipants({
+      analysisId: analysis.id,
+      contentVersion,
+      creatorId: user.id,
+      records: participantRecords,
+    });
+
+    const savedParticipants = await prisma.sjaParticipant.findMany({
+      where: { sjaAnalysisId: analysis.id },
+    });
+    const unsignedInternalIds = savedParticipants
+      .filter((participant) => !participant.isExternal && participant.userId)
+      .filter(
+        (participant) =>
+          !participant.acknowledgedAt ||
+          participant.acknowledgedVersion?.getTime() !== contentVersion.getTime(),
+      )
+      .map((participant) => participant.userId as string);
+
+    try {
+      await notifySjaSignatureRequests({
+        tenantId,
+        actorId: user.id,
+        analysisId: analysis.id,
+        title: analysis.title,
+        sjaNummer: analysis.sjaNummer,
+        participantUserIds: unsignedInternalIds,
+      });
+    } catch (notifyError) {
+      console.error("SJA signature notification error:", notifyError);
+    }
+
+    if (!allSjaParticipantsSigned(savedParticipants, contentVersion)) {
+      revalidatePath("/dashboard/sja");
+      revalidatePath(`/dashboard/sja/${analysis.id}`);
+      revalidatePath("/ansatt/sja");
+      revalidatePath(`/ansatt/sja/${analysis.id}`);
+      revalidatePath("/ansatt/profil");
+      triggerRealtimeEvent(tenantId, "sja-updated");
+      return {
+        success: true,
+        data: { ...analysis, participantRecords: savedParticipants },
+        pendingSignatures: true,
+        approvalRequired,
+        error: unsignedSjaParticipantsMessage(savedParticipants, contentVersion),
+      };
+    }
+
+    const submitted = await finalizeSjaSubmission({
+      analysisId: analysis.id,
+      tenantId,
+      actorId: user.id,
+      approvalRequired,
+      moduleVisibilityConfig: tenantSettings?.moduleVisibilityConfig,
     });
 
     AuditLog.log(tenantId, user.id, "SJA_CREATED", "SjaAnalysis", analysis.id, {
@@ -482,20 +774,6 @@ export async function createSjaAnalysis(input: any) {
       aiGenerated: validated.aiGenerated,
       approvalRequired,
     }).catch(() => {});
-
-    try {
-      await notifySjaSubmitted({
-        tenantId,
-        actorId: user.id,
-        analysisId: analysis.id,
-        sjaNummer: analysis.sjaNummer,
-        title: analysis.title,
-        approvalRequired,
-        moduleVisibilityConfig: tenantSettings?.moduleVisibilityConfig,
-      });
-    } catch (notifyError) {
-      console.error("SJA notification error:", notifyError);
-    }
 
     revalidatePath("/dashboard/sja");
     if (validated.projectId) {
@@ -507,10 +785,61 @@ export async function createSjaAnalysis(input: any) {
     }
     revalidatePath("/ansatt/sja");
     triggerRealtimeEvent(tenantId, "sja-updated");
-    return { success: true, data: analysis, approvalRequired };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Kunne ikke opprette SJA" };
+    return { success: true, data: submitted, approvalRequired, pendingSignatures: false };
+  } catch (error: unknown) {
+    return { success: false, error: formatActionError(error, "Kunne ikke opprette SJA") };
   }
+}
+
+async function finalizeSjaSubmission(input: {
+  analysisId: string;
+  tenantId: string;
+  actorId: string;
+  approvalRequired: boolean;
+  moduleVisibilityConfig: unknown;
+}) {
+  const analysis = await prisma.sjaAnalysis.findFirst({
+    where: { id: input.analysisId, tenantId: input.tenantId },
+    include: { participantRecords: true, hazards: true },
+  });
+  if (!analysis) {
+    throw new Error("SJA ikke funnet");
+  }
+  if (analysis.submittedAt) {
+    throw new Error("SJA er allerede sendt inn");
+  }
+  if (!allSjaParticipantsSigned(analysis.participantRecords, analysis.contentVersion)) {
+    throw new Error(unsignedSjaParticipantsMessage(analysis.participantRecords, analysis.contentVersion));
+  }
+
+  const submittedState = submittedSjaState(input.approvalRequired);
+  const submitted = await prisma.sjaAnalysis.update({
+    where: { id: analysis.id, tenantId: input.tenantId },
+    data: {
+      submittedAt: new Date(),
+      signedByNames: formatSjaParticipantNames(analysis.participantRecords),
+      participants: formatSjaParticipantNames(analysis.participantRecords),
+      status: submittedState.status,
+      conclusion: submittedState.conclusion,
+    },
+    include: { hazards: true, participantRecords: true },
+  });
+
+  try {
+    await notifySjaSubmitted({
+      tenantId: input.tenantId,
+      actorId: input.actorId,
+      analysisId: submitted.id,
+      sjaNummer: submitted.sjaNummer,
+      title: submitted.title,
+      approvalRequired: input.approvalRequired,
+      moduleVisibilityConfig: input.moduleVisibilityConfig,
+    });
+  } catch (notifyError) {
+    console.error("SJA notification error:", notifyError);
+  }
+
+  return submitted;
 }
 
 async function notifySjaSubmitted(input: {
@@ -606,8 +935,18 @@ export async function saveSjaDraft(input: any) {
 
     if (input.id) {
       const existingDraft = await prisma.sjaAnalysis.findFirst({
-        where: { id: input.id, tenantId },
-        select: { id: true, createdById: true },
+        where: { id: input.id, tenantId, status: SjaStatus.DRAFT, submittedAt: null },
+        select: {
+          id: true,
+          createdById: true,
+          contentVersion: true,
+          electricalWorkType: true,
+          templateId: true,
+          title: true,
+          workLocation: true,
+          participants: true,
+          hazards: { select: { activity: true, hazard: true, measures: true }, orderBy: { sortOrder: "asc" } },
+        },
       });
       if (!existingDraft) {
         return { success: false, error: "SJA-utkast ikke funnet" };
@@ -658,10 +997,30 @@ export async function saveSjaDraft(input: any) {
             ? { assignmentId: input.assignmentId }
             : {}),
           sourceRiskAssessmentId,
-          contentVersion: new Date(),
+          contentVersion:
+            existingDraft.title !== title ||
+            existingDraft.workLocation !== workLocation ||
+            (existingDraft.participants ?? "") !== (input.participants ? String(input.participants).trim() : "") ||
+            existingDraft.hazards.length !== hazards.length ||
+            existingDraft.hazards.some((hazard, index) => {
+              const next = hazards[index];
+              return !next || hazard.activity !== next.activity || hazard.hazard !== next.hazard || hazard.measures !== next.measures;
+            })
+              ? new Date()
+              : existingDraft.contentVersion,
           updatedAt: new Date(),
         },
         include: { hazards: true },
+      });
+
+      await persistDraftParticipants({
+        tenantId,
+        analysisId: analysis.id,
+        creatorId: user.id,
+        contentVersion: analysis.contentVersion,
+        electricalWorkType: analysis.electricalWorkType,
+        templateId: analysis.templateId,
+        participantRecords: input.participantRecords,
       });
 
       revalidatePath("/dashboard/sja");
@@ -727,13 +1086,89 @@ export async function saveSjaDraft(input: any) {
       include: { hazards: true },
     });
 
+    await persistDraftParticipants({
+      tenantId,
+      analysisId: analysis.id,
+      creatorId: user.id,
+      contentVersion: analysis.contentVersion,
+      electricalWorkType: analysis.electricalWorkType,
+      templateId: analysis.templateId,
+      participantRecords: input.participantRecords,
+    });
+
     revalidatePath("/dashboard/sja");
     revalidatePath("/ansatt/sja");
     triggerRealtimeEvent(tenantId, "sja-updated");
     return { success: true, data: analysis };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Kunne ikke lagre utkast" };
+  } catch (error: unknown) {
+    return { success: false, error: formatActionError(error, "Kunne ikke lagre utkast") };
   }
+}
+
+async function persistDraftParticipants(input: {
+  tenantId: string;
+  analysisId: string;
+  creatorId: string;
+  contentVersion: Date;
+  electricalWorkType: Parameters<typeof getRequiredCourseKeys>[0];
+  templateId: string | null;
+  participantRecords: unknown;
+}) {
+  if (!Array.isArray(input.participantRecords) || input.participantRecords.length === 0) {
+    return;
+  }
+  const sourceTemplate = input.templateId
+    ? await prisma.sjaTemplate.findFirst({
+        where: { id: input.templateId, tenantId: input.tenantId },
+        select: { requiredCourseKeys: true },
+      })
+    : null;
+  const records = await buildParticipantRecords(
+    input.tenantId,
+    input.electricalWorkType,
+    input.participantRecords as Array<{
+      userId?: string | null;
+      name: string;
+      isExternal: boolean;
+      competenceConfirmed: boolean;
+      signatureData?: string | null;
+    }>,
+    parseStringArray(sourceTemplate?.requiredCourseKeys),
+  );
+  await syncSjaParticipants({
+    analysisId: input.analysisId,
+    contentVersion: input.contentVersion,
+    creatorId: input.creatorId,
+    records,
+  });
+  const saved = await prisma.sjaParticipant.findMany({
+    where: { sjaAnalysisId: input.analysisId },
+  });
+  await prisma.sjaAnalysis.update({
+    where: { id: input.analysisId },
+    data: { participants: formatSjaParticipantNames(saved) },
+  });
+  const unsignedInternalIds = saved
+    .filter((participant) => !participant.isExternal && participant.userId)
+    .filter(
+      (participant) =>
+        !participant.acknowledgedAt ||
+        participant.acknowledgedVersion?.getTime() !== input.contentVersion.getTime(),
+    )
+    .map((participant) => participant.userId as string);
+  const analysis = await prisma.sjaAnalysis.findUnique({
+    where: { id: input.analysisId },
+    select: { title: true, sjaNummer: true },
+  });
+  if (!analysis) return;
+  await notifySjaSignatureRequests({
+    tenantId: input.tenantId,
+    actorId: input.creatorId,
+    analysisId: input.analysisId,
+    title: analysis.title,
+    sjaNummer: analysis.sjaNummer,
+    participantUserIds: unsignedInternalIds,
+  });
 }
 
 export async function updateSjaAnalysis(input: any) {
@@ -799,22 +1234,17 @@ export async function updateSjaAnalysis(input: any) {
       input.status === SjaStatus.ACTIVE ||
       input.conclusion === SjaConclusion.APPROVED ||
       input.conclusion === SjaConclusion.CONDITIONAL;
-    if (activatesWork && existing.electricalWorkType !== "NOT_APPLICABLE") {
+    if (activatesWork) {
       const participants = await prisma.sjaParticipant.findMany({
-        where: { sjaAnalysisId: existing.id, isExternal: false },
-        select: { acknowledgedAt: true, acknowledgedVersion: true },
+        where: { sjaAnalysisId: existing.id },
       });
-      const allAcknowledgedCurrentVersion =
+      if (
         participants.length > 0 &&
-        participants.every(
-          (participant) =>
-            participant.acknowledgedAt &&
-            participant.acknowledgedVersion?.getTime() === existing.contentVersion.getTime(),
-        );
-      if (!allAcknowledgedCurrentVersion) {
+        !allSjaParticipantsSigned(participants, existing.contentVersion)
+      ) {
         return {
           success: false,
-          error: "Alle deltakere må bekrefte gjeldende SJA-versjon før arbeidet kan godkjennes",
+          error: unsignedSjaParticipantsMessage(participants, existing.contentVersion),
         };
       }
     }
@@ -890,10 +1320,7 @@ export async function updateSjaAnalysis(input: any) {
       include: { hazards: { orderBy: { sortOrder: "asc" } } },
     });
     if (hasContentChange) {
-      await prisma.sjaParticipant.updateMany({
-        where: { sjaAnalysisId: analysis.id },
-        data: { acknowledgedAt: null, acknowledgedVersion: null },
-      });
+      await resetSjaSignatures(analysis.id);
     }
 
     AuditLog.log(tenantId, user.id, "SJA_UPDATED", "SjaAnalysis", analysis.id, { title: analysis.title, status: analysis.status }).catch(() => {});
@@ -1018,10 +1445,7 @@ export async function correctSjaContent(input: {
       },
     });
 
-    await prisma.sjaParticipant.updateMany({
-      where: { sjaAnalysisId: analysis.id },
-      data: { acknowledgedAt: null, acknowledgedVersion: null },
-    });
+    await resetSjaSignatures(analysis.id);
 
     AuditLog.log(tenantId, user.id, "SJA_CORRECTED", "SjaAnalysis", analysis.id, {
       title: analysis.title,
@@ -1095,9 +1519,109 @@ export async function acknowledgeSjaParticipation(analysisId: string) {
     }).catch(() => {});
     revalidatePath(`/ansatt/sja/${analysisId}`);
     revalidatePath(`/dashboard/sja/${analysisId}`);
+    revalidatePath("/ansatt/profil");
+    revalidatePath("/dashboard/settings");
     return { success: true };
-  } catch (error: any) {
-    return { success: false, error: error.message || "Kunne ikke bekrefte SJA" };
+  } catch (error: unknown) {
+    return { success: false, error: formatActionError(error, "Kunne ikke bekrefte SJA") };
+  }
+}
+
+export async function signExternalSjaParticipant(input: {
+  analysisId: string;
+  participantId: string;
+  signatureData: string;
+}) {
+  try {
+    const { user, tenantId, auth } = await getSessionContext();
+    if (!auth.permissions.canCreateSja && !auth.permissions.canApproveSja) {
+      return { success: false, error: "Ikke autorisert til å registrere signatur" };
+    }
+    if (!isPngSignatureDataUrl(input.signatureData)) {
+      return { success: false, error: "Ugyldig signatur" };
+    }
+
+    const analysis = await prisma.sjaAnalysis.findFirst({
+      where: { id: input.analysisId, tenantId },
+      select: { id: true, createdById: true, contentVersion: true, status: true, submittedAt: true },
+    });
+    if (!analysis) return { success: false, error: "SJA ikke funnet" };
+    if (analysis.status === SjaStatus.COMPLETED || analysis.status === SjaStatus.CANCELLED) {
+      return { success: false, error: "SJA kan ikke signeres i denne statusen" };
+    }
+    if (analysis.createdById !== user.id && !auth.permissions.canApproveSja) {
+      return { success: false, error: "Bare den som fyller ut SJA-en kan registrere ekstern signatur" };
+    }
+
+    const participant = await prisma.sjaParticipant.findFirst({
+      where: { id: input.participantId, sjaAnalysisId: analysis.id, isExternal: true },
+    });
+    if (!participant) {
+      return { success: false, error: "Ekstern deltaker ikke funnet" };
+    }
+
+    const signedAt = new Date();
+    await prisma.sjaParticipant.update({
+      where: { id: participant.id },
+      data: {
+        signatureData: input.signatureData,
+        signedAt,
+        acknowledgedAt: signedAt,
+        acknowledgedVersion: analysis.contentVersion,
+      },
+    });
+    AuditLog.log(tenantId, user.id, "SJA_EXTERNAL_SIGNED", "SjaAnalysis", analysis.id, {
+      participantName: participant.name,
+    }).catch(() => {});
+    revalidatePath(`/ansatt/sja/${analysis.id}`);
+    revalidatePath(`/dashboard/sja/${analysis.id}`);
+    return { success: true };
+  } catch (error: unknown) {
+    return { success: false, error: formatActionError(error, "Kunne ikke lagre signatur") };
+  }
+}
+
+export async function submitSjaAnalysis(analysisId: string) {
+  try {
+    const { user, tenantId, auth } = await getSessionContext();
+    if (!auth.permissions.canCreateSja) {
+      return { success: false, error: "Ikke autorisert til å sende inn SJA" };
+    }
+    const existing = await prisma.sjaAnalysis.findFirst({
+      where: { id: analysisId, tenantId },
+      select: { id: true, createdById: true, submittedAt: true },
+    });
+    if (!existing) return { success: false, error: "SJA ikke funnet" };
+    if (existing.createdById !== user.id && !auth.permissions.canApproveSja) {
+      return { success: false, error: "Du kan bare sende inn egne SJA-utkast" };
+    }
+    if (existing.submittedAt) {
+      return { success: false, error: "SJA er allerede sendt inn" };
+    }
+
+    const tenantSettings = await prisma.tenant.findUnique({
+      where: { id: tenantId },
+      select: { sjaApprovalRequired: true, moduleVisibilityConfig: true },
+    });
+    const submitted = await finalizeSjaSubmission({
+      analysisId,
+      tenantId,
+      actorId: user.id,
+      approvalRequired: tenantSettings?.sjaApprovalRequired ?? false,
+      moduleVisibilityConfig: tenantSettings?.moduleVisibilityConfig,
+    });
+    revalidatePath("/dashboard/sja");
+    revalidatePath(`/dashboard/sja/${analysisId}`);
+    revalidatePath("/ansatt/sja");
+    revalidatePath(`/ansatt/sja/${analysisId}`);
+    triggerRealtimeEvent(tenantId, "sja-updated");
+    return {
+      success: true,
+      data: submitted,
+      approvalRequired: tenantSettings?.sjaApprovalRequired ?? false,
+    };
+  } catch (error: unknown) {
+    return { success: false, error: formatActionError(error, "Kunne ikke sende inn SJA") };
   }
 }
 

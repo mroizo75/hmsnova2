@@ -1,4 +1,5 @@
 import { AuditLog } from "@/lib/audit-log";
+import { findConsultantHomeTenantId } from "@/lib/consultant-tenant-access";
 import { prisma } from "@/lib/db";
 
 export type TenantMembershipResult =
@@ -28,12 +29,8 @@ export async function listCustomerTenantLocks(userId: string): Promise<Array<{ t
 
   const homeTenantIds = new Set<string>();
   for (const group of consultantGroups) {
-    const home = await prisma.corporateGroupTenant.findFirst({
-      where: { groupId: group.groupId, status: "ACTIVE" },
-      orderBy: { joinedAt: "asc" },
-      select: { tenantId: true },
-    });
-    if (home) homeTenantIds.add(home.tenantId);
+    const homeTenantId = await findConsultantHomeTenantId(group.groupId);
+    if (homeTenantId) homeTenantIds.add(homeTenantId);
   }
 
   return memberships

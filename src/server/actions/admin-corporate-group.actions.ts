@@ -9,7 +9,6 @@ import { Resend } from "resend";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createTenantAdminAndSendEmail } from "@/lib/konsern-tenant-email";
-import { ensureConsultantInviteCode } from "@/server/consultant-invite";
 import { isKonsernCreatedSlug } from "@/lib/orphan-konsern-tenants";
 import {
   deleteOrphanUsersInTransaction,
@@ -72,9 +71,6 @@ export async function updateConsultantSettings(input: {
       consultantApproved: input.consultantApproved,
     },
   });
-  if (kind === "CONSULTANT" && input.consultantApproved) {
-    await ensureConsultantInviteCode(input.groupId);
-  }
   revalidatePath("/admin/konsern");
   revalidatePath(`/admin/konsern/${input.groupId}`);
   revalidatePath("/admin/konsulenter");
@@ -448,17 +444,35 @@ export async function adminAddUserToGroup(
     data: { groupId, userId, role },
   });
 
+  const group = await prisma.corporateGroup.findUnique({
+    where: { id: groupId },
+    select: { kind: true },
+  });
+  if (group?.kind === "CONSULTANT") {
+    const { syncConsultantFirmCustomerAccess } = await import("@/lib/consultant-tenant-access");
+    await syncConsultantFirmCustomerAccess(userId);
+  }
+
   revalidatePath("/admin/konsern");
+  revalidatePath("/admin/konsulenter");
 }
 
 export async function adminRemoveUserFromGroup(groupId: string, userId: string) {
-  await requireSuperAdmin();
+  const actor = await requireSuperAdmin();
 
   await prisma.corporateGroupUser.delete({
     where: { groupId_userId: { groupId, userId } },
   });
 
+  const { revokeConsultantFirmAccess } = await import("@/lib/consultant-tenant-access");
+  await revokeConsultantFirmAccess({
+    userId,
+    groupId,
+    revokedByUserId: actor.id,
+  });
+
   revalidatePath("/admin/konsern");
+  revalidatePath("/admin/konsulenter");
 }
 
 export async function getAvailableUsersForGroup() {

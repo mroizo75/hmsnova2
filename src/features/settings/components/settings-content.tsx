@@ -34,6 +34,7 @@ import { IntelligenceConsentToggle } from "@/features/intelligence/components/co
 import { SetupGuideToggle } from "@/features/settings/components/setup-guide-toggle";
 import { HmsServiceRequestCard } from "@/features/settings/components/hms-service-request-card";
 import { TavleSettingsPane } from "@/features/hms-tavle/components/tavle-settings-pane";
+import { SjaPendingApprovalsClient } from "@/features/sja/components/sja-pending-approvals-client";
 import { fetchSettingsData } from "@/server/queries/settings.queries";
 import type { MicrosoftConsentResult } from "@/lib/microsoft-admin-consent";
 
@@ -171,6 +172,7 @@ export function SettingsContent({
       </TabsContent>
 
       <TabsContent value="profile" className="space-y-6">
+        <SjaPendingApprovalsClient />
         <UserProfileForm user={user} />
         <Card>
           <CardHeader>

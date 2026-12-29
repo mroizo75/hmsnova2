@@ -34,6 +34,16 @@ const navItems = [
   { href: "/konsern/innstillinger", label: "Innstillinger", icon: Settings },
 ];
 
+function navItemsForGroup(isConsultantFirm: boolean) {
+  return navItems.map((item) =>
+    item.href === "/konsern/brukere" && isConsultantFirm
+      ? { ...item, label: "Konsulenter" }
+      : item.href === "/konsern/bedrifter" && isConsultantFirm
+        ? { ...item, label: "Kunder" }
+        : item,
+  );
+}
+
 export default async function CorporateLayout({
   children,
 }: {
@@ -61,14 +71,16 @@ export default async function CorporateLayout({
   let groupName = "Konsern";
   let groupLogoUrl: string | null = null;
   let pendingAckCount = 0;
+  let isConsultantFirm = false;
 
   if (user.corporateGroupId) {
     const group = await prisma.corporateGroup.findUnique({
       where: { id: user.corporateGroupId },
-      select: { name: true, logo: true },
+      select: { name: true, logo: true, kind: true },
     });
     if (group) {
       groupName = group.name;
+      isConsultantFirm = group.kind === "CONSULTANT";
       if (group.logo) {
         groupLogoUrl = group.logo;
       }
@@ -109,13 +121,13 @@ export default async function CorporateLayout({
           )}
           <div className="min-w-0 flex-1">
             <p className="text-sm font-semibold text-gray-900 truncate">{groupName}</p>
-            <p className="text-[10px] text-gray-400">Konsern</p>
+            <p className="text-[10px] text-gray-400">{isConsultantFirm ? "Konsulentfirma" : "Konsern"}</p>
           </div>
         </div>
 
         {/* Navigasjon */}
         <nav className="flex-1 space-y-0.5 px-3 py-4">
-          {navItems.map((item) => (
+          {navItemsForGroup(isConsultantFirm).map((item) => (
             <Link
               key={item.href}
               href={item.href}
@@ -160,7 +172,7 @@ export default async function CorporateLayout({
 
       {/* Mobile nav */}
       <div className="flex gap-1 overflow-x-auto border-b border-gray-200 bg-white px-2 py-1 lg:hidden">
-        {navItems.map((item) => (
+        {navItemsForGroup(isConsultantFirm).map((item) => (
           <Link
             key={item.href}
             href={item.href}

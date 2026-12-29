@@ -15,7 +15,14 @@ export async function fetchSjaList(options?: { assignmentId?: string }) {
     return { analyses: [], templates: [] };
   }
 
-  const ownerFilter = canReadAll ? {} : { createdById: userId };
+  const ownerFilter = canReadAll
+    ? {}
+    : {
+        OR: [
+          { createdById: userId },
+          { participantRecords: { some: { userId } } },
+        ],
+      };
   const assignmentFilter = options?.assignmentId ? { assignmentId: options.assignmentId } : {};
 
   const [analyses, templates] = await Promise.all([
@@ -36,6 +43,49 @@ export async function fetchSjaList(options?: { assignmentId?: string }) {
   ]);
 
   return JSON.parse(JSON.stringify({ analyses, templates }));
+}
+
+export async function fetchPendingSjaApprovals() {
+  const auth = await getAuthContext();
+  if (!auth) return [];
+
+  const records = await prisma.sjaParticipant.findMany({
+    where: {
+      userId: auth.userId,
+      isExternal: false,
+      analysis: {
+        tenantId: auth.tenantId,
+        status: { in: ["DRAFT", "ACTIVE"] },
+      },
+    },
+    include: {
+      analysis: {
+        select: {
+          id: true,
+          title: true,
+          sjaNummer: true,
+          workLocation: true,
+          plannedDate: true,
+          contentVersion: true,
+          submittedAt: true,
+          status: true,
+        },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+  });
+
+  return JSON.parse(
+    JSON.stringify(
+      records.filter((record) => {
+        if (!record.acknowledgedAt || !record.acknowledgedVersion) return true;
+        return (
+          new Date(record.acknowledgedVersion).getTime() !==
+          new Date(record.analysis.contentVersion).getTime()
+        );
+      }),
+    ),
+  );
 }
 
 export async function fetchSjaDetail(id: string) {
