@@ -84,6 +84,66 @@ export async function fetchInspectionDetail(id: string) {
   }));
 }
 
+export async function fetchPreviousOpenInspectionFindings(inspectionId: string) {
+  const auth = await getAuthContext();
+  if (!auth) return [];
+
+  const inspection = await db.inspection.findFirst({
+    where: { id: inspectionId, tenantId: auth.tenantId },
+    select: {
+      id: true,
+      projectId: true,
+      location: true,
+      formTemplateId: true,
+    },
+  });
+  if (!inspection) return [];
+
+  const scope = inspection.projectId
+    ? { projectId: inspection.projectId }
+    : inspection.location
+      ? { location: inspection.location }
+      : inspection.formTemplateId
+        ? { formTemplateId: inspection.formTemplateId }
+        : null;
+  if (!scope) return [];
+
+  const findings = await db.inspectionFinding.findMany({
+    where: {
+      inspectionId: { not: inspection.id },
+      status: { in: ["OPEN", "IN_PROGRESS"] },
+      inspection: {
+        tenantId: auth.tenantId,
+        ...scope,
+      },
+      OR: [
+        { linkedIncidentId: null },
+        { linkedIncident: { status: { not: "CLOSED" } } },
+      ],
+    },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      location: true,
+      inspection: {
+        select: { id: true, title: true },
+      },
+    },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+
+  return findings.map((finding) => ({
+    id: finding.id,
+    title: finding.title,
+    description: finding.description,
+    location: finding.location,
+    inspectionId: finding.inspection.id,
+    inspectionTitle: finding.inspection.title,
+  }));
+}
+
 export async function fetchInspectionMobile(id: string) {
   const auth = await getAuthContext();
   if (!auth) return null;

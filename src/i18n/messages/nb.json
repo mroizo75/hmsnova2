@@ -1399,6 +1399,7 @@
       "date": "Dato",
       "notCompleted": "Rapporten blir tilgjengelig når vernerunden er sendt inn.",
       "openFinding": "Åpne avvik",
+      "remediation": "Utbedring på vernerunden. Følges opp til den er lukket.",
       "findingOpen": "Åpen",
       "findingInProgress": "Pågår",
       "findingResolved": "Løst",
@@ -5591,7 +5592,12 @@
         "cancel": "Avbryt",
         "save": "Lagre",
         "saving": "Lagrer...",
-        "goToIncident": "Gå til avviksbehandling"
+        "goToIncident": "Gå til avviksbehandling",
+        "reportIncident": "Meld som avvik",
+        "reportingIncident": "Melder..."
+      },
+      "badges": {
+        "remediation": "Utbedring"
       },
       "toasts": {
         "updated": {
@@ -5601,13 +5607,19 @@
         "deleted": {
           "title": "Funn slettet"
         },
+        "reportedIncident": {
+          "title": "Meldt som avvik",
+          "description": "Funnet følges nå opp i avviksbehandlingen."
+        },
         "error": {
           "title": "Feil"
         }
       },
       "errors": {
         "update": "Kunne ikke oppdatere funn",
-        "delete": "Kunne ikke slette funn"
+        "delete": "Kunne ikke slette funn",
+        "reportIncident": "Kunne ikke melde funnet som avvik",
+        "resolutionRequired": "Beskriv hvordan funnet er utbedret før det lukkes"
       }
     },
     "completeButton": {
@@ -5645,7 +5657,9 @@
         "location": "Lokasjon",
         "responsible": "Ansvarlig for oppfølging",
         "dueDate": "Frist for lukking",
-        "images": "Bilder"
+        "images": "Bilder",
+        "reportAsIncident": "Meld som avvik",
+        "reportAsIncidentHelp": "La stå umerket for småting som skal utbedres på vernerunden. Alvorlighet 4–5 blir alltid avvik."
       },
       "placeholders": {
         "title": "F.eks. Manglende verneutstyr",
@@ -5763,14 +5777,19 @@
       "empty": "Ingen sjekkpunkter i denne malen.",
       "progress": "Ferdig: {completed} av {total} sjekkpunkter.",
       "imageAlt": "Funnbilde",
-      "findingsHeading": "Avvik for punktet",
-      "findingNumber": "Avvik {number}",
+      "findingsHeading": "Funn for punktet",
+      "findingNumber": "Funn {number}",
       "fields": {
         "findingTitle": "Funn-tittel",
         "findingDescription": "Beskrivelse av funn",
         "severity": "Alvorlighetsgrad (1-5)",
         "location": "Lokasjon",
         "images": "Bilder"
+      },
+      "reportAsIncident": {
+        "label": "Meld som avvik",
+        "help": "La stå umerket for småting som skal utbedres og følges opp på vernerunden.",
+        "forced": "Alvorlighet 4–5 meldes alltid som avvik."
       },
       "placeholders": {
         "findingTitle": "Kort tittel på funn",
@@ -5779,7 +5798,7 @@
       },
       "badges": {
         "finding": "Funn",
-        "findingsCount": "{count} avvik",
+        "findingsCount": "{count} funn",
         "findingRegistered": "Funn registrert"
       },
       "actions": {
@@ -5787,7 +5806,7 @@
         "notOk": "Ikke OK",
         "uploading": "Laster opp...",
         "addImage": "Legg til bilde",
-        "addFinding": "Legg til flere avvik",
+        "addFinding": "Legg til flere funn",
         "removeFinding": "Fjern",
         "saving": "Lagrer...",
         "saveChecklist": "Lagre sjekkliste"

@@ -314,7 +314,7 @@ export const helpContent: Record<string, HelpContent> = {
           {
             title: "4. Oppfølging",
             description:
-              "Registrer avvik og tiltak. Sett ansvarlig og frist. Følg opp til lukket.",
+              "Ikke OK blir et funn. Småting følges opp som utbedring på vernerunden. Meld som avvik når forholdet er mer alvorlig. Lukk funnet når utbedringen er dokumentert.",
           },
         ],
       },
@@ -328,7 +328,7 @@ export const helpContent: Record<string, HelpContent> = {
       "Gjennomfør inspeksjoner regelmessig (ukentlig, månedlig eller kvartalsvis)",
       "Variabler frekvens basert på risiko: høyrisiko-områder oftere",
       "Bruk mobil-funksjonen for å gjennomføre vernerunder ute på området",
-      "Følg opp avvik systematisk – lukk dem når tiltak er gjennomført",
+      "Følg opp funn systematisk – lukk utbedringer med notat, og avvik når tiltak er gjennomført",
       "Gjennomgå inspeksjonsresultater i ledermøter og HMS-utvalg",
     ],
   },

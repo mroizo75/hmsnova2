@@ -1,0 +1,17 @@
+---
+description: Kenneth skal aldri publisere kode som ikke er testet live
+alwaysApply: true
+---
+
+# Live-test før publisering
+
+Kenneth legger HMS Nova ut i produksjon. Kode som ikke er testet live, skal ikke omtales som klar.
+
+## Påkrevd før du sier at noe kan publiseres
+
+1. Kjør den faktiske flyten i nettleseren, slik brukeren gjør det.
+2. Test både vanlig bruk og minst én feilsituasjon, for eksempel feil kode, tomt felt eller manglende tilgang.
+3. Produksjon kjører `next start`. Feil som bare vises i produksjonsbygg, må sjekkes mot produksjonsbygg. `next dev` skjuler slike feil.
+4. Server Actions skal returnere `{ success: false, error }` ved forventede feil. Kastede feil blir `Minified React error #441` i produksjon.
+
+Ikke si at noe er sjekket, ferdig eller klart for produksjon før denne live-testen er gjort.

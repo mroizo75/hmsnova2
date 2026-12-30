@@ -25,6 +25,15 @@ function fail(error: string): ConsultantAccessResult {
   return { success: false, error };
 }
 
+function isUniqueConstraintError(error: unknown): boolean {
+  return Boolean(
+    error &&
+      typeof error === "object" &&
+      "code" in error &&
+      error.code === "P2002",
+  );
+}
+
 export async function findApprovedConsultantMembership(userId: string) {
   return prisma.corporateGroupUser.findFirst({
     where: {
@@ -113,33 +122,52 @@ export async function grantConsultantTenantAccess(
 
   const grantedAt = new Date();
   const role = input.role as ConsultantDashboardRole;
+  const grantData = {
+    role,
+    isExternalConsultant: true,
+    consultantAccessGrantedAt: grantedAt,
+    consultantAccessGrantedByUserId: input.grantedByUserId,
+    consultantAccessSource: input.source,
+    invitationSentAt: grantedAt,
+  };
 
   if (existing) {
     await prisma.userTenant.update({
       where: { id: existing.id },
-      data: {
-        role,
-        isExternalConsultant: true,
-        consultantAccessGrantedAt: grantedAt,
-        consultantAccessGrantedByUserId: input.grantedByUserId,
-        consultantAccessSource: input.source,
-        invitationSentAt: grantedAt,
-      },
+      data: grantData,
     });
   } else {
-    await prisma.userTenant.create({
-      data: {
-        userId: input.consultantUserId,
-        tenantId: input.tenantId,
-        role,
-        isExternalConsultant: true,
-        consultantAccessGrantedAt: grantedAt,
-        consultantAccessGrantedByUserId: input.grantedByUserId,
-        consultantAccessSource: input.source,
-        invitationSentAt: grantedAt,
-        notificationsMuted: false,
-      },
-    });
+    try {
+      await prisma.userTenant.create({
+        data: {
+          userId: input.consultantUserId,
+          tenantId: input.tenantId,
+          ...grantData,
+          notificationsMuted: false,
+        },
+      });
+    } catch (error) {
+      if (!isUniqueConstraintError(error)) throw error;
+      const raced = await prisma.userTenant.findUnique({
+        where: {
+          userId_tenantId: {
+            userId: input.consultantUserId,
+            tenantId: input.tenantId,
+          },
+        },
+        select: { id: true, isExternalConsultant: true },
+      });
+      if (!raced) throw error;
+      if (!raced.isExternalConsultant) {
+        return fail(
+          "Brukeren er allerede vanlig medlem i bedriften. Superadmin må fjerne den tilknytningen før konsulenttilgang kan gis.",
+        );
+      }
+      await prisma.userTenant.update({
+        where: { id: raced.id },
+        data: grantData,
+      });
+    }
   }
 
   await AuditLog.log(
@@ -509,13 +537,17 @@ async function ensureConsultantHomeMembership(userId: string, groupId: string): 
   });
   if (existing) return;
 
-  await prisma.userTenant.create({
-    data: {
-      userId,
-      tenantId: homeTenantId,
-      role: "ADMIN",
-    },
-  });
+  try {
+    await prisma.userTenant.create({
+      data: {
+        userId,
+        tenantId: homeTenantId,
+        role: "ADMIN",
+      },
+    });
+  } catch (error) {
+    if (!isUniqueConstraintError(error)) throw error;
+  }
 }
 
 export async function syncConsultantFirmCustomerAccess(userId: string): Promise<void> {

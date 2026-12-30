@@ -19,6 +19,10 @@ import { Camera, ImageIcon, MapPin, AlertTriangle, CheckCircle } from "lucide-re
 import { ImageGallery } from "@/components/shared/image-gallery";
 import { useTranslations } from "next-intl";
 import { enqueueSafe, isNetworkError, isAvailable, type OfflineQueueEntry } from "@/lib/offline-queue";
+import {
+  findingMustBeReportedAsIncident,
+  shouldReportInspectionFindingAsIncident,
+} from "@/lib/inspection-finding-follow-up";
 
 interface MobileFindingFormProps {
   inspectionId: string;
@@ -39,6 +43,7 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
     description: "",
     severity: "3",
     location: "",
+    reportAsIncident: false,
   });
 
   const handleImageCapture = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -130,6 +135,10 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
       responsibleId: null,
       dueDate: null,
       imageKeys: images,
+      reportAsIncident: shouldReportInspectionFindingAsIncident({
+        reportAsIncident: formData.reportAsIncident,
+        severity: parseInt(formData.severity),
+      }),
     };
 
     try {
@@ -151,7 +160,7 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
       });
 
       // Reset form
-      setFormData({ title: "", description: "", severity: "3", location: "" });
+      setFormData({ title: "", description: "", severity: "3", location: "", reportAsIncident: false });
       setImages([]);
       setPendingImageFiles([]);
       setStep(1);
@@ -181,7 +190,7 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
             description: "Funnet sendes automatisk når du er tilbake online.",
             className: "bg-amber-50 border-amber-200",
           });
-          setFormData({ title: "", description: "", severity: "3", location: "" });
+          setFormData({ title: "", description: "", severity: "3", location: "", reportAsIncident: false });
           setImages([]);
           setPendingImageFiles([]);
           setStep(1);
@@ -413,7 +422,15 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
                 <button
                   key={severity}
                   type="button"
-                  onClick={() => setFormData({ ...formData, severity })}
+                  onClick={() =>
+                    setFormData({
+                      ...formData,
+                      severity,
+                      reportAsIncident: findingMustBeReportedAsIncident(Number(severity))
+                        ? true
+                        : formData.reportAsIncident,
+                    })
+                  }
                   className={`w-full p-4 rounded-lg border-2 text-left transition-all active:scale-95 ${
                     formData.severity === severity
                       ? getSeverityColor(severity) + " border-current"
@@ -427,6 +444,29 @@ export function MobileFindingForm({ inspectionId, onSuccess }: MobileFindingForm
                 </button>
               ))}
             </div>
+
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={shouldReportInspectionFindingAsIncident({
+                  reportAsIncident: formData.reportAsIncident,
+                  severity: Number(formData.severity),
+                })}
+                disabled={findingMustBeReportedAsIncident(Number(formData.severity))}
+                onChange={(event) =>
+                  setFormData({ ...formData, reportAsIncident: event.target.checked })
+                }
+              />
+              <span>
+                <span className="font-medium">Meld som avvik</span>
+                <span className="mt-0.5 block text-muted-foreground">
+                  {findingMustBeReportedAsIncident(Number(formData.severity))
+                    ? "Alvorlighet 4–5 meldes alltid som avvik."
+                    : "La stå umerket for småting som skal utbedres på vernerunden."}
+                </span>
+              </span>
+            </label>
 
             <div className="pt-4 border-t space-y-2">
               <Button

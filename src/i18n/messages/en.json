@@ -1399,6 +1399,7 @@
       "date": "Date",
       "notCompleted": "The report is available when the inspection has been submitted.",
       "openFinding": "Open incident",
+      "remediation": "Remediation on the inspection. Followed up until closed.",
       "findingOpen": "Open",
       "findingInProgress": "In progress",
       "findingResolved": "Resolved",
@@ -4827,7 +4828,12 @@
         "cancel": "Cancel",
         "save": "Save",
         "saving": "Saving...",
-        "goToIncident": "Go to incident"
+        "goToIncident": "Go to incident",
+        "reportIncident": "Report as incident",
+        "reportingIncident": "Reporting..."
+      },
+      "badges": {
+        "remediation": "Remediation"
       },
       "toasts": {
         "updated": {
@@ -4837,13 +4843,19 @@
         "deleted": {
           "title": "Finding deleted"
         },
+        "reportedIncident": {
+          "title": "Reported as incident",
+          "description": "The finding is now followed up in incident handling."
+        },
         "error": {
           "title": "Error"
         }
       },
       "errors": {
         "update": "Could not update finding",
-        "delete": "Could not delete finding"
+        "delete": "Could not delete finding",
+        "reportIncident": "Could not report the finding as an incident",
+        "resolutionRequired": "Describe how the finding was remediated before closing it"
       }
     },
     "completeButton": {
@@ -4881,7 +4893,9 @@
         "location": "Location",
         "responsible": "Responsible for follow-up",
         "dueDate": "Due date for closure",
-        "images": "Images"
+        "images": "Images",
+        "reportAsIncident": "Report as incident",
+        "reportAsIncidentHelp": "Leave unchecked for small issues to remediate on the inspection. Severity 4–5 is always an incident."
       },
       "placeholders": {
         "title": "E.g. Missing protective equipment",
@@ -5008,6 +5022,11 @@
         "location": "Location",
         "images": "Images"
       },
+      "reportAsIncident": {
+        "label": "Report as incident",
+        "help": "Leave unchecked for small issues that should be remediated and followed up on the inspection.",
+        "forced": "Severity 4–5 is always reported as an incident."
+      },
       "placeholders": {
         "findingTitle": "Short title for the finding",
         "findingDescription": "Describe what is not OK and why",
@@ -5095,7 +5114,9 @@
         "location": "Location",
         "responsible": "Responsible for follow-up",
         "dueDate": "Due date for closure",
-        "images": "Images"
+        "images": "Images",
+        "reportAsIncident": "Report as incident",
+        "reportAsIncidentHelp": "Leave unchecked for small issues to remediate on the inspection. Severity 4–5 is always an incident."
       },
       "placeholders": {
         "title": "E.g. Missing protective equipment",

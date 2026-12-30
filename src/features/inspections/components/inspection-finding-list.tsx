@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,15 @@ import { imagesFromInspectionFindings } from "@/lib/inspection-image-keys";
 import { moveInspectionFindingCheckpoint } from "@/server/actions/inspection.actions";
 import { resolveCheckpointFieldId } from "@/features/inspections/lib/move-checkpoint";
 import { ImageGallery } from "@/components/shared/image-gallery";
+
+async function refreshInspectionFindings(
+  queryClient: ReturnType<typeof useQueryClient>,
+  router: ReturnType<typeof useRouter>,
+  inspectionId: string,
+) {
+  await queryClient.invalidateQueries({ queryKey: ["inspections", inspectionId] });
+  router.refresh();
+}
 
 interface Finding {
   id: string;
@@ -106,9 +116,51 @@ function getMeasureStatusBadge(status: string) {
 }
 
 
+function ReportFindingAsIncidentButton({ finding }: { finding: Finding }) {
+  const t = useTranslations("dashboardInspectionComponents.findingList");
+  const router = useRouter();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const [loading, setLoading] = useState(false);
+
+  const handleClick = async () => {
+    setLoading(true);
+    try {
+      const response = await fetch(`/api/inspections/findings/${finding.id}/incident`, {
+        method: "POST",
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        throw new Error(result.message || t("errors.reportIncident"));
+      }
+      toast({
+        title: t("toasts.reportedIncident.title"),
+        description: t("toasts.reportedIncident.description"),
+      });
+      await refreshInspectionFindings(queryClient, router, finding.inspectionId);
+    } catch (error: unknown) {
+      toast({
+        title: t("toasts.error.title"),
+        description: error instanceof Error ? error.message : t("errors.reportIncident"),
+        variant: "destructive",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Button variant="outline" size="sm" onClick={() => void handleClick()} disabled={loading}>
+      <AlertTriangle className="mr-2 h-4 w-4" />
+      {loading ? t("actions.reportingIncident") : t("actions.reportIncident")}
+    </Button>
+  );
+}
+
 function UpdateFindingStatusDialog({ finding }: { finding: Finding }) {
   const t = useTranslations("dashboardInspectionComponents.findingList");
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -122,6 +174,17 @@ function UpdateFindingStatusDialog({ finding }: { finding: Finding }) {
       status: formData.get("status") as string,
       resolutionNotes: formData.get("resolutionNotes") as string,
     };
+    const closingWithoutIncident =
+      !finding.linkedIncidentId && (data.status === "RESOLVED" || data.status === "CLOSED");
+    if (closingWithoutIncident && !data.resolutionNotes.trim()) {
+      toast({
+        title: t("toasts.error.title"),
+        description: t("errors.resolutionRequired"),
+        variant: "destructive",
+      });
+      setLoading(false);
+      return;
+    }
 
     try {
       const response = await fetch(`/api/inspections/findings/${finding.id}`, {
@@ -142,7 +205,7 @@ function UpdateFindingStatusDialog({ finding }: { finding: Finding }) {
       });
 
       setOpen(false);
-      router.refresh();
+      await refreshInspectionFindings(queryClient, router, finding.inspectionId);
     } catch (error: any) {
       toast({
         title: t("toasts.error.title"),
@@ -222,6 +285,7 @@ export function InspectionFindingList({
   const locale = useLocale();
   const dateLocale = locale === "en" ? enUS : nb;
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [movingId, setMovingId] = useState<string | null>(null);
@@ -237,7 +301,7 @@ export function InspectionFindingList({
         title: "Sjekkpunkt endret",
         description: "Avviket er knyttet til det valgte punktet. Vernerunden er fortsatt ferdig.",
       });
-      router.refresh();
+      await refreshInspectionFindings(queryClient, router, inspectionId);
     } catch (error: unknown) {
       toast({
         title: "Kunne ikke endre sjekkpunkt",
@@ -269,7 +333,7 @@ export function InspectionFindingList({
         title: t("toasts.deleted.title"),
       });
 
-      router.refresh();
+      await refreshInspectionFindings(queryClient, router, inspectionId);
     } catch (error: any) {
       toast({
         title: t("toasts.error.title"),
@@ -379,7 +443,7 @@ export function InspectionFindingList({
                   )}
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center justify-end gap-2">
                   {finding.linkedIncident ? (
                     <Link href={`/dashboard/incidents/${finding.linkedIncident.id}`}>
                       <Button variant="outline" size="sm" className="gap-2">
@@ -393,7 +457,13 @@ export function InspectionFindingList({
                         {getStatusBadge(finding.linkedIncident.status === "CLOSED" ? "CLOSED" : finding.linkedIncident.status === "ACTION_TAKEN" ? "IN_PROGRESS" : "OPEN", t)}
                       </Button>
                     </Link>
-                  ) : finding.linkedMeasure ? (
+                  ) : (
+                    <>
+                      <Badge variant="outline">{t("badges.remediation")}</Badge>
+                      <ReportFindingAsIncidentButton finding={finding} />
+                    </>
+                  )}
+                  {!finding.linkedIncident && finding.linkedMeasure ? (
                     <Link href={`/dashboard/measures/${finding.linkedMeasure.id}`}>
                       <Button variant="outline" size="sm" className="gap-2">
                         <ExternalLink className="h-4 w-4" />

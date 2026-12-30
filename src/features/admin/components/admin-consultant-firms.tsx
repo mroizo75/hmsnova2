@@ -51,11 +51,13 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
   const [tenantId, setTenantId] = useState("");
   const [tenantSearch, setTenantSearch] = useState("");
   const normalizedSearch = tenantSearch.trim().toLowerCase();
-  const filteredTenants = firm.attachableTenants.filter((tenant) => {
-    if (!normalizedSearch) return true;
-    const haystack = `${tenant.name} ${tenant.orgNumber ?? ""}`.toLowerCase();
-    return haystack.includes(normalizedSearch);
-  });
+  const showSearchResults = normalizedSearch.length > 0 && !tenantId;
+  const filteredTenants = showSearchResults
+    ? firm.attachableTenants.filter((tenant) => {
+        const haystack = `${tenant.name} ${tenant.orgNumber ?? ""}`.toLowerCase();
+        return haystack.includes(normalizedSearch);
+      })
+    : [];
 
   const addColleague = () => {
     startTransition(async () => {
@@ -171,9 +173,9 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
             />
             {firm.attachableTenants.length === 0 ? (
               <p className="text-sm text-gray-500">Ingen ledige bedrifter.</p>
-            ) : filteredTenants.length === 0 ? (
+            ) : showSearchResults && filteredTenants.length === 0 ? (
               <p className="text-sm text-gray-500">Ingen bedrifter matcher søket.</p>
-            ) : (
+            ) : showSearchResults ? (
               <div className="max-h-48 overflow-y-auto rounded-md border divide-y">
                 {filteredTenants.map((tenant) => (
                   <button
@@ -183,9 +185,7 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
                       setTenantId(tenant.id);
                       setTenantSearch(tenant.name);
                     }}
-                    className={`w-full px-3 py-2 text-left text-sm hover:bg-gray-50 ${
-                      tenantId === tenant.id ? "bg-gray-50 font-medium" : ""
-                    }`}
+                    className="w-full px-3 py-2 text-left text-sm hover:bg-gray-50"
                     disabled={pending}
                   >
                     {tenant.name}
@@ -193,7 +193,7 @@ function ConsultantFirmCard({ firm }: { firm: ConsultantFirm }) {
                   </button>
                 ))}
               </div>
-            )}
+            ) : null}
             <Button type="button" onClick={attachCustomer} disabled={pending || !tenantId}>
               Knytt til firmaet
             </Button>

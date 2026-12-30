@@ -3,8 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
-import { generateSequenceNumber } from "@/lib/sequence";
-import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
+import { createIncidentFromInspectionFinding } from "@/lib/inspection-finding-incident.server";
+import {
+  clampInspectionFindingSeverity,
+  shouldReportInspectionFindingAsIncident,
+} from "@/lib/inspection-finding-follow-up";
 
 /**
  * GET /api/inspections/[id]/findings
@@ -56,6 +59,7 @@ export async function GET(
 
 /**
  * POST /api/inspections/[id]/findings
+ * IK-HMS § 5: funn registreres alltid. Avvik opprettes bare ved valg eller alvorlighet 4–5.
  */
 export async function POST(
   request: NextRequest,
@@ -85,78 +89,68 @@ export async function POST(
         tenantId: true,
         title: true,
         location: true,
+        projectId: true,
       },
     });
     if (!inspection) {
       return createErrorResponse(ErrorCodes.NOT_FOUND, "Inspeksjon ikke funnet", 404);
     }
 
+    const title = typeof data.title === "string" ? data.title.trim() : "";
+    const description = typeof data.description === "string" ? data.description.trim() : "";
+    if (!title || !description) {
+      return createErrorResponse(ErrorCodes.VALIDATION_ERROR, "Tittel og beskrivelse må fylles ut", 400);
+    }
+
+    const severity = clampInspectionFindingSeverity(
+      typeof data.severity === "number" ? data.severity : Number(data.severity),
+    );
+    const location = typeof data.location === "string" ? data.location.trim() : "";
+    const reportAsIncident = shouldReportInspectionFindingAsIncident({
+      reportAsIncident: data.reportAsIncident,
+      severity,
+    });
+
     const finding = await prisma.inspectionFinding.create({
       data: {
         inspectionId: inspection.id,
-        title: data.title,
-        description: data.description,
-        severity: data.severity || 3,
-        location: data.location,
+        title,
+        description,
+        severity,
+        location: location || null,
         imageKeys: data.imageKeys ? JSON.stringify(data.imageKeys) : null,
         status: "OPEN",
-        responsibleId: data.responsibleId,
+        responsibleId: typeof data.responsibleId === "string" && data.responsibleId ? data.responsibleId : null,
         dueDate: data.dueDate ? new Date(data.dueDate) : null,
       },
     });
 
-    const occurredAt = new Date();
-    const avviksnummer = await generateSequenceNumber(
-      inspection.tenantId,
-      "AVVIK",
-      occurredAt.getFullYear()
+    let linkedIncidentId: string | null = null;
+    if (reportAsIncident) {
+      const incident = await createIncidentFromInspectionFinding({
+        inspection,
+        finding: {
+          id: finding.id,
+          title: finding.title,
+          description: finding.description,
+          severity:
+            typeof data.severity === "number" || typeof data.severity === "string"
+              ? severity
+              : null,
+          location: finding.location,
+        },
+        reporterId: session.user.id,
+      });
+      linkedIncidentId = incident.id;
+    }
+
+    return createSuccessResponse(
+      { finding: { ...finding, linkedIncidentId } },
+      "Funn registrert",
+      201,
     );
-    const findingDescription = typeof data.description === "string" ? data.description.trim() : "";
-    const findingLocation = typeof data.location === "string" ? data.location.trim() : "";
-    const inspectionContext = `Kilde: Vernerunde "${inspection.title}"`;
-    const incidentDescription = findingLocation
-      ? `${inspectionContext}\nLokasjon i funn: ${findingLocation}\n\n${findingDescription}`
-      : `${inspectionContext}\n\n${findingDescription}`;
-
-    const departmentId = await resolveIncidentDepartmentId(
-      inspection.tenantId,
-      session.user.id,
-      null,
-    );
-    const incident = await prisma.incident.create({
-      data: {
-        tenantId: inspection.tenantId,
-        avviksnummer,
-        type: "AVVIK",
-        title: `[Vernerunde] ${finding.title}`,
-        description: incidentDescription,
-        severity:
-          typeof data.severity === "number"
-            ? Math.max(1, Math.min(5, data.severity))
-            : null,
-        occurredAt,
-        reportedBy: session.user.id,
-        location: findingLocation || inspection.location || null,
-        departmentId,
-      },
-    });
-
-    await prisma.inspectionFinding.update({
-      where: { id: finding.id },
-      data: { linkedIncidentId: incident.id },
-    });
-
-    await notifyCreatedIncident({
-      tenantId: inspection.tenantId,
-      reporterId: session.user.id,
-      incidentId: incident.id,
-      title: incident.title,
-    });
-
-    return createSuccessResponse({ finding: { ...finding, linkedIncidentId: incident.id } }, "Funn registrert", 201);
   } catch (error) {
     console.error("[Inspection Finding POST] Error:", error);
     return createErrorResponse(ErrorCodes.INTERNAL_ERROR, "Kunne ikke registrere funn", 500);
   }
 }
-

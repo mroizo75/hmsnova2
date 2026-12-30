@@ -121,6 +121,7 @@ export function InspectionFindingForm({ inspectionId, users }: InspectionFinding
       responsibleId: formData.get("responsibleId") as string || null,
       dueDate: formData.get("dueDate") ? new Date(formData.get("dueDate") as string).toISOString() : null,
       imageKeys: images,
+      reportAsIncident: formData.get("reportAsIncident") === "on",
     };
 
     try {
@@ -224,6 +225,14 @@ export function InspectionFindingForm({ inspectionId, users }: InspectionFinding
               />
             </div>
           </div>
+
+          <label className="flex items-start gap-2 text-sm">
+            <input type="checkbox" name="reportAsIncident" className="mt-1" />
+            <span>
+              <span className="font-medium">{t("fields.reportAsIncident")}</span>
+              <span className="mt-0.5 block text-muted-foreground">{t("fields.reportAsIncidentHelp")}</span>
+            </span>
+          </label>
 
           <div className="grid gap-4 md:grid-cols-2">
             <div className="space-y-2">

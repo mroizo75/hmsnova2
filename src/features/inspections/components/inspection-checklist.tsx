@@ -16,6 +16,10 @@ import {
   findingsFromChecklistItem,
   type InspectionFindingDraft,
 } from "@/lib/inspection-findings";
+import {
+  findingMustBeReportedAsIncident,
+  shouldReportInspectionFindingAsIncident,
+} from "@/lib/inspection-finding-follow-up";
 
 type ChecklistEntry =
   | { type: "heading"; title: string }
@@ -139,6 +143,24 @@ export function InspectionChecklist({ inspectionId, checklist }: InspectionCheck
           ...entry,
           findings: entry.findings.map((finding, currentIndex) =>
             currentIndex === findingIndex ? { ...finding, [field]: value } : finding,
+          ),
+        };
+      })
+    );
+  };
+
+  const setFindingReportAsIncident = (
+    itemIndex: number,
+    findingIndex: number,
+    reportAsIncident: boolean,
+  ) => {
+    setEntries((previous) =>
+      previous.map((entry, entryIndex) => {
+        if (entryIndex !== itemIndex || entry.type !== "item") return entry;
+        return {
+          ...entry,
+          findings: entry.findings.map((finding, currentIndex) =>
+            currentIndex === findingIndex ? { ...finding, reportAsIncident } : finding,
           ),
         };
       })
@@ -285,6 +307,10 @@ export function InspectionChecklist({ inspectionId, checklist }: InspectionCheck
                 severity: finding.severity || 3,
                 location: finding.location || null,
                 imageKeys: finding.imageKeys || [],
+                reportAsIncident: shouldReportInspectionFindingAsIncident({
+                  reportAsIncident: finding.reportAsIncident,
+                  severity: finding.severity || 3,
+                }),
               }),
             });
             const findingResult = (await findingResponse.json()) as {
@@ -494,12 +520,11 @@ export function InspectionChecklist({ inspectionId, checklist }: InspectionCheck
                             onChange={(event) => {
                               const nextValue = Number(event.target.value);
                               if (!Number.isFinite(nextValue)) return;
-                              updateFindingField(
-                                index,
-                                findingIndex,
-                                "severity",
-                                Math.max(1, Math.min(5, nextValue)),
-                              );
+                              const severity = Math.max(1, Math.min(5, nextValue));
+                              updateFindingField(index, findingIndex, "severity", severity);
+                              if (findingMustBeReportedAsIncident(severity)) {
+                                setFindingReportAsIncident(index, findingIndex, true);
+                              }
                             }}
                           />
                         </div>
@@ -548,6 +573,28 @@ export function InspectionChecklist({ inspectionId, checklist }: InspectionCheck
                           />
                         )}
                       </div>
+                      <label className="flex items-start gap-2 text-sm">
+                        <input
+                          type="checkbox"
+                          className="mt-1"
+                          checked={shouldReportInspectionFindingAsIncident({
+                            reportAsIncident: finding.reportAsIncident,
+                            severity: finding.severity,
+                          })}
+                          disabled={findingMustBeReportedAsIncident(finding.severity)}
+                          onChange={(event) =>
+                            setFindingReportAsIncident(index, findingIndex, event.target.checked)
+                          }
+                        />
+                        <span>
+                          <span className="font-medium">{t("reportAsIncident.label")}</span>
+                          <span className="mt-0.5 block text-muted-foreground">
+                            {findingMustBeReportedAsIncident(finding.severity)
+                              ? t("reportAsIncident.forced")
+                              : t("reportAsIncident.help")}
+                          </span>
+                        </span>
+                      </label>
                     </div>
                   ))}
                 </div>

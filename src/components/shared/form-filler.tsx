@@ -21,6 +21,10 @@ import {
 } from "@/lib/inspection-findings";
 import { ImageGallery } from "@/components/shared/image-gallery";
 import { isFormDeviationAnswer } from "@/lib/form-deviation-answer";
+import {
+  findingMustBeReportedAsIncident,
+  shouldReportInspectionFindingAsIncident,
+} from "@/lib/inspection-finding-follow-up";
 import { compressIncidentImage } from "@/lib/compress-incident-image";
 import { FORM_FILE_MAX_COUNT, isFormImageKey } from "@/lib/form-file-keys";
 import { inspectionImageSrc } from "@/lib/inspection-image-keys";
@@ -85,6 +89,14 @@ interface FormFillerProps {
     previewUrls: string[];
   }>;
   initialDrawingId?: string;
+  previousOpenFindings?: Array<{
+    id: string;
+    title: string;
+    description: string;
+    location: string | null;
+    inspectionId: string;
+    inspectionTitle: string;
+  }>;
 }
 
 type InlineInspectionFindingDraft = InspectionFindingDraft;
@@ -131,6 +143,7 @@ export function FormFiller({
   initialInspectionImageKeys,
   drawings = [],
   initialDrawingId = "",
+  previousOpenFindings = [],
 }: FormFillerProps) {
   const isAnonymous = form.isAnonymous ?? false;
   const router = useRouter();
@@ -573,7 +586,7 @@ export function FormFiller({
           if (!hasDescription) {
             toast({
               title: "❌ Mangler funnbeskrivelse",
-              description: `Du har valgt "Ikke OK" på "${field.label}", men mangler beskrivelse av minst ett avvik.`,
+              description: `Du har valgt "Ikke OK" på "${field.label}", men mangler beskrivelse av minst ett funn.`,
               variant: "destructive",
             });
             return;
@@ -635,15 +648,20 @@ export function FormFiller({
               .map((draft, draftIndex) => {
                 const description = draft.description.trim()
                   || (draftIndex === 0 ? commentFallback : "");
+                const severity = clampSeverity(draft.severity || 3);
                 return {
                   fieldId: field.id,
                   fieldLabel: field.label,
                   answer: formValues[field.id] ?? "",
                   title: (draft.title || field.label).trim(),
                   description,
-                  severity: clampSeverity(draft.severity || 3),
+                  severity,
                   location: draft.location.trim(),
                   imageKeys: draft.imageKeys,
+                  reportAsIncident: shouldReportInspectionFindingAsIncident({
+                    reportAsIncident: draft.reportAsIncident,
+                    severity,
+                  }),
                   pin: draft.pin ?? null,
                 };
               })
@@ -695,12 +713,12 @@ export function FormFiller({
             : "Du kan fortsette senere"
           : incidentsCreated > 0
             ? incidentsCreated === 1
-              ? "Ett avvik er meldt og kan følges opp under Avvik."
-              : `${incidentsCreated} avvik er meldt og kan følges opp under Avvik.`
+              ? "Ett avvik er meldt og kan følges opp under Avvik. Øvrige funn følges opp på vernerunden."
+              : `${incidentsCreated} avvik er meldt og kan følges opp under Avvik. Øvrige funn følges opp på vernerunden.`
             : form.requiresApproval 
             ? "Venter på godkjenning fra leder"
             : inspectionId
-              ? "Skjema sendt inn med funn registrert direkte i punktene."
+              ? "Skjema sendt inn. Funn uten avvik følges opp på vernerunden til de er utbedret."
               : "Takk for at du fylte ut skjemaet",
       });
 
@@ -733,6 +751,39 @@ export function FormFiller({
           )}
         </div>
       </div>
+
+      {previousOpenFindings.length > 0 && (
+        <Card className="border-amber-200 bg-amber-50/70">
+          <CardHeader>
+            <CardTitle>Åpne funn fra tidligere vernerunder</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">
+              Disse utbedringene er ikke lukket. Sjekk om de er rettet før du fullfører runden.
+            </p>
+            {previousOpenFindings.map((finding) => (
+              <div key={finding.id} className="rounded-md border bg-background p-3">
+                <p className="font-medium">{finding.title}</p>
+                <p className="mt-1 text-sm whitespace-pre-wrap">{finding.description}</p>
+                <p className="mt-1 text-xs text-muted-foreground">
+                  {finding.inspectionTitle}
+                  {finding.location ? ` · ${finding.location}` : ""}
+                </p>
+                <Link
+                  href={
+                    returnUrl.startsWith("/ansatt")
+                      ? `/ansatt/vernerunder/${finding.inspectionId}`
+                      : `/dashboard/inspections/${finding.inspectionId}`
+                  }
+                  className="mt-2 inline-block text-sm underline"
+                >
+                  Åpne vernerunden
+                </Link>
+              </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
 
       {isAnonymous && (
         <Card className="border-green-200 bg-green-50 dark:bg-green-950/30 dark:border-green-800">
@@ -1189,10 +1240,10 @@ export function FormFiller({
               )}
 
               {inspectionId && isNotOkAnswer(formValues[field.id]) && (
-                <div className="mt-3 rounded-lg border border-red-200 bg-red-50/40 p-3 space-y-3">
+                <div className="mt-3 rounded-lg border border-amber-200 bg-amber-50/40 p-3 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="text-xs font-semibold text-red-900">
-                      Avvik for punktet (Ikke OK)
+                    <div className="text-xs font-semibold text-amber-950">
+                      Funn for punktet (Ikke OK)
                     </div>
                     <Button
                       type="button"
@@ -1202,7 +1253,7 @@ export function FormFiller({
                       onClick={() => addInlineFindingDraft(field.id, field.label)}
                     >
                       <Plus className="h-4 w-4 mr-1" />
-                      Legg til flere avvik
+                      Legg til flere funn
                     </Button>
                   </div>
                   {getInlineFindingDrafts(field.id, field.label).map((draft, findingIndex) => {
@@ -1210,11 +1261,11 @@ export function FormFiller({
                     return (
                       <div
                         key={`${field.id}-finding-${findingIndex}`}
-                        className="space-y-3 rounded-md border border-red-200 bg-background p-3"
+                        className="space-y-3 rounded-md border border-amber-200 bg-background p-3"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <p className="text-xs font-medium text-muted-foreground">
-                            Avvik {findingIndex + 1}
+                            Funn {findingIndex + 1}
                           </p>
                           {getInlineFindingDrafts(field.id, field.label).length > 1 && (
                             <button
@@ -1251,7 +1302,7 @@ export function FormFiller({
                                 description: event.target.value,
                               })
                             }
-                            placeholder="Beskriv hva som er avviket og hva som ble observert"
+                            placeholder="Beskriv hva som ikke er OK og hva som må utbedres"
                             rows={3}
                             className="text-sm resize-none"
                           />
@@ -1267,8 +1318,12 @@ export function FormFiller({
                               onChange={(event) => {
                                 const nextValue = Number(event.target.value);
                                 if (!Number.isFinite(nextValue)) return;
+                                const severity = clampSeverity(nextValue);
                                 updateInlineFindingDraft(field.id, field.label, findingIndex, {
-                                  severity: clampSeverity(nextValue),
+                                  severity,
+                                  reportAsIncident: findingMustBeReportedAsIncident(severity)
+                                    ? true
+                                    : draft.reportAsIncident,
                                 });
                               }}
                             />
@@ -1399,6 +1454,30 @@ export function FormFiller({
                             />
                           )}
                         </div>
+                        <label className="flex items-start gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            className="mt-1"
+                            checked={shouldReportInspectionFindingAsIncident({
+                              reportAsIncident: draft.reportAsIncident,
+                              severity: draft.severity,
+                            })}
+                            disabled={findingMustBeReportedAsIncident(draft.severity)}
+                            onChange={(event) =>
+                              updateInlineFindingDraft(field.id, field.label, findingIndex, {
+                                reportAsIncident: event.target.checked,
+                              })
+                            }
+                          />
+                          <span>
+                            <span className="font-medium">Meld som avvik</span>
+                            <span className="mt-0.5 block text-muted-foreground">
+                              {findingMustBeReportedAsIncident(draft.severity)
+                                ? "Alvorlighet 4–5 meldes alltid som avvik."
+                                : "La stå umerket for småting som skal utbedres og følges opp på vernerunden."}
+                            </span>
+                          </span>
+                        </label>
                       </div>
                     );
                   })}

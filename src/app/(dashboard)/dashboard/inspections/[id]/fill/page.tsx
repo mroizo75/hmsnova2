@@ -5,6 +5,7 @@ import { prisma } from "@/lib/db";
 import { FormFiller } from "@/components/shared/form-filler";
 import { loadInspectionFormDraft } from "@/features/inspections/lib/load-inspection-form-draft";
 import { fetchProjectDrawingOptions } from "@/server/queries/drawing.queries";
+import { fetchPreviousOpenInspectionFindings } from "@/server/queries/inspection.queries";
 
 export const dynamic = "force-dynamic";
 
@@ -46,6 +47,7 @@ export default async function FillInspectionFormPage({ params }: PageProps) {
   const { formTemplate } = inspection;
   const draft = await loadInspectionFormDraft(inspection.id, tenantId, formTemplate.id);
   const drawings = inspection.projectId ? await fetchProjectDrawingOptions(inspection.projectId) : [];
+  const previousOpenFindings = await fetchPreviousOpenInspectionFindings(inspection.id);
 
   const form = {
     id: formTemplate.id,
@@ -81,6 +83,7 @@ export default async function FillInspectionFormPage({ params }: PageProps) {
       initialInspectionImageKeys={draft?.inspectionImageKeys}
       drawings={drawings}
       initialDrawingId={inspection.drawingId ?? ""}
+      previousOpenFindings={previousOpenFindings}
     />
   );
 }

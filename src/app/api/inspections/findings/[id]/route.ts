@@ -3,6 +3,11 @@ import { getServerSession } from "next-auth";
 import { authOptions } from "@/lib/auth";
 import { prisma } from "@/lib/db";
 import { createErrorResponse, createSuccessResponse, ErrorCodes } from "@/lib/validations/api";
+import {
+  findingCloseRequiresResolutionNotes,
+  isClosedInspectionFindingStatus,
+  isInspectionFindingStatus,
+} from "@/lib/inspection-finding-follow-up";
 
 /**
  * PATCH /api/inspections/findings/[id]
@@ -33,10 +38,41 @@ export async function PATCH(
         id,
         inspection: { tenantId: sessionTenantId },
       },
-      select: { id: true },
+      select: {
+        id: true,
+        status: true,
+        linkedIncidentId: true,
+        resolutionNotes: true,
+      },
     });
     if (!existing) {
       return createErrorResponse(ErrorCodes.NOT_FOUND, "Funn ikke funnet", 404);
+    }
+
+    if (data.status !== undefined && !isInspectionFindingStatus(data.status)) {
+      return createErrorResponse(ErrorCodes.VALIDATION_ERROR, "Ugyldig status for funn", 400);
+    }
+
+    const nextStatus = typeof data.status === "string" ? data.status : existing.status;
+    const nextNotes =
+      data.resolutionNotes !== undefined
+        ? typeof data.resolutionNotes === "string"
+          ? data.resolutionNotes
+          : ""
+        : existing.resolutionNotes;
+
+    if (
+      findingCloseRequiresResolutionNotes({
+        status: nextStatus,
+        linkedIncidentId: existing.linkedIncidentId,
+        resolutionNotes: nextNotes,
+      })
+    ) {
+      return createErrorResponse(
+        ErrorCodes.VALIDATION_ERROR,
+        "Beskriv hvordan funnet er utbedret før det lukkes",
+        400,
+      );
     }
 
     const finding = await prisma.inspectionFinding.update({
@@ -55,7 +91,9 @@ export async function PATCH(
           dueDate: data.dueDate ? new Date(data.dueDate) : null,
         }),
         ...(data.resolutionNotes !== undefined && { resolutionNotes: data.resolutionNotes }),
-        ...(data.status === "RESOLVED" && { resolvedAt: new Date() }),
+        ...(isClosedInspectionFindingStatus(nextStatus) && { resolvedAt: new Date() }),
+        ...(!isClosedInspectionFindingStatus(nextStatus) &&
+          data.status && { resolvedAt: null }),
       },
     });
 
@@ -110,4 +148,3 @@ export async function DELETE(
     return createErrorResponse(ErrorCodes.INTERNAL_ERROR, "Kunne ikke slette funn", 500);
   }
 }
-

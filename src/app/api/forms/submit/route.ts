@@ -8,8 +8,11 @@ import {
   getFormSequenceType,
 } from "@/lib/sequence";
 import { notifyUsersByRoles } from "@/server/actions/notification.actions";
-import { notifyCreatedIncident, resolveIncidentDepartmentId } from "@/lib/incident-notification-routing.server";
-import { inheritedInspectionProjectId } from "@/features/inspections/lib/inspection-project";
+import { createIncidentFromInspectionFinding } from "@/lib/inspection-finding-incident.server";
+import {
+  clampInspectionFindingSeverity,
+  shouldReportInspectionFindingAsIncident,
+} from "@/lib/inspection-finding-follow-up";
 import { analyzeWellbeingSubmission } from "@/server/actions/wellbeing.actions";
 import { tenantCanUseGlobalFormTemplate } from "@/lib/form-template-industry";
 import {
@@ -39,6 +42,7 @@ interface SubmittedInspectionFindingInput {
   severity?: number;
   location?: string;
   imageKeys?: string[];
+  reportAsIncident?: boolean;
   pin?: { x?: number; y?: number; pageNumber?: number } | null;
 }
 
@@ -395,6 +399,8 @@ export async function POST(request: NextRequest) {
       }
     }
 
+    let inspectionIncidentsCreated = 0;
+
     // Koble submission til inspeksjon og sett status COMPLETED
     if (status === "SUBMITTED" && inspectionId) {
       const inspection = await prisma.inspection.findFirst({
@@ -439,7 +445,7 @@ export async function POST(request: NextRequest) {
         }
         const hasSeverity =
           typeof findingInput.severity === "number" && Number.isFinite(findingInput.severity);
-        const severity = hasSeverity ? Math.max(1, Math.min(5, findingInput.severity!)) : 3;
+        const severity = hasSeverity ? clampInspectionFindingSeverity(findingInput.severity) : 3;
         // Avviket får null når funnet ikke er gradert, slik at leder vurderer det
         const incidentSeverity = hasSeverity ? severity : null;
         const title = (findingInput.title || findingInput.fieldLabel || "Funn fra vernerunde").trim();
@@ -447,6 +453,10 @@ export async function POST(request: NextRequest) {
         const imageKeys = Array.isArray(findingInput.imageKeys)
           ? findingInput.imageKeys.filter((key): key is string => typeof key === "string")
           : [];
+        const reportAsIncident = shouldReportInspectionFindingAsIncident({
+          reportAsIncident: findingInput.reportAsIncident,
+          severity,
+        });
 
         const finding = await prisma.inspectionFinding.create({
           data: {
@@ -461,46 +471,26 @@ export async function POST(request: NextRequest) {
           },
         });
 
-        const occurredAt = new Date();
-        const avviksnummer = await generateSequenceNumber(
-          inspection.tenantId,
-          "AVVIK",
-          occurredAt.getFullYear()
-        );
-        const inspectionContext = `Kilde: Vernerunde "${inspection.title}"`;
-        const drawingContext = drawing ? `\nTegning: ${drawing.drawingNumber}` : "";
-        const fieldContext = findingInput.fieldLabel
-          ? `\nSjekkpunkt: ${findingInput.fieldLabel}`
-          : "";
-        const answerContext = findingInput.answer
-          ? `\nSvar i skjema: ${findingInput.answer}`
-          : "";
-        const incidentDescription = `${inspectionContext}${drawingContext}${fieldContext}${answerContext}\n\n${description}`;
+        let incidentId: string | null = null;
+        if (reportAsIncident) {
+          const incident = await createIncidentFromInspectionFinding({
+            inspection,
+            finding: {
+              id: finding.id,
+              title: finding.title,
+              description,
+              severity: incidentSeverity,
+              location: location || null,
+            },
+            reporterId: session.user.id,
+            fieldLabel: findingInput.fieldLabel,
+            answer: findingInput.answer,
+            drawingNumber: drawing?.drawingNumber ?? null,
+          });
+          incidentId = incident.id;
+          inspectionIncidentsCreated += 1;
+        }
 
-        const departmentId = await resolveIncidentDepartmentId(
-          inspection.tenantId,
-          session.user.id,
-          null,
-        );
-        const incident = await prisma.incident.create({
-          data: {
-            tenantId: inspection.tenantId,
-            avviksnummer,
-            type: "AVVIK",
-            title: `[Vernerunde] ${finding.title}`,
-            description: incidentDescription,
-            severity: incidentSeverity,
-            occurredAt,
-            reportedBy: session.user.id,
-            location: location || inspection.location || null,
-            projectId: inheritedInspectionProjectId(inspection.projectId),
-            departmentId,
-          },
-        });
-        await prisma.inspectionFinding.update({
-          where: { id: finding.id },
-          data: { linkedIncidentId: incident.id },
-        });
         const pin = findingInput.pin;
         if (
           revisionId &&
@@ -521,16 +511,10 @@ export async function POST(request: NextRequest) {
               y: pin.y,
               sourceType: "INSPECTION_FINDING",
               sourceId: finding.id,
-              incidentId: incident.id,
+              incidentId,
             },
           });
         }
-        await notifyCreatedIncident({
-          tenantId: inspection.tenantId,
-          reporterId: session.user.id,
-          incidentId: incident.id,
-          title: incident.title,
-        });
       }
 
       await prisma.inspection.update({
@@ -623,7 +607,7 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const incidentsCreated =
+    const checklistIncidentsCreated =
       status === "SUBMITTED" && "items" in incidentReports && incidentReports.items.length > 0
         ? await createIncidentsFromFormChecklist({
             tenantId: sessionTenantId,
@@ -634,6 +618,7 @@ export async function POST(request: NextRequest) {
             items: incidentReports.items,
           })
         : 0;
+    const incidentsCreated = checklistIncidentsCreated + inspectionIncidentsCreated;
 
     return NextResponse.json({ success: true, submission, incidentsCreated }, { status: 201 });
   } catch (error: any) {

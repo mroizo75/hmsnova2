@@ -7,6 +7,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 
+function visibleActionError(error: unknown, fallback: string): string {
+  if (!(error instanceof Error)) return fallback;
+  if (/Minified React error|Server Components render/i.test(error.message)) {
+    return fallback;
+  }
+  return error.message;
+}
+
 export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
   const [status, setStatus] = useState<{ enabled: boolean; email: string } | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -17,8 +25,18 @@ export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
 
   useEffect(() => {
     getTotpStatus()
-      .then((s) => setStatus({ enabled: s.enabled, email: s.email }))
-      .catch(() => setStatus({ enabled: false, email: "" }));
+      .then((result) => {
+        if (result.success === false) {
+          setStatus({ enabled: false, email: "" });
+          setError(result.error);
+          return;
+        }
+        setStatus({ enabled: result.enabled, email: result.email });
+      })
+      .catch((err: unknown) => {
+        setStatus({ enabled: false, email: "" });
+        setError(visibleActionError(err, "Kunne ikke hente totrinnsstatus"));
+      });
   }, []);
 
   const enroll = async () => {
@@ -26,10 +44,14 @@ export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
     setError(null);
     try {
       const result = await startTotpEnrollment();
+      if (result.success === false) {
+        setError(result.error);
+        return;
+      }
       setSecret(result.secret);
       setOtpauthUrl(result.otpauthUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Kunne ikke starte påmelding");
+      setError(visibleActionError(err, "Kunne ikke starte påmelding"));
     } finally {
       setBusy(false);
     }
@@ -39,14 +61,16 @@ export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
     setBusy(true);
     setError(null);
     try {
-      if (status?.enabled) {
-        await verifyWhistleblowStepUp(code);
-      } else {
-        await confirmTotpEnrollment(code);
+      const result = status?.enabled
+        ? await verifyWhistleblowStepUp(code)
+        : await confirmTotpEnrollment(code);
+      if (result.success === false) {
+        setError(result.error);
+        return;
       }
       onVerified?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Ugyldig kode");
+      setError(visibleActionError(err, "Ugyldig kode"));
     } finally {
       setBusy(false);
     }

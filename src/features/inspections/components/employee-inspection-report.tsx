@@ -28,6 +28,7 @@ type ReportFinding = {
   description: string;
   status: string;
   location: string | null;
+  resolutionNotes: string | null;
   linkedIncident: { id: string; avviksnummer: string | null; status: string } | null;
 };
 
@@ -104,6 +105,7 @@ export function EmployeeInspectionReport({
     scheduledDate: string;
     notCompleted: string;
     openFinding: string;
+    remediation: string;
     findingOpen: string;
     findingInProgress: string;
     findingResolved: string;
@@ -288,6 +290,13 @@ export function EmployeeInspectionReport({
                           {labels.openFinding}
                           {finding.linkedIncident.avviksnummer ? ` ${finding.linkedIncident.avviksnummer}` : ""}
                         </Link>
+                      ) : (
+                        <p className="mt-2 text-sm text-muted-foreground">{labels.remediation}</p>
+                      )}
+                      {finding.resolutionNotes ? (
+                        <p className="mt-2 whitespace-pre-wrap text-sm text-green-800">
+                          {finding.resolutionNotes}
+                        </p>
                       ) : null}
                     </div>
                   );

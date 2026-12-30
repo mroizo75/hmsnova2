@@ -5,6 +5,7 @@ export type InspectionFindingDraft = {
   location: string;
   imageKeys: string[];
   linkedFindingId?: string;
+  reportAsIncident?: boolean;
   pin?: { x: number; y: number; pageNumber: number } | null;
 };
 
@@ -15,6 +16,7 @@ export function createEmptyInspectionFinding(title = ""): InspectionFindingDraft
     severity: 3,
     location: "",
     imageKeys: [],
+    reportAsIncident: false,
     pin: null,
   };
 }
@@ -50,6 +52,7 @@ export function normalizeInspectionFinding(
     location: asString(typed.location),
     imageKeys,
     linkedFindingId,
+    reportAsIncident: typed.reportAsIncident === true,
     pin:
       typed.pin &&
       typeof typed.pin === "object" &&
@@ -104,6 +107,7 @@ export function findingsFromChecklistItem(
         typeof raw.linkedFindingId === "string" && raw.linkedFindingId.length > 0
           ? raw.linkedFindingId
           : undefined,
+      reportAsIncident: raw.reportAsIncident === true,
     },
   ];
 }

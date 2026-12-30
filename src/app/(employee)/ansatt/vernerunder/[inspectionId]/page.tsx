@@ -105,6 +105,7 @@ export default async function EmployeeInspectionReportPage({
           description: finding.description,
           status: finding.status,
           location: finding.location,
+          resolutionNotes: finding.resolutionNotes,
           linkedIncident: finding.linkedIncident,
         })),
       }}
@@ -124,6 +125,7 @@ export default async function EmployeeInspectionReportPage({
         scheduledDate: t("report.date"),
         notCompleted: t("report.notCompleted"),
         openFinding: t("report.openFinding"),
+        remediation: t("report.remediation"),
         findingOpen: t("report.findingOpen"),
         findingInProgress: t("report.findingInProgress"),
         findingResolved: t("report.findingResolved"),
