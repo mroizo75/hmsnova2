@@ -15,6 +15,57 @@ function visibleActionError(error: unknown, fallback: string): string {
   return error.message;
 }
 
+function TotpQrCode({ url }: { url: string }) {
+  const [src, setSrc] = useState("");
+  const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    setSrc("");
+    setFailed(false);
+    import("qrcode")
+      .then((QRCode) =>
+        QRCode.toDataURL(url, {
+          width: 220,
+          margin: 2,
+          errorCorrectionLevel: "M",
+          color: { dark: "#0f172a", light: "#ffffff" },
+        }),
+      )
+      .then((data: string) => {
+        if (!cancelled) setSrc(data);
+      })
+      .catch(() => {
+        if (!cancelled) setFailed(true);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
+
+  if (failed) {
+    return (
+      <p className="text-sm text-muted-foreground">
+        Kunne ikke lage QR-kode. Bruk nøkkelen under i stedet.
+      </p>
+    );
+  }
+
+  if (!src) {
+    return <div className="h-[220px] w-[220px] rounded-md border bg-white" />;
+  }
+
+  return (
+    <img
+      src={src}
+      alt="QR-kode for authenticator-app"
+      width={220}
+      height={220}
+      className="rounded-md border bg-white"
+    />
+  );
+}
+
 export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
   const [status, setStatus] = useState<{ enabled: boolean; email: string } | null>(null);
   const [secret, setSecret] = useState<string | null>(null);
@@ -79,39 +130,38 @@ export function TotpSetup({ onVerified }: { onVerified?: () => void }) {
   return (
     <Card className="mx-auto max-w-lg">
       <CardHeader>
-        <CardTitle>Tofaktor for varsling</CardTitle>
+        <CardTitle>{status?.enabled ? "Bekreft med authenticator-app" : "Aktiver totrinn"}</CardTitle>
         <CardDescription>
-          Varslingssaker krever ekstra bekreftelse. IdP-innlogging erstatter ikke dette steget.
+          {status?.enabled
+            ? "Skriv inn den 6-sifrede koden fra authenticator-appen."
+            : "Bruk authenticator-appen på telefonen. Skann QR-koden, og skriv deretter inn koden appen viser."}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        {status?.enabled ? (
-          <p className="text-sm text-muted-foreground">
-            Skriv inn koden fra authenticator-appen for å fortsette.
-          </p>
-        ) : (
-          <>
-            <p className="text-sm text-muted-foreground">
-              Aktiver TOTP og lagre nøkkelen i en authenticator-app. Skriv inn nøkkelen manuelt
-              eller åpne otpauth-lenken på mobil.
-            </p>
-            {!secret && (
-              <Button onClick={enroll} disabled={busy}>
-                Generer nøkkel
-              </Button>
-            )}
-            {secret && (
-              <div className="space-y-2 rounded-md border bg-muted/40 p-3 text-sm">
-                <p className="font-medium">Hemmelig nøkkel</p>
+        {!status?.enabled && !secret && (
+          <Button onClick={enroll} disabled={busy}>
+            Start oppsett
+          </Button>
+        )}
+        {!status?.enabled && secret && otpauthUrl && (
+          <div className="space-y-3">
+            <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
+              <li>Åpne authenticator-appen på telefonen.</li>
+              <li>Skann QR-koden.</li>
+              <li>Skriv inn den 6-sifrede koden fra appen.</li>
+            </ol>
+            <TotpQrCode url={otpauthUrl} />
+            <details className="text-sm">
+              <summary className="cursor-pointer text-muted-foreground">Kan du ikke skanne?</summary>
+              <div className="mt-2 space-y-2 rounded-md border bg-muted/40 p-3">
+                <p className="font-medium">Skriv inn nøkkelen manuelt</p>
                 <p className="break-all font-mono text-xs">{secret}</p>
-                {otpauthUrl && (
-                  <a href={otpauthUrl} className="text-xs underline">
-                    Åpne i authenticator
-                  </a>
-                )}
+                <a href={otpauthUrl} className="text-xs underline">
+                  Åpne i authenticator
+                </a>
               </div>
-            )}
-          </>
+            </details>
+          </div>
         )}
         {(status?.enabled || secret) && (
           <div className="space-y-2">
